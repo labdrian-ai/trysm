@@ -28,4 +28,4 @@ Each spec's "Left open" holds what is left.
 - [skills.md](skills.md): what the agent uses to build this repository.
 - Decisions of the playbook: [works/](works/).
 
-Last audit: 2026-12-10, after work skills-approval-gate. Contradictions: 7, 7.
+Last audit: 2026-12-12, after work trysm-cleanup. Contradictions: 6, 6.
