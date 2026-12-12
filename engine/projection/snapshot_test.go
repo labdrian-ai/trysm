@@ -25,7 +25,7 @@ func snapshotProfile() workflowprofile.WorkflowProfile {
 		MemoryPolicy:         "memory",
 		ReviewPolicy:         "review",
 		DeliveryPolicy:       "delivery",
-		MemoryDefault:        workflowprofile.MemoryDefault{Scope: workflowprofile.MemoryScopeGoal, Sources: []workflowprofile.MemorySource{workflowprofile.MemorySourceEngram}},
+		MemoryDefault:        workflowprofile.MemoryDefault{Scope: workflowprofile.MemoryScopeGoal, Sources: []workflowprofile.MemorySource{workflowprofile.MemorySourceMemorycard}},
 		ReliesOnGentleReview: false,
 	}
 }
@@ -44,7 +44,7 @@ func TestProjectContextTakesTheNextStageAndThePlanFromTheSnapshotOfAProfileThatI
 	for _, want := range []string{
 		"profile: retired-profile",
 		"next stage: second",
-		"memory plan (read-only: it executes no query and grants no memory write): scope=goal sources=engram project_id=proj-1 goal_id=goal-1 write=none",
+		"memory plan (read-only: it executes no query and grants no memory write): scope=goal sources=memorycard project_id=proj-1 goal_id=goal-1 write=none",
 	} {
 		if !hasLine(ctx, want) {
 			t.Errorf("no line %q in:\n%s", want, ctx)
@@ -120,13 +120,13 @@ func TestGateHoldsAMemoryQueryToThePlanOfTheSnapshot(t *testing.T) {
 
 	// A profile in no catalog is gated by its snapshot: the plan's project is allowed, another is not,
 	// and nothing is left unchecked. Its sources are the snapshot's too (C23 M4): procedural-skills
-	// alone denies every Engram read, and with engram added the read is held to the project (and to
+	// alone denies every memorycard read, and with memorycard added the read is held to the project (and to
 	// no goal, whatever the snapshot's scope).
 	retired := snapshotProfile()
 	retired.MemoryDefault.Sources = []workflowprofile.MemorySource{workflowprofile.MemorySourceProceduralSkills}
 	denied(t, "a snapshot without engram", gate(withSnapshot(loadedWorkflow("", workflow.StatusRunning), retired), queryTool, named("proj-1")),
-		`does not include source "engram"`, `profile "retired-profile"`)
-	retired.MemoryDefault.Sources = []workflowprofile.MemorySource{workflowprofile.MemorySourceEngram, workflowprofile.MemorySourceProceduralSkills}
+		`does not include source "memorycard"`, `profile "retired-profile"`)
+	retired.MemoryDefault.Sources = []workflowprofile.MemorySource{workflowprofile.MemorySourceMemorycard, workflowprofile.MemorySourceProceduralSkills}
 	w := withSnapshot(loadedWorkflow("", workflow.StatusRunning), retired)
 	for _, goal := range []string{"goal-1", ""} {
 		if got := gate(w, queryTool, namedWithGoal("proj-1", goal)); got.Deny || got.Warning != "" {

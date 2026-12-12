@@ -367,7 +367,7 @@ func phase7Unbound(t *testing.T, binary string) {
 		"UserPromptSubmit": {hookInput(t, w.repo, "s", "p"), hookInput(t, another, "s", "p"), hookInput(t, w.dir, "s", "p")},
 		"PreToolUse": {
 			gateInput(t, w.repo, "s", "Edit", phase7EditInputs["Edit"]),
-			gateInput(t, w.repo, "s", "mcp__engram__mem_search", queryArgs("other")),
+			gateInput(t, w.repo, "s", "mcp__memorycard__mem_search", queryArgs("other")),
 			gateInput(t, another, "s", "Write", phase7EditInputs["Write"]),
 			gateInput(t, w.dir, "s", "Edit", phase7EditInputs["Edit"]),
 		},
@@ -417,7 +417,7 @@ func phase7Running(t *testing.T, binary string) {
 		"status: running",
 		"current stage: explore",
 		"next stage: " + odd.Stages[2].Name,
-		"memory plan (read-only: it executes no query and grants no memory write): scope=project sources=engram,procedural-skills project_id=proj-1 goal_id=none write=none",
+		"memory plan (read-only: it executes no query and grants no memory write): scope=project sources=memorycard,procedural-skills project_id=proj-1 goal_id=none write=none",
 		"stages recorded (2): authorize, explore",
 	} {
 		if !hasContextLine(msg.Context, want) {
@@ -516,25 +516,31 @@ func phase7Paused(t *testing.T, binary string) {
 func phase7MemoryGate(t *testing.T, binary string) {
 	// The reads by id (C23 M4 decision 4): they name no project, so their source is all the gate checks.
 	byID := map[string]any{
-		"mcp__plugin_engram_engram__mem_get_observation": map[string]any{"id": 4133},
-		"mcp__engram__mem_timeline":                      map[string]any{"observation_id": 4133},
+		"mcp__plugin_memorycard_memorycard__mem_get": map[string]any{"id": 4133},
+		"mcp__memorycard__mem_get":                   map[string]any{"id": 4133},
 	}
-	// The Engram reads that name a project (decision 3): the two spellings of the tool name a session
+	// The memorycard reads that name a project (decision 3): the two spellings of the tool name a session
 	// really sees, a bare server and a plugin-provided one.
-	engramReads := []string{"mcp__plugin_engram_engram__mem_search", "mcp__engram__mem_context"}
+	memoryReads := []string{"mcp__plugin_memorycard_memorycard__mem_search", "mcp__memorycard__mem_context"}
 	// Tools the gate must never touch: every write (decision 2), names that only look like a memory
 	// read, and the tools of longterm-mem, which is no memory source any more
 	// (remove-longterm-mem-5): its query and get name another project and still pass.
 	untouched := map[string]any{
-		"mcp__longterm-mem__promote":                    map[string]any{"id": "obs-1", "project": "other"},
-		"mcp__longterm-mem__query":                      map[string]any{"query": "q", "project": "other"},
-		"mcp__plugin_longterm-mem_longterm-mem__query":  map[string]any{"query": "q"},
-		"mcp__longterm-mem__get":                        map[string]any{"id": "obs-1"},
-		"mcp__plugin_longterm-mem_longterm-mem__get":    map[string]any{"id": "obs-1"},
-		"mcp__plugin_engram_engram__mem_save":           map[string]any{"title": "t", "content": "c", "project": "other"},
-		"mcp__plugin_engram_engram__mem_update":         map[string]any{"id": 1, "project": "other"},
-		"mcp__plugin_longterm-mem_longterm-mem__query2": map[string]any{"query": "q", "project": "other"},
-		"mcp__engramx__mem_search":                      map[string]any{"query": "q", "project": "other"},
+		"mcp__longterm-mem__promote":                   map[string]any{"id": "obs-1", "project": "other"},
+		"mcp__longterm-mem__query":                     map[string]any{"query": "q", "project": "other"},
+		"mcp__plugin_longterm-mem_longterm-mem__query": map[string]any{"query": "q"},
+		"mcp__longterm-mem__get":                       map[string]any{"id": "obs-1"},
+		"mcp__plugin_longterm-mem_longterm-mem__get":   map[string]any{"id": "obs-1"},
+		"mcp__plugin_engram_engram__mem_save":          map[string]any{"title": "t", "content": "c", "project": "other"},
+		"mcp__plugin_engram_engram__mem_update":        map[string]any{"id": 1, "project": "other"},
+		"mcp__plugin_memorycard_memorycard__mem_save":  map[string]any{"title": "t", "content": "c", "project": "other"},
+		// No Engram tool is a memory read the gate checks (S15 of phase 9), whatever project it names.
+		"mcp__engram__mem_search":                        map[string]any{"query": "q", "project": "other"},
+		"mcp__plugin_engram_engram__mem_context":         map[string]any{"query": "q", "all_projects": true},
+		"mcp__plugin_engram_engram__mem_get_observation": map[string]any{"id": 4133},
+		"mcp__engram__mem_timeline":                      map[string]any{"observation_id": 4133},
+		"mcp__plugin_longterm-mem_longterm-mem__query2":  map[string]any{"query": "q", "project": "other"},
+		"mcp__engramx__mem_search":                       map[string]any{"query": "q", "project": "other"},
 	}
 	assertUntouched := func(t *testing.T, w phase7World) {
 		t.Helper()
@@ -547,9 +553,9 @@ func phase7MemoryGate(t *testing.T, binary string) {
 		w := newPhase7World(t, binary)
 		w.bindRunning("proj-1", "wf-1", "odd", "authorize")
 		before := w.stateSnapshot()
-		for _, tool := range engramReads {
+		for _, tool := range memoryReads {
 			assertDenied(t, tool+" other project", w.toolHook(w.repo, tool, queryArgs("other")).asHook(),
-				`Engram read asks for project "other"`, `permits only project "proj-1"`, "wf-1", "trysm workflow unbind")
+				`memorycard read asks for project "other"`, `permits only project "proj-1"`, "wf-1", "trysm workflow unbind")
 			assertDenied(t, tool+" no project", w.toolHook(w.repo, tool, queryArgs(nil)).asHook(), "names no project", `"proj-1"`)
 			assertDenied(t, tool+" every project", w.toolHook(w.repo, tool, map[string]any{"query": "q", "project": "proj-1", "all_projects": true}).asHook(), "all_projects")
 			assertSilent(t, tool+" the workflow's project", w.toolHook(w.repo, tool, queryArgs("proj-1")).asHook())
@@ -566,12 +572,12 @@ func phase7MemoryGate(t *testing.T, binary string) {
 	t.Run("a plan without a source denies its reads", func(t *testing.T) {
 		w := newPhase7World(t, binary)
 		w.bindRunning("proj-1", "wf-1", "sdd")
-		// sdd's plan holds engram alone, so the one source it excludes that a tool reads is
+		// sdd's plan holds memorycard alone, so the one source it excludes that a tool reads is
 		// procedural-skills: the Skill tool for a skill of the project's lock.
 		writeProceduralLock(t, w.repo)
 		assertDenied(t, "Skill", w.toolHook(w.repo, "Skill", map[string]any{"skill": "deploy-checks"}).asHook(),
 			`does not include source "procedural-skills"`, `profile "sdd"`, "trysm workflow unbind")
-		for _, tool := range engramReads {
+		for _, tool := range memoryReads {
 			assertSilent(t, tool+" the workflow's project", w.toolHook(w.repo, tool, queryArgs("proj-1")).asHook())
 		}
 		assertUntouched(t, w)
@@ -580,9 +586,9 @@ func phase7MemoryGate(t *testing.T, binary string) {
 	t.Run("scope none denies every query", func(t *testing.T) {
 		w := newPhase7World(t, binary)
 		w.bindRunning("proj-1", "wf-1", "standalone-minimal", "authorize")
-		for _, tool := range engramReads {
+		for _, tool := range memoryReads {
 			for label, input := range map[string]any{"the workflow's project": queryArgs("proj-1"), "another project": queryArgs("other"), "no project": queryArgs(nil)} {
-				assertDenied(t, tool+" "+label, w.toolHook(w.repo, tool, input).asHook(), "scope none", "every Engram read is denied", "trysm workflow unbind")
+				assertDenied(t, tool+" "+label, w.toolHook(w.repo, tool, input).asHook(), "scope none", "every memorycard read is denied", "trysm workflow unbind")
 			}
 		}
 		for tool, input := range byID {
@@ -682,7 +688,7 @@ func phase7UnusableState(t *testing.T, binary string) {
 			// While the state is intact the gate is live, so the silence below is
 			// the state's doing.
 			assertDenied(t, "control: Edit", w.toolHook(w.repo, "Edit", phase7EditInputs["Edit"]).asHook(), "is paused")
-			assertDenied(t, "control: query", w.toolHook(w.repo, "mcp__engram__mem_search", queryArgs("other")).asHook(), `permits only project "proj-1"`)
+			assertDenied(t, "control: query", w.toolHook(w.repo, "mcp__memorycard__mem_search", queryArgs("other")).asHook(), `permits only project "proj-1"`)
 
 			c.break_(t, w)
 			before, tree := w.stateSnapshot(), snapshotTree(t, w.state)
@@ -702,7 +708,7 @@ func phase7UnusableState(t *testing.T, binary string) {
 				assertSilent(t, tool, w.toolHook(w.repo, tool, phase7EditInputs[tool]).asHook())
 			}
 			for _, project := range []any{"other", nil} {
-				assertSilent(t, "query", w.toolHook(w.repo, "mcp__plugin_engram_engram__mem_search", queryArgs(project)).asHook())
+				assertSilent(t, "query", w.toolHook(w.repo, "mcp__plugin_memorycard_memorycard__mem_search", queryArgs(project)).asHook())
 			}
 
 			// Read-only: the hooks neither repaired nor removed anything.
@@ -755,7 +761,7 @@ func phase7PresenceProber(t *testing.T, binary string) {
 	// Claude Code's credentials file cannot be read by its owner, so a prober that
 	// opened it would fail; a stat still sees it. Engram's is ordinary.
 	writeFile(0, ".claude", ".credentials.json")
-	writeFile(0o600, ".engram", "engram.db")
+	writeFile(0o600, ".memorycard", "memory.db")
 	// gentle-ai is on PATH, and would leave a marker if anything ran it.
 	marker := filepath.Join(t.TempDir(), "gentle-ai-was-run")
 	if err := os.WriteFile(filepath.Join(w.bin, "gentle-ai"), []byte("#!/bin/sh\ntouch "+marker+"\n"), 0o755); err != nil {
@@ -776,7 +782,7 @@ func phase7PresenceProber(t *testing.T, binary string) {
 	type expectation struct{ status, detail string }
 	want := map[string]expectation{
 		"credentials:claude-code":  {"available", "the Claude Code credentials file is present (not opened; this does not prove the runtime is authenticated)"},
-		"memory:engram":            {"available", "the Engram database file is present (not opened, so its contents and health are unverified)"},
+		"memory:memorycard":        {"available", "the memorycard store file is present (not opened, so its contents and health are unverified)"},
 		"memory:procedural-skills": {"unavailable", "the procedural skills lock"},
 		"gentle-ai-review":         {"available", "not executed; review mode and consent are unverified"},
 	}
@@ -818,11 +824,11 @@ func phase7PresenceProber(t *testing.T, binary string) {
 	for _, o := range events[len(events)-1].Observations {
 		seen[o.Capability] = o.Status
 	}
-	if seen["memory:engram"] != "available" || seen["gentle-ai-review"] != "available" || seen["memory:procedural-skills"] != "unavailable" {
+	if seen["memory:memorycard"] != "available" || seen["gentle-ai-review"] != "available" || seen["memory:procedural-skills"] != "unavailable" {
 		t.Errorf("observations the last workflow event recorded = %v", seen)
 	}
 	line := contextLineWithPrefix(decodeHookOutput(t, w.promptHook(w.repo).asHook()).Context, "unavailable dependencies at the last recorded event:")
-	if strings.Contains(line, "memory:engram") || strings.Contains(line, "gentle-ai-review") || !strings.Contains(line, "memory:procedural-skills") || strings.Contains(line, "longterm-mem") {
+	if strings.Contains(line, "memory:memorycard") || strings.Contains(line, "gentle-ai-review") || !strings.Contains(line, "memory:procedural-skills") || strings.Contains(line, "longterm-mem") {
 		t.Errorf("unavailable-dependencies line %q, want only what the probe did not find", line)
 	}
 	if _, err := os.Stat(marker); err == nil {
@@ -979,7 +985,6 @@ func phase7Settings(t *testing.T, binary string) {
 	wantEntries := []phase7InstalledHook{
 		{"UserPromptSubmit", "", ""},
 		{"PreToolUse", "Write|Edit|MultiEdit|NotebookEdit", ""},
-		{"PreToolUse", `^mcp__([A-Za-z0-9-]+_)*engram__(mem_search|mem_context|mem_get_observation|mem_timeline)$`, ""},
 		{"PreToolUse", "Skill|Read", ""},
 		{"PreToolUse", `^mcp__([A-Za-z0-9-]+_)*memorycard__(mem_search|mem_context|mem_get)$`, ""},
 	}
@@ -1007,10 +1012,10 @@ func phase7Settings(t *testing.T, binary string) {
 		w.verb("proj-1", "wf-1", "pause")
 		assertDenied(t, "installed edit gate", w.run(w.dir, gateInput(t, w.repo, "s", "Edit", phase7EditInputs["Edit"]), "sh", "-c", installed[1].command).asHook(), "is paused")
 		assertSilent(t, "installed edit gate, Bash", w.run(w.dir, gateInput(t, w.repo, "s", "Bash", phase7OtherInputs["Bash"]), "sh", "-c", installed[1].command).asHook())
-		assertDenied(t, "installed Engram gate", w.run(w.dir, gateInput(t, w.repo, "s", "mcp__plugin_engram_engram__mem_search", queryArgs("other")), "sh", "-c", installed[2].command).asHook(), `Engram read asks for project "other"`)
+		assertDenied(t, "installed memorycard gate", w.run(w.dir, gateInput(t, w.repo, "s", "mcp__plugin_memorycard_memorycard__mem_search", queryArgs("other")), "sh", "-c", installed[3].command).asHook(), `memorycard read asks for project "other"`)
 		// odd includes procedural-skills, and a Read of another file is not looked at.
-		assertSilent(t, "installed skill gate, Skill", w.run(w.dir, gateInput(t, w.repo, "s", "Skill", map[string]any{"skill": "deploy-checks"}), "sh", "-c", installed[3].command).asHook())
-		assertSilent(t, "installed skill gate, Read", w.run(w.dir, gateInput(t, w.repo, "s", "Read", map[string]any{"file_path": filepath.Join(w.repo, "main.go")}), "sh", "-c", installed[3].command).asHook())
+		assertSilent(t, "installed skill gate, Skill", w.run(w.dir, gateInput(t, w.repo, "s", "Skill", map[string]any{"skill": "deploy-checks"}), "sh", "-c", installed[2].command).asHook())
+		assertSilent(t, "installed skill gate, Read", w.run(w.dir, gateInput(t, w.repo, "s", "Read", map[string]any{"file_path": filepath.Join(w.repo, "main.go")}), "sh", "-c", installed[2].command).asHook())
 		// A missing binary is a no-op, not a failure.
 		gone := strings.Replace(installed[0].command, hookCommand, filepath.Join(claudeDir, "bin", "missing"), -1)
 		assertSilent(t, "installed command, binary missing", w.run(w.dir, hookInput(t, w.repo, "s", "p"), "sh", "-c", gone).asHook())
@@ -1018,9 +1023,11 @@ func phase7Settings(t *testing.T, binary string) {
 	// The matchers the settings hold cover the tool names the gate checks.
 	// The tools of longterm-mem match none of them: it is no memory source any more
 	// (remove-longterm-mem-5).
-	memoryMatchers := []*regexp.Regexp{regexp.MustCompile(installed[2].matcher), regexp.MustCompile(installed[4].matcher)}
+	memoryMatchers := []*regexp.Regexp{regexp.MustCompile(installed[3].matcher)}
 	for tool, want := range map[string]bool{
-		"mcp__plugin_engram_engram__mem_search": true, "mcp__plugin_engram_engram__mem_timeline": true, "mcp__memorycard__mem_get": true,
+		"mcp__plugin_memorycard_memorycard__mem_search": true, "mcp__memorycard__mem_get": true,
+		// No installed matcher routes an Engram tool to the hook (S15 of phase 9).
+		"mcp__plugin_engram_engram__mem_search": false, "mcp__plugin_engram_engram__mem_timeline": false, "mcp__engram__mem_get_observation": false,
 		"mcp__longterm-mem__query": false, "mcp__plugin_longterm-mem_longterm-mem__query": false, "mcp__longterm-mem__get": false,
 		"mcp__longterm-mem__promote": false, "mcp__plugin_engram_engram__mem_save": false, "mcp__engramx__mem_search": false,
 	} {
