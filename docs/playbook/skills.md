@@ -5,7 +5,7 @@ These are the skills and tools the agent uses to build this repository, not the 
 | Job | Tool |
 |---|---|
 | Structure, call flow, impact | CodeGraph (`codegraph_explore`), only where the Claude instance has it; the playbook instance (`~/.claude-instances/playbook`) does not (audit-2026-11-25-7) |
-| Memory across sessions | memorycard (MCP) for sessions and learnings; decisions and open work stay in the wiki and its works (audit-2026-11-27-2); Engram is frozen read-only |
+| Memory across sessions | memorycard (MCP) for sessions and learnings; decisions and open work stay in the wiki and its works (audit-2026-11-27-2); Engram is frozen read-only and longterm-mem is removed (trysm-cleanup-8) |
 | Define, close, audit | playbook skills `define`, `close`, `audit`; `release` is available but unused here, since `Versioning:` is never (audit-2026-11-27-1) |
 | Feature work in progress | `docs/playbook/works/<work>/spec.md` and `decisions.md`; `odd/tasks/` was deleted (trysm-cleanup-3) |
 | Build a risky unit | `Build mode: builder`: the agents `builder`, `sweeper`, `reviewer` and `verifier`, generated from `roles/` (playbook-v5-convergence-8). They exist as `trysm:<role>` where the plugin is enabled, which `trysm apply` then leaves out (trysm-launch-39), and otherwise where `apply` deploys them, `~/.claude/agents/`; a Claude instance with its own config directory and no `agents/`, as the playbook instance, has only the plugin's agents `auditor`, `builder` and `reviewer`, of which `builder` and `reviewer` build (skills-approval-gate-4) |

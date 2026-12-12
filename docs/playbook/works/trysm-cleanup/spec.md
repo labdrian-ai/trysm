@@ -91,6 +91,15 @@ In this order. U10 and U11 take their detail from `odd/tasks/phase9-store-agnost
   - Pull request #832. Issue #761 (close C14 and C16 in the ledger `odd/tasks/consolidation-phase9.md`) lost its subject and was closed on 2026-12-12 with a comment, after the owner answered "Cerrarlo (Recomendado)". Left for the owner: pushing the tag, which is local like the other `archive/*` tags, and the merge of #830, #831 and #832 in that order.
 - U10, U11 and U14 done on 2026-12-12: merged in that order as #830 (`f24146e2`, v6.1.0), #831 (`b5b05424`, v6.2.0) and #832 (`a19812a1`, v6.2.1), each as a merge commit. CI, Release Tagging and Acceptance passed on the merge of #832, and `origin/main` holds 0 files under `odd/` and `openspec/`. On the owner's request the tag `archive/pre-cleanup-history` (`97167827`) was pushed; the other `archive/*` tags stay on this machine only. Every unit meets its check; `close` is left.
 
+## Left open
+
+Closed on 2026-12-12; every unit that stayed meets its check.
+
+- U6 to U9, U12 and U13 left the work (trysm-cleanup-8): longterm-mem is removed, not migrated.
+- The owner runs `trysm retire-longterm-mem --dry-run` and then the verb on this machine (remove-longterm-mem-4). The `archive/*` tags other than `archive/pre-cleanup-history` are on this machine only.
+- The warnings and suggestions accepted without a fix stay in "Progress" under each unit (trysm-cleanup-4). The wrapper `trysm archive-reconcile` has no test of its own, since the CI step that ran it was removed in U14.
+- Out of scope and still open: pull request #815 and issue #293.
+
 ## Done when
 
 Every unit meets its check, CI is green on `main`, and the acceptance script passes on the release that follows U14.

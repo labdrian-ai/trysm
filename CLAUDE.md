@@ -8,6 +8,7 @@
 - An owner rule is written in `instructions/owner-rules.md` and reaches `~/.claude/CLAUDE.md` through `trysm apply`, never by hand inside the deployed block (audit-2026-11-27-6, audit-2026-12-01-4).
 - An agent approves a skill with `trysm skills approve --id <id> --approver agent:<name>`, after reading every file of the skill; do not ask (skills-approval-gate-1, -2).
 - Every commit ends with a `Risk:` trailer (`Risk: none` or its risk items): the required check "Merge Lands A Reviewed Tree" (`review anchor --merge HEAD`) rejects a chain with a commit that lacks it (skills-approval-gate-15).
+- A commit with a `Risk:` item has a diff under 150000 bytes, the limit of one `review launch`; plan the split before the first commit: a big deletion or rename goes in commits that each compile, and what has no risk item goes in `Risk: none` commits (remove-longterm-mem-14, trysm-cleanup U10, U11, U14).
 - A check of what a user installs or runs uses a `PATH` and a `HOME` of its own, with `GIT_SSH_COMMAND=false`: ssh reads the account's keys whatever `HOME` says (trysm-launch-50).
 - When a unit's review leaves no CRITICAL, do not ask: record the unfixed warnings in the work's `spec.md`, push the branch and open the pull request; ask only for the merge (trysm-launch-49).
 - A unit that changes a rule searches the whole tree for the old wording, not only the wiki, leaving out the history in `edd/`, `docs/playbook/works/`, `docs/architecture/adr-*` and `CHANGELOG.md`; its check names that search (skills-approval-gate-16, playbook-v5-convergence-17, trysm-launch-24).
