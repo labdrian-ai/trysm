@@ -1,6 +1,6 @@
 # trysm
 
-A harness for one developer who works with Claude Code: the playbook defines a change before it is built and records the decisions, and trysm adds agents that build and review it, a stored review for each commit, and hooks that check some of the steps (audit-2026-11-25-2, audit-2026-12-10-2). It is installed as the Claude Code plugin `trysm@trysm`, on top of the playbook plugin `playbook@playbook` (trysm-launch-10); from a clone, `trysm apply` deploys what the plugin does not carry (trysm-launch-39). Codex, opencode, Pi and Hermes are retired (playbook-v5-convergence-6, playbook-v5-convergence-7). Owner: labdrian-ai (audit-2026-11-25-2, trysm-launch-26).
+A harness for one developer who works with Claude Code: the playbook defines a change before it is built and records the decisions, and trysm adds agents that build and review it, a stored review for each commit, and hooks that check some of the steps (audit-2026-12-13-1, audit-2026-12-10-2). It is installed as the Claude Code plugin `trysm@trysm`, on top of the playbook plugin `playbook@playbook` (trysm-launch-10); from a clone, `trysm apply` deploys what the plugin does not carry (trysm-launch-39). Codex, opencode, Pi and Hermes are retired (playbook-v5-convergence-6, playbook-v5-convergence-7). Owner: labdrian-ai (audit-2026-12-13-1, trysm-launch-26).
 
 ## Open work
 
@@ -28,4 +28,4 @@ Each spec's "Left open" holds what is left.
 - [skills.md](skills.md): what the agent uses to build this repository.
 - Decisions of the playbook: [works/](works/).
 
-Last audit: 2026-12-12, after work trysm-cleanup. Contradictions: 6, 6.
+Last audit: 2026-12-13, after work telemetry. Contradictions: 3, 3.

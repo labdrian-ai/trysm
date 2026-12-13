@@ -20,7 +20,7 @@ CI, [.github/workflows/ci.yml](../../.github/workflows/ci.yml), on each pull req
 
 A change to how the overlay behaves in a session is measured with the benchmark in `~/peer-benchmark`, outside this repository (peer-benchmark-9): hidden acceptance tests plus a blind review by another model count the defects (peer-benchmark-3), and its `README.md` and the [report](works/peer-benchmark/report.md) say how to run one cell or a batch.
 
-The cost and the review yield of the workflow are read by the module `telemetry/`, standard library only: `telemetry report --claude-root DIR --project TEXT --works docs/playbook/works` for the cost by role, branch, work and unit, and `telemetry reviews --repo .` for the review results and the fix rounds. Its README says what each reads (telemetry-2, -3, -6).
+The cost and the review yield of the workflow are read by the module `telemetry/`, standard library only: `telemetry report --claude-root DIR --project TEXT --works docs/playbook/works` for the cost by main thread or subagent, agent type (the role of an agent), branch, work and unit, and `telemetry reviews --repo .` for the review results and the fix rounds. Its README says what each reads (telemetry-2, -3, -6).
 
 ## Delivery
 
