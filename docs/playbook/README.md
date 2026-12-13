@@ -11,7 +11,7 @@ A harness for one developer who works with Claude Code: the playbook defines a c
 
 Each spec's "Left open" holds what is left.
 
-- [trysm-cleanup](works/trysm-cleanup/spec.md): the aliases of the former name, the retired runtimes, the local branches, and `odd/` and `openspec/` (tag `archive/pre-cleanup-history`) are gone, and longterm-mem is removed (trysm-cleanup-1, -3, -8).
+- [trysm-cleanup](works/trysm-cleanup/spec.md): the aliases of the former name, the retired runtimes, the local branches, and `odd/` and `openspec/` (tag `archive/pre-cleanup-history`) are gone, and the memory server of the earlier method is removed (trysm-cleanup-1, -3, -8).
 - [trysm-ask-first](works/trysm-ask-first/spec.md): the plugin carries the ask-first rule (trysm-ask-first-3), released in v4.4.0 although T7 does not meet its check (trysm-ask-first-4; [report](works/trysm-ask-first/report.md)).
 - [skills-approval-gate](works/skills-approval-gate/spec.md): an agent approves a skill under an `agent:` label (skills-approval-gate-1, -2).
 - [trysm-launch](works/trysm-launch/spec.md): the public launch as trysm, a Claude Code plugin, Linux only (trysm-launch-2, -45). The former name's aliases are dropped (trysm-launch-3, U3 of trysm-cleanup).
