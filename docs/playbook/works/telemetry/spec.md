@@ -40,6 +40,10 @@ The first unit is a baseline: later units build only what its numbers justify (t
 | U1 | Baseline: measure the four questions on this machine's data with throwaway scripts, and write `baseline.md` in this folder. No code is committed. | `baseline.md` holds, for each question, a number and the command that gave it, or the gap and what would close it; the wiki check passes. |
 | U2 and later | Written after U1, from its numbers, and added to this table with the owner's acceptance (R8): a reader in `telemetry/` for each question the baseline shows worth keeping. | Defined then. |
 
+## Progress
+
+- U1 done on 2026-12-13: [baseline.md](baseline.md). Q1 and Q2 have numbers and commands; Q3 only from 2026-12-05 (the first `Review-Fix:` trailer); Q4 has no data after 2026-11-25, when the workflow log and the role-chain records stopped being written. U2 is Proposed there and waits for the owner (R8).
+
 ## Done when
 
 The four questions are answered by the report of `telemetry/` run on this repository's data, or by a gap that the baseline names and the owner accepted; the module's tests and the wiki check pass, and `telemetry/README.md` says what it reads.
