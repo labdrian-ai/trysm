@@ -5,7 +5,7 @@ A harness for one developer who works with Claude Code: the playbook defines a c
 ## Open work
 
 - [remove-longterm-mem](works/remove-longterm-mem/spec.md): delivered as U15 of trysm-cleanup (trysm-cleanup-8). Left: the owner runs the migration (remove-longterm-mem-4), then `close`.
-- [telemetry](works/telemetry/spec.md): accepted (telemetry-5). Cost and flow health, for the owner, from what is already recorded. U1 ([baseline](works/telemetry/baseline.md)), U2 (`telemetry reviews`) and U3 (the branch join in `telemetry report --works`) are done. Left: the owner's answer on the workflow log, the push of the local branches, then `close`. Open for the owner: whether the workflow log is still part of the flow (question 4 waits on it).
+- [telemetry](works/telemetry/spec.md): accepted (telemetry-5). Cost and flow health, for the owner, from what is already recorded. U1 ([baseline](works/telemetry/baseline.md)), U2 (`telemetry reviews`) and U3 (the branch join in `telemetry report --works`) are done. The workflow log question is closed (telemetry-7). Left: the push of the local branches, then `close`. Open for the owner: whether the workflow log is still part of the flow (question 4 waits on it).
 
 ## Closed works
 
