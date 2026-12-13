@@ -38,11 +38,13 @@ The first unit is a baseline: later units build only what its numbers justify (t
 | Unit | What | Check |
 |---|---|---|
 | U1 | Baseline: measure the four questions on this machine's data with throwaway scripts, and write `baseline.md` in this folder. No code is committed. | `baseline.md` holds, for each question, a number and the command that gave it, or the gap and what would close it; the wiki check passes. |
-| U2 and later | Written after U1, from its numbers, and added to this table with the owner's acceptance (R8): a reader in `telemetry/` for each question the baseline shows worth keeping. | Defined then. |
+| U2 | A reader in `telemetry/` for `edd/review-results/` (findings by severity, evidence class and cause, and the verifier's verdicts, by feature and by month from git) and for the `Review-Fix:` trailer (fix commits by round and by feature, from 2026-12-05) (telemetry-6). | On this repository at commit `3bbbf874`, the report counts 1,415 results, 2,180 findings (3 BLOCKER, 8 CRITICAL, 766 WARNING, 1,403 SUGGESTION), 367 verdicts (267 reproduced, 33 not-reproduced, 67 not-run) and 21 fix commits (17 first round, 4 second); a test proves the output holds no finding text and no path; the module's tests pass. |
+| U3 | The branch of each call joins the cost report: context tokens by branch, and by work and unit when the branch name holds a work folder of `docs/playbook/works/` and `uN` (telemetry-6). | A fixture test proves the join, a branch with no work and a branch with no unit; on the playbook instance's logs up to 2026-12-13, the share on a branch that names a work is within 1 point of 73.5%, and 9 units have a figure (the logs are live files, so the share is compared, not equal). |
+| Q4 | No reader until the owner decides whether the workflow log is still part of the flow (telemetry-6). | The gap stays in `baseline.md`. |
 
 ## Progress
 
-- U1 done on 2026-12-13: [baseline.md](baseline.md). Q1 and Q2 have numbers and commands; Q3 only from 2026-12-05 (the first `Review-Fix:` trailer); Q4 has no data after 2026-11-25, when the workflow log and the role-chain records stopped being written. U2 is Proposed there and waits for the owner (R8).
+- U1 done on 2026-12-13: [baseline.md](baseline.md). Q1 and Q2 have numbers and commands; Q3 only from 2026-12-05 (the first `Review-Fix:` trailer); Q4 has no data after 2026-11-25, when the workflow log and the role-chain records stopped being written. U2, U3 and the wait on Q4 were accepted by the owner (telemetry-6).
 
 ## Done when
 
