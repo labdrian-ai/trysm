@@ -45,6 +45,7 @@ The first unit is a baseline: later units build only what its numbers justify (t
 ## Progress
 
 - U1 done on 2026-12-13: [baseline.md](baseline.md). Q1 and Q2 have numbers and commands; Q3 only from 2026-12-05 (the first `Review-Fix:` trailer); Q4 has no data after 2026-11-25, when the workflow log and the role-chain records stopped being written. U2, U3 and the wait on Q4 were accepted by the owner (telemetry-6).
+- U2 done on 2026-12-13: `telemetry reviews [--repo DIR] [--json] [--top N]` (`telemetry/reviews.go`, `telemetry/history.go`, `telemetry/cmd/telemetry/reviews.go`). On this repository, whose `edd/` tree is the one of `3bbbf874`, it prints 1,415 results, 2,180 findings (3 BLOCKER, 8 CRITICAL, 766 WARNING, 1,403 SUGGESTION), 367 verdicts (267 reproduced, 33 not-reproduced, 67 not-run) and 21 fix commits (17 first round, 4 second, none over the cap), by feature and by month. By feature, a fix commit counts once in each feature it names: `trysm-launch` 13, `trysm-cleanup` 6, `edd-rename` 1, `skills-odd-wording` 1 (the 18 references of the baseline count a commit once per head it names). `TestReviewReportHoldsNoText` and `TestReviewsPrivacy` prove the output holds no finding text, location, command or path; `go test -count=1 ./...` passes with 96.3% and 94.3% coverage. Staticcheck panics on this machine, on `main` too (Go 1.27.3 against staticcheck v0.7.0), so CI runs it with the module's Go 1.21.
 
 ## Done when
 
