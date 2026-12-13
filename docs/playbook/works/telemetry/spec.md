@@ -50,6 +50,15 @@ The first unit is a baseline: later units build only what its numbers justify (t
 - U3 done on 2026-12-13: `telemetry report --works DIR [--project TEXT]` adds the groups by branch, by work and by unit and the share on a branch that names a work (`telemetry/attribution.go`; a branch names a work when what follows its first slash is a folder name or starts with it and a dash, and a unit when only `-uN` follows). A fixture test (`TestJoinBranchesToWorksAndUnits`) proves the join, a branch with no work (`main`, no branch) and a branch with no unit (`docs/demo-define`). On the playbook instance's logs, `--project labdrian-sdd-overlay --works docs/playbook/works`, it prints 73.7% on a branch that names a work (baseline 73.5%, 0.2 points apart) and 14.0% on a unit, over 8,404 calls. It gives 10 units, not 9: the 9 of the baseline plus `telemetry-u2`, the branch of U2, which did not exist when the baseline was measured. A flag was added that the unit did not name, `--project`, because the share is that of one repository and the instance holds 18 projects (a technical choice inside the accepted spec).
 - Q4 dropped on 2026-12-13 (telemetry-7). Left: the push and the pull request of the local branches `docs/telemetry-define`, `feat/telemetry-u2` and `feat/telemetry-u3`, which are the owner's. Then `close`.
 
+## Left open
+
+- Dollars: the cost is in context tokens, because Claude logs record none and the module ships no prices; they need the owner's `--prices` file.
+- Fix rounds before 2026-12-05, which carry no `Review-Fix:` trailer; closing it is a rule to write (the trailer on every fix commit), not a recording to add.
+- The unit a review result belongs to: a result names its feature, not its unit.
+- Cost by unit only from 2026-11-18 on, the first day of the branches `feat/<work>-uN` in the playbook instance's logs.
+- Recording that nothing has today (decisions of the hooks, a failure kind in the workflow log) is not built, and question 4 is dropped (telemetry-3, -7).
+- Delivery: `docs/telemetry-define`, `feat/telemetry-u2` and `feat/telemetry-u3` are local and stacked; the push and the pull request are the owner's.
+
 ## Done when
 
 The four questions are answered by the report of `telemetry/` run on this repository's data, or by a gap that the baseline names and the owner accepted; the module's tests and the wiki check pass, and `telemetry/README.md` says what it reads.
