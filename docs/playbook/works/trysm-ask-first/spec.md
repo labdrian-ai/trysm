@@ -1,6 +1,7 @@
 # trysm-ask-first
 
 Status: closed on 2026-12-10 (accepted, trysm-ask-first-1). Delivered in #823 and released in v4.4.0 although its check is not met on T7 (trysm-ask-first-4; [report](report.md)). The published plugin, installed as `README.md` says in a home of its own, gives its first session the rule. Type: feature on the project's technology.
+Learned: 2026-12-13
 
 ## What and why
 

@@ -1,5 +1,7 @@
 # remove-longterm-mem
 
+Learned: 2026-12-13
+
 ## What and why
 
 trysm drops longterm-mem entirely: the Go module `longterm-mem/` with its committed binary, its MCP server, the `trysm longterm-mem` verb, the SessionEnd sync hook, the memory plan source of the same name, its CI job and its living specs (remove-longterm-mem-1).

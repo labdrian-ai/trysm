@@ -1,5 +1,7 @@
 # trysm-cleanup
 
+Learned: 2026-12-13
+
 Remove what the launch and the earlier method left behind, before telemetry (audit-2026-12-10-5). Four areas (trysm-cleanup-1), plus the removal of Engram from the engine (trysm-cleanup-2) and of longterm-mem (trysm-cleanup-8).
 
 Measured on 2026-12-10: 143 worktrees besides the main one and 208 local branches; 415 files in `odd/` and `openspec/`; a compiled binary of 20 MB committed at `longterm-mem/cmd/longterm-mem/longterm-mem`.
