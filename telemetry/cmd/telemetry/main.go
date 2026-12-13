@@ -20,6 +20,11 @@ const usage = `Usage: telemetry report [--claude-root DIR] [--json] [--top N] [-
   --top N            Model/agent/project rows and latest days (default 10; positive)
   --prices FILE      User-supplied USD/million-token prices; estimates are separate
 A missing default root is skipped; an explicit missing root is an error.
+
+       telemetry reviews [--repo DIR] [--json] [--top N]
+  --repo DIR         Repository whose edd/review-results and git history are read (default .)
+  --json             Print exactly ReviewReport.JSON(); stats stay on stderr
+  --top N            Feature rows and latest months (default 10; positive)
 `
 
 func main() {
@@ -29,6 +34,9 @@ func main() {
 
 func run(args []string, stdout, stderr io.Writer, home string) int {
 	badUsage := func() int { fmt.Fprint(stderr, usage); return 2 }
+	if len(args) > 0 && args[0] == "reviews" {
+		return runReviews(args[1:], stdout, stderr)
+	}
 	if len(args) == 0 || args[0] != "report" {
 		return badUsage()
 	}

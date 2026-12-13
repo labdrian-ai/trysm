@@ -57,3 +57,30 @@ on the synthetic fixtures:
 
 Synthetic fixture golden: `go test ./cmd/telemetry -run TestHumanGolden -update`.
 The update flag writes only `telemetry/testdata/golden/report.txt`.
+
+# telemetry reviews
+
+Run `telemetry reviews [--repo DIR] [--json] [--top N]`. `--repo` is a repository
+(default `.`) whose `edd/review-results/` and git history are read; the folder
+must exist, or the command exits 1. Invalid flags exit 2 with the same usage.
+Git needs to be installed; a failed `git log` exits 1.
+
+The stats line on stderr is
+`reviews: results=R verifier_replies=V other_files=O unreadable_files=U`.
+`other_files` are the sweeps, exemptions, sweeper and polisher records, which
+are not read; `unreadable_files` could not be read or decoded and count nowhere
+else.
+
+Human output shows the summary, the features (the `--top` with most results,
+then a note counting the rest), the latest `--top` months, the evidence and
+cause of the findings, and the fix commits: the total by round, and by feature
+(the `--top` with most commits). `Over the cap` counts commits in a round past
+two. Results git does not know are in the month `(undated)`; a fix commit whose
+results no longer exist is in the feature `(unknown)`. `--json` emits the
+library's complete `ReviewReport.JSON()` without truncation. Only counts,
+category keys, feature names and months are emitted, never a finding's text,
+location, a command, an output or a path.
+
+Synthetic fixture golden: `go test ./cmd/telemetry -run TestReviewsHumanGolden -update`
+writes only `telemetry/testdata/golden/reviews.txt`; the fixtures are
+`testdata/repo/edd/review-results/` and `testdata/repo-history.json`.

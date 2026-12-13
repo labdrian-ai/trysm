@@ -1,0 +1,1 @@
+{"verdicts":[{"id":"F1","base_result":"aaaaaaaaaaaa-1","command":"SECRET-COMMAND --flag","output":"SECRET-OUTPUT","result":"reproduced"},{"id":"F2","command":"SECRET-COMMAND","output":"SECRET-OUTPUT","result":"not-run"}]}
