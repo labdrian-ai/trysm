@@ -1,7 +1,7 @@
 # telemetry report
 
 From `telemetry/`, build with `go build -o /tmp/telemetry ./cmd/telemetry`.
-Run `telemetry report [--claude-root DIR] [--json] [--top N] [--prices FILE]`.
+Run `telemetry report [--claude-root DIR] [--json] [--top N] [--prices FILE] [--project TEXT] [--works DIR]`.
 
 Defaults are `$HOME/.claude/projects` and top 10.
 A missing default root is skipped with a stderr note; an explicit missing root
@@ -15,8 +15,8 @@ model, malformed JSON). `no_id` counts lines that would be calls but carry no
 usable ID (neither `message.id` nor `uuid`). Such a call cannot be deduplicated, so it is
 left out of the report and counted under `no_id`, not `skipped`.
 
-Human output shows summary, role, model, agent type, project, source, and day.
-Model/agent/project rows rank by context descending, then key ascending;
+Human output shows summary, role, model, agent type, project, source, day, and branch.
+Model/agent/project/branch/work/unit rows rank by context descending, then key ascending;
 `--top` limits those rows and selects the latest N dates. Other rows show all.
 Cost shows recorded dollars and covered calls, or `n/a`, never inferred prices.
 With `--prices FILE`, a separate **Est. cost** column appears only if at least
@@ -25,6 +25,20 @@ Recorded costs are never re-estimated. Without a matching price, cost stays
 unavailable. No built-in prices are provided.
 `--json` emits the library's complete `Report.JSON()` without top truncation.
 Only aggregate keys and counts are emitted, never conversation content.
+
+## Branch, work and unit
+
+Every call carries the `gitBranch` of its log line; a line with none is in the branch `(none)`.
+`--works DIR` names the folder that holds one folder per work (`docs/playbook/works`); a missing
+folder exits 1. It adds the sections **By work** and **By unit** (keys `<work>` and `<work>-uN`,
+and `(none)` for what no work or unit owns), and one line with the share of context read on a
+branch that names a work and on one that names a unit, with the number of units that have a
+figure. In JSON these are `by_work`, `by_unit` and `attribution`; none of them exists without
+`--works`. The rule that maps a branch to a work and a unit is in `telemetry/README.md`.
+
+`--project TEXT` keeps only the calls of the projects whose folder name holds TEXT, in every
+section, and adds the stderr line `project: calls=K of C` (K kept, C read; the stats line
+before it counts every file). No match exits 1.
 
 ## Optional price table
 

@@ -133,7 +133,7 @@ func TestNoReadableSource(t *testing.T) {
 }
 func TestUsageErrors(t *testing.T) {
 	before := hashes(t)
-	for _, args := range [][]string{nil, {"unknown"}, {"report", "--bad"}, {"report", "--top", "bad"}, {"report", "--top", "0"}, {"report", "--top", "-1"}, {"report", "extra"}, {"report", "--claude-root"}} {
+	for _, args := range [][]string{nil, {"unknown"}, {"report", "--bad"}, {"report", "--top", "bad"}, {"report", "--top", "0"}, {"report", "--top", "-1"}, {"report", "extra"}, {"report", "--claude-root"}, {"report", "--project"}, {"report", "--works"}} {
 		code, out, err := invoke(t, args...)
 		if code != 2 || out != "" || !strings.Contains(err, "Usage: telemetry report") {
 			t.Fatalf("args=%v code=%d out=%q err=%q", args, code, out, err)
