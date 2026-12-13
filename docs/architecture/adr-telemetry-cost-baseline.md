@@ -42,3 +42,10 @@ reproducible, not a one-off script. Nothing in the repository measured them.
 - Logs are live files: two runs a few seconds apart can differ by the calls written in between. Determinism is
   guaranteed for unchanged input.
 - A single call with 3.08M context tokens appears in the distribution maximum and has not been investigated.
+
+## Amendment, 2026-12-13 (work `telemetry`, U3)
+
+The report also groups by the branch of each call (`gitBranch`) and, with `--works`, by the work and the
+unit that the branch name holds. These are the owner's own branch names and the names of the folders of
+`docs/playbook/works/`; the guarantees above are unchanged (no content, no network, byte-identical output
+for unchanged input).

@@ -18,6 +18,7 @@ import (
 // Call is one normalized assistant usage record. Nil CostUSD means not recorded.
 type Call struct {
 	Source, Project, SessionID, Provider, Model, Role, AgentType, Day string
+	Branch                                                            string // the gitBranch of the log line; empty when it has none
 	Input, CacheRead, CacheWrite, Output, Reasoning                   int64
 	CostUSD                                                           *float64
 }
@@ -42,6 +43,7 @@ func ReadClaude(root string, emit func(Call)) (Stats, error) {
 // Narrow decoding deliberately excludes all conversation and tool content.
 type record struct {
 	Type, Timestamp, SessionID, UUID string
+	GitBranch                        string
 	IsSidechain                      bool
 	Message                          struct {
 		ID, Model string
@@ -67,7 +69,7 @@ func parse(line []byte) (entry, bool) {
 		return entry{}, false
 	}
 	u := r.Message.Usage
-	c := Call{Source: "claude", SessionID: r.SessionID, Provider: "anthropic", Model: r.Message.Model, Role: "main"}
+	c := Call{Source: "claude", SessionID: r.SessionID, Provider: "anthropic", Model: r.Message.Model, Role: "main", Branch: r.GitBranch}
 	if stamp, err := time.Parse(time.RFC3339Nano, r.Timestamp); err == nil {
 		c.Day = stamp.Format("2006-01-02")
 	}

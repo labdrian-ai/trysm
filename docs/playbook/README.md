@@ -5,12 +5,12 @@ A harness for one developer who works with Claude Code: the playbook defines a c
 ## Open work
 
 - [remove-longterm-mem](works/remove-longterm-mem/spec.md): delivered as U15 of trysm-cleanup (trysm-cleanup-8). Left: the owner runs the migration (remove-longterm-mem-4), then `close`.
-- [telemetry](works/telemetry/spec.md): accepted (telemetry-5). Cost and flow health, for the owner, from what is already recorded. U1 ([baseline](works/telemetry/baseline.md)) and U2 (`telemetry reviews`) are done; U3 is accepted (telemetry-6). Next: U3, the branch of each call in the cost report. Open for the owner: whether the workflow log is still part of the flow (question 4 waits on it).
 
 ## Closed works
 
 Each spec's "Left open" holds what is left.
 
+- [telemetry](works/telemetry/spec.md): `telemetry/` reports cost by role and unit, review yield and fix rounds from what is already recorded (telemetry-4, -6, -7).
 - [trysm-cleanup](works/trysm-cleanup/spec.md): the aliases of the former name, the retired runtimes, the local branches, and `odd/` and `openspec/` (tag `archive/pre-cleanup-history`) are gone, and the memory server of the earlier method is removed (trysm-cleanup-1, -3, -8).
 - [trysm-ask-first](works/trysm-ask-first/spec.md): the plugin carries the ask-first rule (trysm-ask-first-3), released in v4.4.0 although T7 does not meet its check (trysm-ask-first-4; [report](works/trysm-ask-first/report.md)).
 - [skills-approval-gate](works/skills-approval-gate/spec.md): an agent approves a skill under an `agent:` label (skills-approval-gate-1, -2).

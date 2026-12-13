@@ -33,3 +33,10 @@ By day
   2026-10-20      1       1k       80.0%       10  1k   1k   1k   1k     100   n/a
   2026-10-21      2       4k       82.5%       16  2k   2k   2k   2k     250   n/a
   2026-10-22      1       2k       50.0%       20  2k   2k   2k   2k     100   n/a
+
+By branch
+                    Key  Calls  Context  Cache read  Ctx/out  P5  P50  P90  Max  Output  Cost
+                 (none)      1       2k       50.0%       20  2k   2k   2k   2k     100   n/a
+  docs/demo-work-define      1       2k       90.0%       40  2k   2k   2k   2k      50   n/a
+                   main      1       2k       75.0%       10  2k   2k   2k   2k     200   n/a
+      feat/demo-work-u1      1       1k       80.0%       10  1k   1k   1k   1k     100   n/a

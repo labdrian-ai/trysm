@@ -18,8 +18,9 @@ Usage details, exit codes and the price-table format: `cmd/telemetry/README.md`.
 ## What it measures
 
 Per call: fresh input, cache read, cache write and output tokens, plus the recorded cost when a call carries one (Claude logs do not).
-Grouped by main thread vs subagent, model, agent type, project, source and day, with context-per-call
+Grouped by main thread vs subagent, model, agent type, project, source, day and branch (the `gitBranch` of each log line), with context-per-call
 percentiles (nearest rank), the cache-read share and the context tokens read per output token.
+With `--works DIR` (the work folders, `docs/playbook/works`) the branch is joined to a work and a unit: a branch names a work when what follows its first slash is the folder name or starts with it and a dash (`docs/telemetry-define`), and a unit when only `-uN` follows (`feat/telemetry-u2`). The report adds the groups by work and by unit, and the share of context read on a branch that names a work and on one that names a unit; a branch of a work that has no folder is in `(none)`. The sessions that define or close a work run on `main` or `docs/*` and have no unit. `--project TEXT` keeps only the projects whose folder name holds TEXT, so the share is that of one repository.
 
 `reviews` reads two things (work `telemetry`, units U2 and U3):
 
@@ -30,7 +31,7 @@ Counts are grouped by feature (the folder name), by month, and for the fix commi
 
 ## Guarantees
 
-- Logs are opened read-only; output never contains conversation or tool content. The review report holds counts, category keys, feature names, months and one date, and never the text of a finding, a verdict, a location, a command, an output or a file path (the readers do not decode those fields).
+- Logs are opened read-only; output never contains conversation or tool content. The review report holds counts, category keys, feature names, months and one date, and the cost report adds branch names, work names and unit names, and never the text of a finding, a verdict, a location, a command, an output or a file path (the readers do not decode those fields).
 - No network access. No built-in prices: unknown cost prints `n/a`, an estimate is marked `~`.
 - Unchanged input gives byte-identical output. The only process it starts is `git log` (with `GIT_OPTIONAL_LOCKS=0`), and only for `reviews`.
 

@@ -49,6 +49,22 @@ type Report struct {
 	ByProject   []Group `json:"by_project"`
 	ByDay       []Group `json:"by_day"`
 	ByAgentType []Group `json:"by_agent_type"`
+	ByBranch    []Group `json:"by_branch"`
+	// ByWork, ByUnit and Attribution exist only after SetWorks: the join of the
+	// branch of each call with the work folders (work telemetry, U3).
+	ByWork      []Group      `json:"by_work,omitempty"`
+	ByUnit      []Group      `json:"by_unit,omitempty"`
+	Attribution *Attribution `json:"attribution,omitempty"`
+}
+
+// Attribution says how much of the context was read on a branch that names a
+// work, and on one that names a unit of it. Works is the number of folders the
+// join knew and Units the number of units that have a figure.
+type Attribution struct {
+	Works     int      `json:"works"`
+	WorkShare *float64 `json:"work_share"`
+	UnitShare *float64 `json:"unit_share"`
+	Units     int      `json:"units"`
 }
 
 // JSON returns indented JSON terminated by a newline.
@@ -70,6 +86,9 @@ const (
 	byProject
 	byDay
 	byAgentType
+	byBranch
+	byWork     // only with SetWorks
+	byUnit     // only with SetWorks
 	dimensions // the number of dimensions; keep last
 )
 
@@ -77,6 +96,7 @@ const (
 // per-call context and cost values require O(calls) memory across dimensions.
 type Aggregator struct {
 	prices  PriceTable
+	works   []string
 	summary accumulator
 	groups  [dimensions]map[string]*accumulator
 }
@@ -91,6 +111,10 @@ type accumulator struct {
 // NewAggregator creates an aggregator with optional user-supplied prices.
 // PriceTable is immutable after parsing; no caller-owned mutable data is kept.
 func NewAggregator(prices PriceTable) *Aggregator { return &Aggregator{prices: prices} }
+
+// SetWorks turns on the join of the branch of each call with the work folders;
+// call it before Add. Without it the report has no work or unit sections.
+func (a *Aggregator) SetWorks(works []string) { a.works = append([]string(nil), works...) }
 
 func (a *accumulator) add(c Call, estimate *float64) {
 	t := &a.totals
@@ -122,8 +146,19 @@ func (a *Aggregator) Add(c Call) {
 	if agent == "" {
 		agent = "(none)"
 	}
-	keys := [dimensions]string{bySource: c.Source, byRole: c.Role, byModel: c.Model, byProject: c.Project, byDay: c.Day, byAgentType: agent}
+	branch := c.Branch
+	if branch == "" {
+		branch = noneKey
+	}
+	keys := [dimensions]string{bySource: c.Source, byRole: c.Role, byModel: c.Model, byProject: c.Project, byDay: c.Day, byAgentType: agent, byBranch: branch}
+	if len(a.works) > 0 {
+		work, unit := attribute(c.Branch, a.works)
+		keys[byWork], keys[byUnit] = orNone(work), orNone(unit)
+	}
 	for i, key := range keys {
+		if key == "" { // a dimension that is off (work and unit without SetWorks)
+			continue
+		}
 		if a.groups[i] == nil {
 			a.groups[i] = make(map[string]*accumulator)
 		}
@@ -181,7 +216,7 @@ func (a *accumulator) group(key string) Group {
 // Report returns an independent snapshot of the accumulated usage.
 func (a *Aggregator) Report() Report {
 	r := Report{Summary: a.summary.group("all")}
-	outputs := [dimensions]*[]Group{bySource: &r.BySource, byRole: &r.ByRole, byModel: &r.ByModel, byProject: &r.ByProject, byDay: &r.ByDay, byAgentType: &r.ByAgentType}
+	outputs := [dimensions]*[]Group{bySource: &r.BySource, byRole: &r.ByRole, byModel: &r.ByModel, byProject: &r.ByProject, byDay: &r.ByDay, byAgentType: &r.ByAgentType, byBranch: &r.ByBranch, byWork: &r.ByWork, byUnit: &r.ByUnit}
 	for i, groups := range a.groups {
 		keys := make([]string, 0, len(groups))
 		for key := range groups {
@@ -193,5 +228,35 @@ func (a *Aggregator) Report() Report {
 			*outputs[i] = append(*outputs[i], groups[key].group(key))
 		}
 	}
+	if len(a.works) > 0 {
+		r.Attribution = a.attribution(r)
+	}
 	return r
+}
+
+func orNone(key string) string {
+	if key == "" {
+		return noneKey
+	}
+	return key
+}
+
+// attribution derives the shares from the work and unit groups: what is not in
+// the "(none)" group was read on a branch that names one.
+func (a *Aggregator) attribution(r Report) *Attribution {
+	out := &Attribution{Works: len(a.works)}
+	share := func(groups []Group) (*float64, int) {
+		var named int64
+		var rows int
+		for _, g := range groups {
+			if g.Key != noneKey {
+				named += g.ContextTokens
+				rows++
+			}
+		}
+		return ratio(named, r.Summary.ContextTokens), rows
+	}
+	out.WorkShare, _ = share(r.ByWork)
+	out.UnitShare, out.Units = share(r.ByUnit)
+	return out
 }

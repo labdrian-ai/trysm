@@ -20,6 +20,8 @@ CI, [.github/workflows/ci.yml](../../.github/workflows/ci.yml), on each pull req
 
 A change to how the overlay behaves in a session is measured with the benchmark in `~/peer-benchmark`, outside this repository (peer-benchmark-9): hidden acceptance tests plus a blind review by another model count the defects (peer-benchmark-3), and its `README.md` and the [report](works/peer-benchmark/report.md) say how to run one cell or a batch.
 
+The cost and the review yield of the workflow are read by the module `telemetry/`, standard library only: `telemetry report --claude-root DIR --project TEXT --works docs/playbook/works` for the cost by role, branch, work and unit, and `telemetry reviews --repo .` for the review results and the fix rounds. Its README says what each reads (telemetry-2, -3, -6).
+
 ## Delivery
 
 Versioning: never by hand. `.github/workflows/release.yml` is the single writer: it computes semver from conventional commits on every push to `main` and tags `vX.Y.Z`, and it fails a run whose HEAD carries a hand-made tag, so `close` recommends no version and `release` is not used. The version of the repository exists only as the tag; `CHANGELOG.md` is not cut per release (audit-2026-11-25-3). After tagging, the same workflow runs `.github/scripts/publish-release.sh`: the engine's binaries for linux, amd64 and arm64 (trysm-launch-45), built with Go 1.26 and attached with their checksums to the GitHub release of the tag, and the plugin of that version in a commit on top of the tag, tagged `trysm--vX.Y.Z`, which the branch `stable` follows and where `version` is written (trysm-launch-37). A tag `release-test-<n>` pushed by hand publishes that commit as a prerelease and moves no branch.
