@@ -208,7 +208,10 @@ By hand, on Linux, from a clone:
 ```bash
 .github/scripts/acceptance.sh            # the same as CI
 .github/scripts/acceptance.sh --cycle    # also one define, build and close on the newest release, in a session where you log in
+.github/scripts/acceptance.sh --cycle-builder  # the same in `Build mode: builder`, built with /trysm:role-chain; needs jq
 ```
+
+`--cycle-builder` counts, after the session: the runs of the agent `trysm:builder` in its transcripts (at least one), each of whose last message holds the words RED and GREEN; and the commits after the sample's first one that change `greet.sh` (at least one), each with a `Risk:` trailer.
 
 It writes only under a new temporary directory, which it removes when it passes. Where `claude` on `PATH` is a wrapper that looks under `HOME`, set `CLAUDE_BIN` to the executable itself.
 
