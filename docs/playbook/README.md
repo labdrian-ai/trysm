@@ -4,7 +4,7 @@ A harness for one developer who works with Claude Code: the playbook defines a c
 
 ## Open work
 
-- [trysm-launch-gaps](works/trysm-launch-gaps/spec.md): closes what a stranger meets before the announcement (trysm-launch-gaps-1). U1 is merged (#838); U2 passed on v6.5.0; U1 to U4 are merged (#838, #839; U3 and U4 on replays, trysm-launch-gaps-5, -7); left: the owner reads `/issues/new/choose`, then `close`.
+- [trysm-launch-gaps](works/trysm-launch-gaps/spec.md): closes what a stranger meets before the announcement (trysm-launch-gaps-1). U1 to U4 are merged (#838, #839; U3 and U4 on replays, trysm-launch-gaps-5, -7); left: the owner reads `/issues/new/choose`, then `close`.
 - [remove-longterm-mem](works/remove-longterm-mem/spec.md): delivered as U15 of trysm-cleanup (trysm-cleanup-8). Left: the owner runs the migration (remove-longterm-mem-4), then `close`.
 
 ## Closed works
@@ -12,7 +12,7 @@ A harness for one developer who works with Claude Code: the playbook defines a c
 Each spec's "Left open" holds what is left.
 
 - [telemetry](works/telemetry/spec.md): `telemetry/` reports cost by role and unit, review yield and fix rounds from what is already recorded (telemetry-4, -6, -7).
-- [trysm-cleanup](works/trysm-cleanup/spec.md): the aliases of the former name, the retired runtimes, the local branches, `odd/`, `openspec/` and the memory server of the earlier method are gone (tag `archive/pre-cleanup-history`; trysm-cleanup-1, -3, -8).
+- [trysm-cleanup](works/trysm-cleanup/spec.md): former-name aliases, retired runtimes, local branches, `odd/`, `openspec/` and the earlier memory server are gone (tag `archive/pre-cleanup-history`; trysm-cleanup-1, -3, -8).
 - [trysm-ask-first](works/trysm-ask-first/spec.md): the plugin carries the ask-first rule (trysm-ask-first-3); T7 misses its check ([report](works/trysm-ask-first/report.md)).
 - [skills-approval-gate](works/skills-approval-gate/spec.md): an agent approves a skill under an `agent:` label (skills-approval-gate-1).
 - [trysm-launch](works/trysm-launch/spec.md): the public launch as a Claude Code plugin, Linux only (trysm-launch-2, -45).
@@ -27,6 +27,5 @@ Each spec's "Left open" holds what is left.
 - [product.md](product.md): what the product does, for whom, and where its decisions live.
 - [technology.md](technology.md): technology, versions, how a change is checked, versioning and delivery.
 - [skills.md](skills.md): what the agent uses to build this repository.
-- Decisions of the playbook: [works/](works/).
 
 Last audit: 2026-12-13, after work telemetry. Contradictions: 3, 3.
