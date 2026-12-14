@@ -23,3 +23,5 @@
 - An audit leaves an MCP server or connector that needs authentication as it is; do not ask (audit-2026-11-25-8, skills-approval-gate-14).
 - A skill the product ships may be stricter than this repository's rules: the strict default is for who installs it, and here the project's rule wins; an audit leaves it and does not ask (skills-approval-gate-12, audit-2026-12-10-9).
 - A benchmark cell whose system asked and got no answer from the runner is counted as asked and run again, with the runner widened; do not ask (peer-benchmark-34, trysm-ask-first-2, -5).
+- A text for who installs the plugin names only what a plugin install has: check each `trysm <verb>` in it against `engine/cmd/dispatch.go`, not `bin/trysm` (trysm-launch-gaps-8).
+- When a run by hand of `acceptance.sh` failed on a defect of the script itself, a replay of the corrected check over that run's data that passes meets the check, if the steps after it passed in another run of the same code; record it and do not ask (trysm-launch-gaps-5, -7, -9).
