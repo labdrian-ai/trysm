@@ -5,12 +5,12 @@ A harness for one developer who works with Claude Code: the playbook defines a c
 ## Open work
 
 - [trysm-announce](works/trysm-announce/spec.md): one post in r/ClaudeCode (trysm-announce-2). The post was removed; next, the answer of the sub's moderators (trysm-announce-7).
-- [remove-longterm-mem](works/remove-longterm-mem/spec.md): delivered as U15 of trysm-cleanup (trysm-cleanup-8). Left: the owner runs the migration (remove-longterm-mem-4), then `close`.
 
 ## Closed works
 
 Each spec's "Left open" holds what is left.
 
+- [remove-longterm-mem](works/remove-longterm-mem/spec.md): the memory server of the earlier method is removed, and this machine is migrated (remove-longterm-mem-1, -4).
 - [trysm-launch-gaps](works/trysm-launch-gaps/spec.md): what a stranger meets before the announcement.
 - [telemetry](works/telemetry/spec.md): `telemetry/` reports cost by role and unit, review yield and fix rounds from what is already recorded (telemetry-4, -6, -7).
 - [trysm-cleanup](works/trysm-cleanup/spec.md): former-name aliases, retired runtimes, local branches, `odd/`, `openspec/` and the earlier memory server are gone (tag `archive/pre-cleanup-history`; trysm-cleanup-1, -3, -8).
