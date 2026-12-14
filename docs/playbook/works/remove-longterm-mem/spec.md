@@ -98,3 +98,17 @@ Delivery: a `feat/*` branch, a pull request, a merge commit to `main` with CI gr
 Before the pull request: `origin/main` moved after the branch was made, and a trial merge at `49ade1d4` against `edae5331` conflicts in `docs/playbook/README.md`, `docs/playbook/technology.md` and `engine/settings/plugin_hooks.go`. The merge was not made here (remove-longterm-mem-12); its resolution is a change of its own, with its review, and the gates run again after it.
 
 The merge was made on 2026-12-11 as U15 of [trysm-cleanup](../trysm-cleanup/spec.md), whose "Progress" says how it was resolved and reviewed; at it, `go test` passes in the 13 modules, `gofmt -l` and `go vet` print nothing, `skills validate`, `plugin-generate --check` and `check-wiki.sh` pass, and `shellcheck` leaves the one SC2064 warning that `origin/main` has too.
+
+## Left open
+
+Closed on 2026-12-14. The work was delivered as U15 of [trysm-cleanup](../trysm-cleanup/spec.md): merged as #825 (`bc3cd9f5`) and released as v5.0.0.
+
+The owner ran `env -u CLAUDE_CONFIG_DIR trysm retire-longterm-mem` on 2026-12-14 (remove-longterm-mem-4). Checked after it: a `--dry-run` says there is nothing to do; the two archives have the sha256 of the manifest and both vault directories are still there; `settings.json` differs from its copy only in the SessionEnd entry. The verb followed the dry run run before it.
+
+Check at the close, on `main` plus wiki commits: `go test` and `go vet` pass and `gofmt -l` prints nothing in the 12 modules; the guard test, `check-wiki.sh`, `skills validate` and `plugin-generate --check` pass. `shellcheck` leaves one SC2064 warning among the files this work changed (`bin/lib/apply.sh`), which was there before it. `review check` was not run again: the reviews of the work are recorded in `edd/review-results/remove-longterm-mem/` and the merge passed CI.
+
+- Two old copies stay on this machine, which the verb does not know: `~/.trysm/bin/longterm-mem.pre-t6-20261115T161928Z` and `~/.trysm/vaults.json.bak-20261026`.
+- Warnings not acted on: remove-longterm-mem-17, -19 and -21.
+- Nothing detects an unused skill (remove-longterm-mem-18).
+- `.longterm-mem-project` keeps its name; a later work may add a new one and read both (remove-longterm-mem-10).
+- Pull request #815 (`feat/procedural-memory`) was open on 2026-12-14 and needs a merge of `main` that keeps this work's removals.
