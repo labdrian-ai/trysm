@@ -12,8 +12,8 @@ body:
     id: version
     attributes:
       label: Version of trysm
-      description: The output of `trysm version`.
-      placeholder: "v6.4.0"
+      description: The version that `claude plugin list` shows for `trysm@trysm`, or the output of `trysm version` in an install from a clone.
+      placeholder: "6.6.0"
     validations:
       required: true
   - type: textarea
