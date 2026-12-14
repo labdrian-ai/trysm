@@ -41,7 +41,8 @@ A fix unit is added only when U2 or U3 fails, with the two-fix-round cap, and it
 
 ## Progress
 
-- U1, 2026-12-14, built on `feat/trysm-launch-gaps-u1` (commits `docs(reference)` and `docs: add SECURITY.md`): the three lines say `trysm`, and `TestNoDocumentWritesTheCommandAsOverlay` now also fails on `` `overlay manifest` ``, `` `overlay registry` `` and `` `overlay projection` `` inside a code span (checked: it reports 3 hits on the old text); the prose uses "the overlay registry" and "the overlay manifest" are nouns and stay. `go test ./...` in `engine` passes. The private reporting was turned on after the owner's yes: `gh api repos/labdrian-ai/trysm/private-vulnerability-reporting` gives `enabled: true`. Left for after the merge: `isSecurityPolicyEnabled` and the bug form at `/issues/new/choose`, read by the owner.
+- U1, 2026-12-14, built on `feat/trysm-launch-gaps-u1` (commits `docs(reference)` and `docs: add SECURITY.md`): the three lines say `trysm`, and `TestNoDocumentWritesTheCommandAsOverlay` now also fails on `` `overlay manifest` ``, `` `overlay registry` `` and `` `overlay projection` `` inside a code span (checked: it reports 3 hits on the old text); the prose uses "the overlay registry" and "the overlay manifest" are nouns and stay. `go test ./...` in `engine` passes. The private reporting was turned on after the owner's yes: `gh api repos/labdrian-ai/trysm/private-vulnerability-reporting` gives `enabled: true`. Merged on 2026-12-14 as pull request #838 (`aa64ef3d`, CI green): `isSecurityPolicyEnabled` is true and `.github/ISSUE_TEMPLATE/` holds `bug.yml`. Left for the owner: read `/issues/new/choose` and confirm it offers the bug form.
+- Next: U2. The owner runs `.github/scripts/acceptance.sh --cycle` at a terminal on the newest release (v6.4.0 or later); then writes the release and the result under Progress.
 
 ## Left open
 
