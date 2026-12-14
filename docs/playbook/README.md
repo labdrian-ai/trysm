@@ -4,7 +4,7 @@ A harness for one developer who works with Claude Code: the playbook defines a c
 
 ## Open work
 
-- [trysm-launch-gaps](works/trysm-launch-gaps/spec.md): closes what a stranger meets before the announcement (trysm-launch-gaps-1). U1 is merged (#838); next: U2, the owner runs `acceptance.sh --cycle`.
+- [trysm-launch-gaps](works/trysm-launch-gaps/spec.md): closes what a stranger meets before the announcement (trysm-launch-gaps-1). U1 is merged (#838); U3's script is built on `feat/trysm-launch-gaps-u3`; next: the owner runs `acceptance.sh --cycle` (U2), then `--cycle-builder` (U3).
 - [remove-longterm-mem](works/remove-longterm-mem/spec.md): delivered as U15 of trysm-cleanup (trysm-cleanup-8). Left: the owner runs the migration (remove-longterm-mem-4), then `close`.
 
 ## Closed works
