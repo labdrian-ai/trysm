@@ -4,13 +4,14 @@ A harness for one developer who works with Claude Code: the playbook defines a c
 
 ## Open work
 
-- [trysm-launch-gaps](works/trysm-launch-gaps/spec.md): closes what a stranger meets before the announcement (trysm-launch-gaps-1). U1 to U4 are merged (#838, #839; U3 and U4 on replays, trysm-launch-gaps-5, -7); left: the owner reads `/issues/new/choose`, then `close`.
+- Announcement: define it in its own work (trysm-launch-gaps-1).
 - [remove-longterm-mem](works/remove-longterm-mem/spec.md): delivered as U15 of trysm-cleanup (trysm-cleanup-8). Left: the owner runs the migration (remove-longterm-mem-4), then `close`.
 
 ## Closed works
 
 Each spec's "Left open" holds what is left.
 
+- [trysm-launch-gaps](works/trysm-launch-gaps/spec.md): what a stranger meets before the announcement.
 - [telemetry](works/telemetry/spec.md): `telemetry/` reports cost by role and unit, review yield and fix rounds from what is already recorded (telemetry-4, -6, -7).
 - [trysm-cleanup](works/trysm-cleanup/spec.md): former-name aliases, retired runtimes, local branches, `odd/`, `openspec/` and the earlier memory server are gone (tag `archive/pre-cleanup-history`; trysm-cleanup-1, -3, -8).
 - [trysm-ask-first](works/trysm-ask-first/spec.md): the plugin carries the ask-first rule (trysm-ask-first-3); T7 misses its check ([report](works/trysm-ask-first/report.md)).
