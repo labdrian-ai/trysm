@@ -766,7 +766,7 @@ engine manifest routes --overlay-root <dir> --target <name> --skills-root <dir> 
     destination, so apply, status, the backups and the digest leave it out; --all-destinations keeps it (capture and
     bootstrap read what is deployed), and --carried tells those rows alone, with their destinations (the migration).
     A settings.json that cannot be read is said on stderr and counts as one without the plugin.
-    Engine verb (Phase 9, B1): there is no `overlay manifest` wrapper, so run it on the installed engine binary,
+    Engine verb (Phase 9, B1): there is no `trysm manifest` wrapper, so run it on the installed engine binary,
     ~/.claude/bin/trysm. It decides where each row of overlay.manifest goes, and is what `apply`, `status`,
     `sync-check`, `capture`, `restore` and `bootstrap` ask. Read-only: it prints one line per
     row, in the order of the manifest, in five columns separated by a tab: the row's path; its route (`skill`, `claude-skill` (Claude Code only), `agent`, `output-style`,
@@ -786,7 +786,7 @@ engine manifest routes --overlay-root <dir> --target <name> --skills-root <dir> 
     so a caller never acts on part of a manifest.
 
 engine registry refresh --cwd <dir> [--force] [--quiet] [--skip-if-busy]
-    Engine verb (T30, S17): there is no `overlay registry` wrapper, so run it on the installed
+    Engine verb (T30, S17): there is no `trysm registry` wrapper, so run it on the installed
     engine binary, ~/.claude/bin/trysm. It writes the table of skills that `gentle-ai skill-registry refresh` used
     to write into `<dir>/.atl/skill-registry.md`, so that trysm does not need the gentle-ai binary to keep it current. The
     skills are listed in this order of sources: the directories of the project (`skills` and `.claude/skills`), then the
@@ -923,7 +923,7 @@ engine runtime probe [--target claude|all]
 engine projection hook --event UserPromptSubmit|PreToolUse|SessionStart|PostToolUse
     Internal hook command (Phase 7): Claude Code is meant to run it before each prompt (UserPromptSubmit),
     before each tool call (PreToolUse), when a session starts (SessionStart) and after a memory read has run (PostToolUse); a person does
-    not. There is no `overlay projection` wrapper, so it runs on the installed engine binary,
+    not. There is no `trysm projection` wrapper, so it runs on the installed engine binary,
     ~/.claude/bin/trysm. `install-hooks` installs it into Claude Code settings.json
     (one UserPromptSubmit entry and three PreToolUse entries: the file-edit tools, the Skill and Read tools,
     and the memorycard reads mem_search, mem_context and mem_get; plus one SessionStart entry, and two
