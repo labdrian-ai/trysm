@@ -1,0 +1,48 @@
+# trysm-launch-gaps
+
+Learned: 2026-12-13
+
+Close what a stranger meets in trysm before it is announced: a check of the real cycle on today's release, a real run of the shipped builder, a command that the reference still names wrongly, and the two repository files a public repository lacks (trysm-launch-gaps-1). trysm is public since the work `trysm-launch` closed on 2026-12-10 (v6.4.0 on 2026-12-13, CI and Acceptance green); what that work did not run or write is here. Type: feature on the project's technology.
+
+Delivery: a `feat/*` branch, a pull request, a merge commit to `main` with CI green (audit-2026-11-25-3), one per unit that changes files.
+
+No new technology and no new skill: the script `.github/scripts/acceptance.sh` and the files GitHub reads.
+
+## Why
+
+Read on 2026-12-13:
+
+- `acceptance.sh --cycle` last passed on 2026-12-08, on a 4.x release; the newest is v6.4.0. The check without `--cycle` passes on each release; the cycle needs a terminal and a login, so CI never runs it.
+- `--cycle` writes `Build mode: main` into the sample, so `trysm:builder` has never run in a session of the published plugin. The review at the close of `trysm-launch` left open that the shipped builder is told to follow `test-first`, has no tool to load a skill and does not know where its file is in a plugin install (trysm-launch spec, "Left open by the review at the close").
+- `docs/reference.md` lines 769, 789 and 926 say "there is no `overlay manifest` wrapper" (and `registry`, `projection`); the command is `trysm`. No line of `docs/development.md` holds it any more.
+- The repository has no `SECURITY.md`, its private vulnerability reporting is off (`gh api repos/labdrian-ai/trysm/private-vulnerability-reporting` gives `enabled: false`), and its only issue template is `feature.yml`, about an approved slice of delivery.
+
+## Out of scope
+
+- The announcement: it is defined in its own work once this one closes (trysm-launch-gaps-1).
+- `CONTRIBUTING.md`, a code of conduct and a policy on pull requests from outside.
+- The move to `kadiacompany` (trysm-launch-8); the install in three commands and its dependency on `andresfrei/playbook`; macOS (trysm-launch-45).
+- The local `origin` URL, the pull request #815 (`feat/procedural-memory`) and the issue #293.
+- What `trysm-launch` left open and no run here shows to break the cycle, such as the paths in `.atl/skill-registry.md`.
+
+## Units
+
+| Unit | What | Check |
+|---|---|---|
+| U1 | The three `overlay <wrapper>` lines of `docs/reference.md` say `trysm`. `SECURITY.md` sends who finds a vulnerability to GitHub's private report, and the setting is turned on, on the owner's yes when the unit reaches it (trysm-launch-gaps-2). `.github/ISSUE_TEMPLATE/bug.yml` asks for a version of trysm, what was done, what was expected and what happened, and its keys follow GitHub's issue-forms syntax read that day. | A search of the whole tree, leaving out the history folders of `CLAUDE.md`, finds no `overlay manifest`, `overlay registry` or `overlay projection`; `go test ./...` in `engine` passes (the docs tests that pin the reference); `gh api repos/labdrian-ai/trysm/private-vulnerability-reporting` gives `enabled: true`; after the merge the repository's GraphQL field `isSecurityPolicyEnabled` is true and `/issues/new/choose` offers the bug form, read by the owner. |
+| U2 | The owner runs `.github/scripts/acceptance.sh --cycle` at a terminal, on the newest release. It opens a session on his login, which the script logs out afterwards. | The script exits 0 and prints `ok: define, build and close on the sample repository`; Progress names the release it ran on. A failure is written in Progress, with what failed, and fixed in a unit of its own. |
+| U3 | A variant of `--cycle` that writes `Build mode: builder` into the sample and has the session build the change with `/trysm:role-chain`, in the same clean home and with the same login and logout (trysm-launch-gaps-3). | On the newest release, the transcript of the session holds at least one call of the agent `trysm:builder`, each of its returns holds the words RED and GREEN, and the commit of the change holds a `Risk:` trailer; the script exits 0. If the builder does not follow `test-first`, what the run shows is fixed in a unit of its own. |
+
+A fix unit is added only when U2 or U3 fails, with the two-fix-round cap, and it does not lift the cap.
+
+## Done when
+
+`SECURITY.md`, `bug.yml` and the corrected reference are on `main` with the setting on; `--cycle` and its builder variant pass on the newest release, or each failure is fixed, or the owner accepted it as a recorded decision; the wiki check passes. Then the announcement is defined in its own work.
+
+## Progress
+
+- U1, 2026-12-14, built on `feat/trysm-launch-gaps-u1` (commits `docs(reference)` and `docs: add SECURITY.md`): the three lines say `trysm`, and `TestNoDocumentWritesTheCommandAsOverlay` now also fails on `` `overlay manifest` ``, `` `overlay registry` `` and `` `overlay projection` `` inside a code span (checked: it reports 3 hits on the old text); the prose uses "the overlay registry" and "the overlay manifest" are nouns and stay. `go test ./...` in `engine` passes. The private reporting was turned on after the owner's yes: `gh api repos/labdrian-ai/trysm/private-vulnerability-reporting` gives `enabled: true`. Left for after the merge: `isSecurityPolicyEnabled` and the bug form at `/issues/new/choose`, read by the owner.
+
+## Left open
+
+Nothing yet.

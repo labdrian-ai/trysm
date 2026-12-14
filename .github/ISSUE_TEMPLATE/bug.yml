@@ -1,0 +1,39 @@
+name: Bug
+description: Report something that does not work as documented
+title: "bug: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report a vulnerability here: use the private report described in SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Version of trysm
+      description: The output of `trysm version`.
+      placeholder: "v6.4.0"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you did
+      description: The commands or steps, in order, from a clean state if you can.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: The output or the behaviour you saw. Paste the text, not a picture of it.
+      render: shell
+    validations:
+      required: true

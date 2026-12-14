@@ -18,7 +18,9 @@ import (
 var dispatchedVerb = regexp.MustCompile(`(?m)^    ([a-z][a-z-]*)(?:\|--version)?\)`)
 
 // oldSpelling matches `overlay <verb>` for the verbs of the script, for `runtime`, which the docs name
-// as an engine verb with no wrapper, and for the placeholders <verb> and <command>.
+// as an engine verb with no wrapper, and for the placeholders <verb> and <command>. The engine verbs
+// manifest, registry and projection are also nouns ("the overlay registry"), so they count only inside a
+// code span (trysm-launch-gaps-1).
 func oldSpelling(t *testing.T, script string) *regexp.Regexp {
 	t.Helper()
 	_, dispatch, found := strings.Cut(script, "case \"$COMMAND\" in\n")
@@ -32,7 +34,7 @@ func oldSpelling(t *testing.T, script string) *regexp.Regexp {
 	if len(verbs) < 20 {
 		t.Fatalf("only %d verbs read from the dispatch of bin/trysm", len(verbs))
 	}
-	return regexp.MustCompile(`(?:^|[^\w/.-])overlay (?:` + strings.Join(verbs, "|") + `)(?:$|[^\w-])`)
+	return regexp.MustCompile("(?:(?:^|[^\\w/.-])overlay (?:" + strings.Join(verbs, "|") + ")|`overlay (?:manifest|registry|projection))(?:$|[^\\w-])")
 }
 
 func isHistory(path string) bool {
@@ -76,12 +78,17 @@ func TestNoDocumentWritesTheCommandAsOverlay(t *testing.T) {
 func TestTheOldSpellingIsACommandAndNotTheWord(t *testing.T) {
 	spelling := oldSpelling(t, "case \"$COMMAND\" in\n"+strings.Repeat("    status)\n", 20))
 	for line, want := range map[string]bool{
-		"overlay status":               true,
-		"run `overlay status-x` twice": false,
-		"| `overlay <verb>` |":         true,
-		"the overlay checkout":         false,
-		"bin/overlay status":           false,
-		"labdrian-overlay status":      false,
+		"overlay status":                         true,
+		"there is no `overlay registry` wrapper": true,
+		"`overlay manifest`":                     true,
+		"`overlay projection hook`":              true,
+		"the overlay registry or manifest":       false,
+		"in the overlay registry":                false,
+		"run `overlay status-x` twice":           false,
+		"| `overlay <verb>` |":                   true,
+		"the overlay checkout":                   false,
+		"bin/overlay status":                     false,
+		"labdrian-overlay status":                false,
 	} {
 		if got := spelling.MatchString(line); got != want {
 			t.Errorf("%q: matched = %v, want %v", line, got, want)
