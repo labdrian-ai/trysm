@@ -12,14 +12,14 @@ A harness for one developer who works with Claude Code: the playbook defines a c
 Each spec's "Left open" holds what is left.
 
 - [telemetry](works/telemetry/spec.md): `telemetry/` reports cost by role and unit, review yield and fix rounds from what is already recorded (telemetry-4, -6, -7).
-- [trysm-cleanup](works/trysm-cleanup/spec.md): the aliases of the former name, the retired runtimes, the local branches, and `odd/` and `openspec/` (tag `archive/pre-cleanup-history`) are gone, and the memory server of the earlier method is removed (trysm-cleanup-1, -3, -8).
-- [trysm-ask-first](works/trysm-ask-first/spec.md): the plugin carries the ask-first rule (trysm-ask-first-3); T7 misses its check (trysm-ask-first-4; [report](works/trysm-ask-first/report.md)).
-- [skills-approval-gate](works/skills-approval-gate/spec.md): an agent approves a skill under an `agent:` label (skills-approval-gate-1, -2).
-- [trysm-launch](works/trysm-launch/spec.md): the public launch as trysm, a Claude Code plugin, Linux only (trysm-launch-2, -45).
+- [trysm-cleanup](works/trysm-cleanup/spec.md): the aliases of the former name, the retired runtimes, the local branches, `odd/`, `openspec/` and the memory server of the earlier method are gone (tag `archive/pre-cleanup-history`; trysm-cleanup-1, -3, -8).
+- [trysm-ask-first](works/trysm-ask-first/spec.md): the plugin carries the ask-first rule (trysm-ask-first-3); T7 misses its check ([report](works/trysm-ask-first/report.md)).
+- [skills-approval-gate](works/skills-approval-gate/spec.md): an agent approves a skill under an `agent:` label (skills-approval-gate-1).
+- [trysm-launch](works/trysm-launch/spec.md): the public launch as a Claude Code plugin, Linux only (trysm-launch-2, -45).
 - [edd-rename](works/edd-rename/spec.md): the flow is Evidence-Driven Development, and `odd/review-*` became `edd/` with legacy reads (edd-rename-1, -2).
 - [peer-benchmark](works/peer-benchmark/spec.md): defects against playbook and gentle-ai ([report](works/peer-benchmark/report.md)).
 - [trysm-efficiency](works/trysm-efficiency/spec.md): measured first, then cut.
-- [playbook-v5-convergence](works/playbook-v5-convergence/spec.md): converged with playbook v5.7.0, Claude Code only.
+- [playbook-v5-convergence](works/playbook-v5-convergence/spec.md): converged with playbook v5.7.0.
 - Closed without delivery (playbook-v5-convergence-7): Hermes runtime (tag `archive/hermes-runtime`) and review-efficiency (tag `archive/review-efficiency`).
 
 ## Pages
