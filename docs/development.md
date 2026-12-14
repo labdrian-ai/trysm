@@ -201,14 +201,17 @@ Every `trysm apply` automatically backs up each target's currently-deployed mana
 
 ## Acceptance check
 
-`.github/scripts/acceptance.sh` does, on the releases already published, what the [README](../README.md) tells a user to do: install from GitHub and uninstall; then install the release before the newest one, update, roll back and uninstall, with a local mirror standing in for GitHub so that `stable` can be moved. It counts, for each version it installs, that every skill and agent of the plugin is listed in a session, that no hook fails and that the engine is the one the version carries; and after an uninstall, that no setting, marketplace, hook or data of trysm is left. It needs no login, and `claude` cannot use SSH in it, since whoever installs may have no key. CI runs it on Linux after each release, and on a pull request that changes it or the marketplace (`.github/workflows/acceptance.yml`); `ACCEPT_REF=<branch>` takes the marketplace from that branch.
+`.github/scripts/acceptance.sh` does, on the releases already published, what the [README](../README.md) tells a user to do: install from GitHub and uninstall; then install the release before the newest one, update, roll back and uninstall, with a local mirror standing in for GitHub so that `stable` can be moved. It counts, for each version it installs, that every skill and agent of the plugin is listed in a session, that no hook fails and that the engine is the one the version carries; and after an uninstall, that no setting, marketplace, hook or data of trysm is left (the state of its commands, `$XDG_STATE_HOME/trysm`, is not counted: an uninstall leaves it). It needs no login, and `claude` cannot use SSH in it, since whoever installs may have no key. CI runs it on Linux after each release, and on a pull request that changes it or the marketplace (`.github/workflows/acceptance.yml`); `ACCEPT_REF=<branch>` takes the marketplace from that branch.
 
 By hand, on Linux, from a clone:
 
 ```bash
 .github/scripts/acceptance.sh            # the same as CI
 .github/scripts/acceptance.sh --cycle    # also one define, build and close on the newest release, in a session where you log in
+.github/scripts/acceptance.sh --cycle-builder  # the same in `Build mode: builder`, built with /trysm:role-chain; needs jq
 ```
+
+`--cycle-builder` counts, after the session: the runs of the agent `trysm:builder` in its transcripts (at least one), each of whose returns (its last `SubagentHandback` message, or else its last text) holds the words RED and GREEN; and the first commit after the sample's first one that changes `greet.sh`, which must have a `Risk:` trailer.
 
 It writes only under a new temporary directory, which it removes when it passes. Where `claude` on `PATH` is a wrapper that looks under `HOME`, set `CLAUDE_BIN` to the executable itself.
 

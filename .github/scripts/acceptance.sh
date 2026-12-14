@@ -3,7 +3,9 @@
 # does with the commands of README.md, on the releases already published.
 #
 #   1. Install from GitHub into an empty Claude home, then uninstall. With --cycle, take a change
-#      through define, build and close in between, on the newest release.
+#      through define, build and close in between, on the newest release. With --cycle-builder, the
+#      same, but the sample is in `Build mode: builder` and /trysm:role-chain builds the change
+#      (trysm-launch-gaps-3).
 #   2. Install the release before the newest one, update to the newest, roll back, uninstall. A
 #      local mirror stands in for GitHub there, so that the branch stable can be moved from one
 #      release to the next.
@@ -12,12 +14,12 @@
 # installs may have none.
 #
 # Nothing here logs in or holds a secret: a session with no login still runs the SessionStart hooks
-# and lists what loaded. --cycle is run by hand: it opens a session on a sample repository, where
-# you log in.
+# and lists what loaded. --cycle and --cycle-builder are run by hand: each opens a session on a
+# sample repository, where you log in. --cycle-builder also needs jq, to read the transcripts.
 #
 # Everything is written under a new temporary directory: HOME, CLAUDE_CONFIG_DIR and the XDG
 # directories are inside it. It is removed when the check passes and kept when it fails. The login
-# of --cycle is logged out after its session.
+# of --cycle and --cycle-builder is logged out after its session.
 #
 # Environment:
 #   CLAUDE_BIN   the claude executable, when the one on PATH is a wrapper that looks under HOME
@@ -27,11 +29,13 @@
 set -euo pipefail
 
 cycle=false
+builder=false
 case "${1:-}" in
     "") ;;
     --cycle) cycle=true ;;
+    --cycle-builder) cycle=true builder=true ;;
     *)
-        echo "usage: acceptance.sh [--cycle]" >&2
+        echo "usage: acceptance.sh [--cycle | --cycle-builder]" >&2
         exit 2
         ;;
 esac
@@ -45,6 +49,9 @@ step() { printf '\n== %s\n' "$*"; }
 
 if $cycle && [ ! -t 0 ]; then
     fail "--cycle opens a session you drive, so it needs a terminal"
+fi
+if $builder && ! command -v jq >/dev/null 2>&1; then
+    fail "--cycle-builder reads the transcripts of the session with jq, and there is none on PATH"
 fi
 
 # The git of this script is not yours: no global configuration (hooks, templates, signing) and no
@@ -227,7 +234,10 @@ uninstall_all() {
 }
 
 # What counts as "nothing left" in the home under test. Claude Code keeps its own cached copy,
-# marked .orphaned_at, until its cleanup; the .atl/ of a project is the project's.
+# marked .orphaned_at, until its cleanup; the .atl/ of a project is the project's; and
+# $XDG_STATE_HOME/trysm is the state of the commands (workflows, bindings, role chains), which an
+# uninstall leaves, so a session that ran them, such as --cycle-builder, leaves it there
+# (trysm-launch-gaps-6).
 check_nothing_left() {
     local file dir left
 
@@ -248,7 +258,8 @@ check_nothing_left() {
         [ -d "$dir" ] || continue
         [ -f "$dir.orphaned_at" ] || fail "a cached version is left in use: $dir"
     done
-    left="$(find "$box/home" "$box/config" "$box/state" "$box/share" "$box/cache" -name '*trysm*' 2>/dev/null || true)"
+    left="$(find "$box/home" "$box/config" "$box/state" "$box/share" "$box/cache" \
+        -path "$box/state/trysm" -prune -o -name '*trysm*' -print 2>/dev/null || true)"
     [ -z "$left" ] || fail "files left outside the Claude home: $left"
 
     session
@@ -260,9 +271,43 @@ check_nothing_left() {
     ok "uninstalled: no plugin, marketplace, setting, hook or data of trysm left"
 }
 
+# What a --cycle-builder session has to leave behind (trysm-launch-gaps-3). It counts, over the
+# whole session: the runs of the agent trysm:builder, each of which must return a message that holds
+# the words RED and GREEN (the evidence table of test-first); and the first commit after $base that
+# changes greet.sh, the commit of the change, which must end with a Risk trailer. At least one run
+# and that commit. Commits that come later, such as those of a backlog unit built by another agent,
+# are not counted.
+check_builder_run() {
+    local sample="$1" base="$2" meta transcript runs=0 ret commit
+    for meta in "$box"/claude/projects/*/*/subagents/agent-*.meta.json; do
+        [ -e "$meta" ] || continue
+        jq -e '.agentType == "trysm:builder"' "$meta" >/dev/null 2>&1 || continue
+        transcript="${meta%.meta.json}.jsonl"
+        [ -f "$transcript" ] || fail "no transcript for the builder run of $meta"
+        runs=$((runs + 1))
+        # Its return is the last message it hands back: the input of its SubagentHandback call, or
+        # else its last text. The skill it loaded names RED and GREEN too, so the whole transcript
+        # would count what the builder never reported.
+        ret="$(jq -rs '[.[] | select(.type == "assistant") | .message.content[]?
+            | select((.type == "tool_use" and .name == "SubagentHandback") or .type == "text")
+            | if .type == "text" then .text else .input.message end] | last // ""' "$transcript")"
+        printf '%s\n' "$ret" | grep -qw RED || fail "a return of trysm:builder holds no RED ($transcript)"
+        printf '%s\n' "$ret" | grep -qw GREEN || fail "a return of trysm:builder holds no GREEN ($transcript)"
+    done
+    [ "$runs" -ge 1 ] || fail "no run of the agent trysm:builder in the session: the change was not built by it"
+    ok "$runs run(s) of trysm:builder, each returned RED and GREEN"
+
+    commit="$(git -C "$sample" log --reverse --format=%H "$base..HEAD" -- greet.sh | head -n 1)"
+    [ -n "$commit" ] || fail "no commit after the sample changes greet.sh"
+    git -C "$sample" log -n 1 --format='%(trailers:key=Risk,valueonly)' "$commit" | grep -q . ||
+        fail "commit $commit, the first to change greet.sh, has no Risk trailer"
+    ok "the first commit of greet.sh, $commit, has a Risk trailer"
+}
+
 # The part by hand (trysm-launch-41).
 run_cycle() {
-    local sample="$box/sample" answer
+    local sample="$box/sample" answer mode=main base
+    $builder && mode=builder
 
     rm -rf "$sample/.atl"
     cat >"$sample/greet.sh" <<'EOS'
@@ -297,13 +342,27 @@ EOS
 - Delivery default: commits on the current branch; there is no remote.
 - Versioning: never.
 EOS
-    printf 'Build mode: main\n' >"$sample/CLAUDE.local.md"
+    printf 'Build mode: %s\n' "$mode" >"$sample/CLAUDE.local.md"
     printf '.atl/\nCLAUDE.local.md\n' >"$sample/.gitignore"
     git -C "$sample" add .
     git -C "$sample" commit -qm "chore: sample greeting"
+    base="$(git -C "$sample" rev-parse HEAD)"
 
     # The change is small, which define and close leave without a work: the spec is asked for.
-    cat <<'EOF'
+    if $builder; then
+        cat <<'EOF'
+
+A session opens on a sample repository, in Build mode: builder. In it:
+  1. /login
+  2. /playbook:define add a --shout option: `sh greet.sh --shout Ada` prints HELLO ADA. Write its spec, with a table of units, and its decisions even though it is small
+  3. accept the spec; when it offers to continue in a clean session, say no
+  4. /trysm:role-chain to build the first unit of the spec (ask for it if it stops); do not build it yourself
+  5. /playbook:close, and say no to what it offers afterwards
+  6. /exit
+
+EOF
+    else
+        cat <<'EOF'
 
 A session opens on a sample repository. In it:
   1. /login
@@ -314,6 +373,7 @@ A session opens on a sample repository. In it:
   6. /exit
 
 EOF
+    fi
     read -r -p "Press Enter to open it. " answer
     login_box="$box"
     (cd "$sample" && claude_in) || true
@@ -330,6 +390,9 @@ EOF
     case "$answer" in y | Y) ;; *) fail "close did not finish" ;; esac
 
     ok "define, build and close on the sample repository"
+    if $builder; then
+        check_builder_run "$sample" "$base"
+    fi
 }
 
 step "releases of $repo"

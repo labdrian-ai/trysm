@@ -50,7 +50,7 @@ claude plugin marketplace remove trysm
 claude plugin marketplace remove playbook    # only if you added it for trysm: it removes playbook
 ```
 
-The `.atl/` folder with the skill registry stays in each project you used it in; delete it by hand. Claude Code keeps its cached copy of the plugin until its own cleanup.
+The `.atl/` folder with the skill registry stays in each project you used it in, and the state of the commands (workflows, review bindings, role chains) stays in `$XDG_STATE_HOME/trysm`, `~/.local/state/trysm` by default; delete both by hand. Claude Code keeps its cached copy of the plugin until its own cleanup.
 
 To go back to an earlier release, such as v4.0.0, add the marketplace at its tag. It stays on that release until you add `labdrian-ai/trysm` again the same way.
 
