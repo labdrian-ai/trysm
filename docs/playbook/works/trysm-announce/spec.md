@@ -56,3 +56,4 @@ The check of U4 is met.
 
 - U1, 2026-12-14: done; the rules are above.
 - U2, 2026-12-14: `post.md` drafted with its sources. The three commands, run with an empty `HOME`, a `PATH` of its own and `GIT_SSH_COMMAND=false`, ended with `claude plugin list` showing `trysm@trysm` 6.6.1 (the newest release) and `playbook@playbook` 5.11.2 enabled. Accepted by the owner (trysm-announce-6). Next: U3.
+- U3, 2026-12-14: the owner posted it, and within about a minute the page said that the moderators of r/ClaudeCode had removed it, with no rule named. The post showed its Markdown as plain text. U3 is not done. Next: the answer of the moderators (trysm-announce-7). Counts at 22:26 UTC: 0 stars; 1 open issue (#293, older than the post); 286 downloads of release files over 34 releases, 4 of them of v6.6.1, the newest. U4 has no date until a post stays up.

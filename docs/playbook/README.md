@@ -4,7 +4,7 @@ A harness for one developer who works with Claude Code: the playbook defines a c
 
 ## Open work
 
-- [trysm-announce](works/trysm-announce/spec.md): one post in r/ClaudeCode (trysm-announce-2). Next: the owner posts `post.md` (U3) and gives the URL.
+- [trysm-announce](works/trysm-announce/spec.md): one post in r/ClaudeCode (trysm-announce-2). The post was removed; next, the answer of the sub's moderators (trysm-announce-7).
 - [remove-longterm-mem](works/remove-longterm-mem/spec.md): delivered as U15 of trysm-cleanup (trysm-cleanup-8). Left: the owner runs the migration (remove-longterm-mem-4), then `close`.
 
 ## Closed works
