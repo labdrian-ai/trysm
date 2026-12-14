@@ -268,35 +268,36 @@ check_nothing_left() {
 }
 
 # What a --cycle-builder session has to leave behind (trysm-launch-gaps-3). It counts, over the
-# whole session: the runs of the agent trysm:builder, each of which must end with a return that holds
-# the words RED and GREEN (the evidence table of test-first); and the commits after $base that
-# change greet.sh, each of which must end with a Risk trailer. At least one of each.
+# whole session: the runs of the agent trysm:builder, each of which must return a message that holds
+# the words RED and GREEN (the evidence table of test-first); and the first commit after $base that
+# changes greet.sh, the commit of the change, which must end with a Risk trailer. At least one run
+# and that commit. Commits that come later, such as those of a backlog unit built by another agent,
+# are not counted.
 check_builder_run() {
-    local sample="$1" base="$2" meta transcript runs=0 ret commit commits=0
+    local sample="$1" base="$2" meta transcript runs=0 ret commit
     for meta in "$box"/claude/projects/*/*/subagents/agent-*.meta.json; do
         [ -e "$meta" ] || continue
         jq -e '.agentType == "trysm:builder"' "$meta" >/dev/null 2>&1 || continue
         transcript="${meta%.meta.json}.jsonl"
         [ -f "$transcript" ] || fail "no transcript for the builder run of $meta"
         runs=$((runs + 1))
-        # Its return is its last message of text; the skill it loaded names RED and GREEN too, so
-        # the whole transcript would count what the builder never reported.
-        ret="$(jq -rs '[.[] | select(.type == "assistant")] | last | .message.content
-            | if type == "array" then map(select(.type == "text") | .text) | join("\n") else . end' "$transcript")"
+        # Its return is the last message it hands back: the input of its SubagentHandback call, or
+        # else its last text. The skill it loaded names RED and GREEN too, so the whole transcript
+        # would count what the builder never reported.
+        ret="$(jq -rs '[.[] | select(.type == "assistant") | .message.content[]?
+            | select((.type == "tool_use" and .name == "SubagentHandback") or .type == "text")
+            | if .type == "text" then .text else .input.message end] | last // ""' "$transcript")"
         printf '%s\n' "$ret" | grep -qw RED || fail "a return of trysm:builder holds no RED ($transcript)"
         printf '%s\n' "$ret" | grep -qw GREEN || fail "a return of trysm:builder holds no GREEN ($transcript)"
     done
     [ "$runs" -ge 1 ] || fail "no run of the agent trysm:builder in the session: the change was not built by it"
     ok "$runs run(s) of trysm:builder, each returned RED and GREEN"
 
-    while read -r commit; do
-        [ -n "$commit" ] || continue
-        commits=$((commits + 1))
-        git -C "$sample" log -n 1 --format='%(trailers:key=Risk,valueonly)' "$commit" | grep -q . ||
-            fail "commit $commit changes greet.sh and has no Risk trailer"
-    done < <(git -C "$sample" log --format=%H "$base..HEAD" -- greet.sh)
-    [ "$commits" -ge 1 ] || fail "no commit after the sample changes greet.sh"
-    ok "$commits commit(s) of greet.sh, each with a Risk trailer"
+    commit="$(git -C "$sample" log --reverse --format=%H "$base..HEAD" -- greet.sh | head -n 1)"
+    [ -n "$commit" ] || fail "no commit after the sample changes greet.sh"
+    git -C "$sample" log -n 1 --format='%(trailers:key=Risk,valueonly)' "$commit" | grep -q . ||
+        fail "commit $commit, the first to change greet.sh, has no Risk trailer"
+    ok "the first commit of greet.sh, $commit, has a Risk trailer"
 }
 
 # The part by hand (trysm-launch-41).
