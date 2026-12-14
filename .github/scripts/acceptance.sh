@@ -234,7 +234,10 @@ uninstall_all() {
 }
 
 # What counts as "nothing left" in the home under test. Claude Code keeps its own cached copy,
-# marked .orphaned_at, until its cleanup; the .atl/ of a project is the project's.
+# marked .orphaned_at, until its cleanup; the .atl/ of a project is the project's; and
+# $XDG_STATE_HOME/trysm is the state of the commands (workflows, bindings, role chains), which an
+# uninstall leaves, so a session that ran them, such as --cycle-builder, leaves it there
+# (trysm-launch-gaps-6).
 check_nothing_left() {
     local file dir left
 
@@ -255,7 +258,8 @@ check_nothing_left() {
         [ -d "$dir" ] || continue
         [ -f "$dir.orphaned_at" ] || fail "a cached version is left in use: $dir"
     done
-    left="$(find "$box/home" "$box/config" "$box/state" "$box/share" "$box/cache" -name '*trysm*' 2>/dev/null || true)"
+    left="$(find "$box/home" "$box/config" "$box/state" "$box/share" "$box/cache" \
+        -path "$box/state/trysm" -prune -o -name '*trysm*' -print 2>/dev/null || true)"
     [ -z "$left" ] || fail "files left outside the Claude home: $left"
 
     session
