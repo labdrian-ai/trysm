@@ -288,9 +288,9 @@ check_builder_run() {
         # Its return is the last message it hands back: the input of its SubagentHandback call, or
         # else its last text. The skill it loaded names RED and GREEN too, so the whole transcript
         # would count what the builder never reported.
-        ret="$(jq -rs '[.[] | select(.type == "assistant") | .message.content[]?
-            | select((.type == "tool_use" and .name == "SubagentHandback") or .type == "text")
-            | if .type == "text" then .text else .input.message end] | last // ""' "$transcript")"
+        ret="$(jq -rs '[.[] | select(.type == "assistant") | .message.content[]?]
+            | ([.[] | select(.type == "tool_use" and .name == "SubagentHandback") | .input.message] | last)
+              // ([.[] | select(.type == "text") | .text] | last) // ""' "$transcript")"
         printf '%s\n' "$ret" | grep -qw RED || fail "a return of trysm:builder holds no RED ($transcript)"
         printf '%s\n' "$ret" | grep -qw GREEN || fail "a return of trysm:builder holds no GREEN ($transcript)"
     done
