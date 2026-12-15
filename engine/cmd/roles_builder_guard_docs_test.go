@@ -80,6 +80,7 @@ func TestDocsDescribeTheBuilderGuard(t *testing.T) {
 		"define the work first",
 		"A unit id is a word of letters, digits",
 		"holds at least one digit",
+		"any other id counts only in its first table",
 		"speed bump",
 		"not a security boundary",
 		"4 MiB",

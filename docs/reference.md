@@ -1145,6 +1145,7 @@ engine roles builder-guard
     table of that spec, a line that starts `| <unit> |`. A unit id is a word of letters, digits,
     `.`, `-` and `_` that starts with a letter or a digit and holds at least one digit, such as `U1`, `1b`, `A3`, `U5.1`
     or `gate-validation-U1`. It is matched whole: `1` is the row `| 1 |` and not the row `| U1 |`.
+    An id of the form `U1` counts in any table of the `## Units` section; any other id counts only in its first table.
     Defining the work with `/playbook:define` writes the spec and its units; the builder never writes them. Every builder launch needs a unit, review fix rounds included. A denial says
     why and to define the work first, then to launch the builder with the line
     `Spec: docs/playbook/works/<work>/spec.md, <unit>`. The launch is not held to a workflow.

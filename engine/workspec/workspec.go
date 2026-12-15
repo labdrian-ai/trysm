@@ -97,13 +97,19 @@ type Document struct {
 	units map[string][]string
 }
 
-var unitRow = regexp.MustCompile(`^\| ` + unitPattern + ` \|`)
+var (
+	unitRow = regexp.MustCompile(`^\| ` + unitPattern + ` \|`)
+	// uForm is the id form that counts in any table of the section.
+	uForm = regexp.MustCompile(`^U[0-9]+[a-z0-9]*$`)
+)
 
 // ParseDocument reads the text of a work spec. The ## Units section runs from the line "## Units" to the
 // next line that starts "## ". A "## " line inside a fenced code block (a quoted Markdown file) is quoted
 // text, not a heading. A fence still
 // open at the end of the document is taken for a stray line, and the document is read without fences, as
 // it was before they counted, so one stray fence never hides the headings after it.
+// An id of the form U1 counts in any table of the section, and any other id only in its first one, so the
+// numbered rows of a later table, such as checks or dates, are no units (trysm-first-use-5).
 func ParseDocument(text string) Document {
 	if d, closed := parseDocument(text, true); closed {
 		return d
@@ -117,7 +123,8 @@ func ParseDocument(text string) Document {
 func parseDocument(text string, fences bool) (d Document, closed bool) {
 	d = Document{units: map[string][]string{}}
 	section := ""
-	var fence string // the run of ` or ~ that opened the fenced block the line is in, "" outside one
+	var fence string            // the run of ` or ~ that opened the fenced block the line is in, "" outside one
+	tables, inTable := 0, false // the tables of the section seen so far, and whether the last line was in one
 	for _, line := range strings.Split(text, "\n") {
 		line = strings.TrimSuffix(line, "\r")
 		if run, info := fenceRun(line); fences && run != "" {
@@ -131,10 +138,16 @@ func parseDocument(text string, fences bool) (d Document, closed bool) {
 			section = line
 			continue
 		}
-		if section == "## Units" && fence == "" {
-			if m := unitRow.FindStringSubmatch(line); m != nil {
-				d.units[m[1]] = append(d.units[m[1]], line)
-			}
+		if section != "## Units" || fence != "" {
+			continue
+		}
+		starts := strings.HasPrefix(line, "|")
+		if starts && !inTable {
+			tables++
+		}
+		inTable = starts
+		if m := unitRow.FindStringSubmatch(line); m != nil && (tables == 1 || uForm.MatchString(m[1])) {
+			d.units[m[1]] = append(d.units[m[1]], line)
 		}
 	}
 	return d, fence == ""

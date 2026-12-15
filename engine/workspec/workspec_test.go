@@ -146,6 +146,31 @@ func TestDecideMatchesAUnitIdOfAnyForm(t *testing.T) {
 	}
 }
 
+// An id that is not of the form U1 counts only in the first table of the section, so the rows of a later table,
+// such as numbered checks or dates, are no units. An id of the form U1 counts in any of its tables.
+func TestDecideReadsAnIdWithoutUOnlyInTheFirstTable(t *testing.T) {
+	const p = "/r/docs/playbook/works/f/spec.md"
+	noRow := func(unit string) workspec.Reason {
+		return workspec.Reason("unit " + unit + " is not a row of the ## Units table of " + p)
+	}
+	for name, between := range map[string]string{
+		"a blank line":   "\n",
+		"a subheading":   "\n### Checks\n\n",
+		"a fenced block": "```\ncode\n```\n",
+		"a line of text": "Checks:\n",
+	} {
+		d := workspec.ParseDocument("## Units\n\n| # | Unit |\n|---|---|\n| 1 | one |\n| A3 | two |\n" + between +
+			"| # | Check |\n|---|---|\n| 1 | a check |\n| 2 | another |\n| 2026-12-15 | dated |\n| U7 | a later unit |\n")
+		for unit, want := range map[string]workspec.Reason{
+			"1": "", "A3": "", "U7": "", "2": noRow("2"), "2026-12-15": noRow("2026-12-15"),
+		} {
+			if got := workspec.Decide(p, d, []string{unit}); got != want {
+				t.Errorf("%s: Decide(%s) = %q, want %q", name, unit, got, want)
+			}
+		}
+	}
+}
+
 func TestDecideNamesTheFirstUnitThatFails(t *testing.T) {
 	const p = "/r/docs/playbook/works/f/spec.md"
 	d := workspec.ParseDocument(spec(
