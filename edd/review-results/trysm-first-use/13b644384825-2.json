@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "c53fc3ac866431b18eccd9b5d8ed0fd1092f2cca",
+    "head": "13b644384825599b06dcbad38527e9eabe53113b",
+    "diff_sha256": "57b9be41f48eb79878f25ae872949c6c2b94fac0ec467c3aa4768ff76f22a633",
+    "paths": [
+      "docs/reference.md",
+      "engine/cmd/plugin_ask_first_docs_test.go",
+      "engine/plugingen/plugingen.go",
+      "engine/settings/plugin_hooks.go",
+      "engine/settings/plugin_hooks_test.go",
+      "plugins/trysm/hooks/hooks.json"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "c53fc3ac866431b18eccd9b5d8ed0fd1092f2cca",
+      "head": "13b644384825599b06dcbad38527e9eabe53113b",
+      "diff_sha256": "57b9be41f48eb79878f25ae872949c6c2b94fac0ec467c3aa4768ff76f22a633"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/reference.md",
+        "engine/cmd/plugin_ask_first_docs_test.go",
+        "engine/plugingen/plugingen.go",
+        "engine/settings/plugin_hooks.go",
+        "engine/settings/plugin_hooks_test.go",
+        "plugins/trysm/hooks/hooks.json"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "engine/settings/plugin_hooks.go:84",
+        "claim": "The pattern accepts only `-` as a list marker: `(-[[:space:]]+)?`. Markdown also allows `*`, `+` and `1.`, and docs/reference.md:757 promises 'a list marker may come first' without limiting it to `-`. A line such as `* Build mode: main` in CLAUDE.local.md is therefore not a mode line. If the home CLAUDE.md holds `- Build mode: builder`, the hook still prints the builder line, so the bug fixed by F1 (the local file must win) returns for that formatting. A file whose only mode line is `* Build mode: builder` also stops printing, although the base grep printed for it. No test case covers `*` or `+` markers.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks.go:84",
+          "plugins/trysm/hooks/hooks.json:127",
+          "docs/reference.md:757"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "SUGGESTION",
+        "location": "engine/settings/plugin_hooks.go:84",
+        "claim": "A mode line the user meant as an override falls through to the other file in three cases: the mode word has a capital or other characters (`Build mode: Main`), a tab follows the colon, or the label is emphasised (`**Build mode:** main`). The pattern requires the literal `Build mode: ` with one space and `[a-z]+`. If the local file holds such a line and the home CLAUDE.md holds `Build mode: builder`, the hook prints the builder line although the user set main locally. This mis-handling is silent.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks.go:84"
+        ]
+      }
+    ],
+    "evidence": [
+      "sed reads the CLAUDE.md of the config directory first and then the project's CLAUDE.local.md. `tail -n 1` therefore takes the last mode line of the local file when it has one, else the last of the home file. That closes 46e606e27dd7-2/F1 and -3/F1 for `-`-marked and unmarked lines.",
+      "The anchors `^...$` and the `[a-z]+` word followed only by trailing whitespace reject `builders`, `builder-lite`, `builder | main` and prose. That closes 46e606e27dd7-2/F3 and -3/F2, and the new test cases in plugin_hooks_test.go cover these inputs.",
+      "A missing file makes sed write to stderr, which `2>/dev/null` hides. The pipeline's status is that of tail, and `|| true` makes the command exit 0, as intended.",
+      "CRLF files still match, because `[[:space:]]*$` consumes the `\\r`.",
+      "The command in hooks.json is identical to wantBuilderMode after JSON unescaping, so the generator test pins the shipped command.",
+      "The removed comment in plugingen.go changes no behavior."
+    ]
+  }
+}

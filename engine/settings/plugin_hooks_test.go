@@ -70,7 +70,7 @@ func TestPluginHooksAreTheInstalledOnes(t *testing.T) {
 	for event, entries := range installed {
 		want := len(entries.([]interface{}))
 		if event == "SessionStart" {
-			want += 2 // the download of the engine and the ask-first rule, which are the plugin's own
+			want += 3 // the download of the engine, the ask-first rule and the builder-mode line, which are the plugin's own
 		}
 		if got := len(plugin[event]); got != want {
 			t.Errorf("%s: the plugin has %d commands, want %d", event, got, want)
@@ -110,13 +110,14 @@ func TestPluginHooksNameNoSessionEndAndNoSyncTrigger(t *testing.T) {
 func TestPluginHooksNameThePluginsFoldersAndNothingUnderTheHome(t *testing.T) {
 	for event, commands := range pluginCommands(t) {
 		for _, command := range commands {
-			if command != wantDownload && command != wantAskFirst && !strings.Contains(command, wantEngine) {
+			if command != wantDownload && command != wantAskFirst && command != wantBuilderMode && !strings.Contains(command, wantEngine) {
 				t.Errorf("%s: the command does not run %s:\n%s", event, wantEngine, command)
 			}
 			for _, forbidden := range []string{"~/", "$HOME", ".claude/bin", ".claude/skills", "&>", "@"} {
 				// The ask-first hook reads the CLAUDE.md of the Claude directory to tell whether it holds the rule
-				// already; on a machine with nothing of ours there it prints the rule.
-				if command == wantAskFirst && (forbidden == "$HOME" || forbidden == "~/") {
+				// already; on a machine with nothing of ours there it prints the rule. The builder-mode hook reads
+				// the same file to tell whether the build mode is `builder`.
+				if (command == wantAskFirst || command == wantBuilderMode) && (forbidden == "$HOME" || forbidden == "~/") {
 					continue
 				}
 				if strings.Contains(command, forbidden) {
@@ -132,6 +133,9 @@ func TestPluginHooksNameThePluginsFoldersAndNothingUnderTheHome(t *testing.T) {
 const (
 	wantDownload = `sh "${CLAUDE_PLUGIN_ROOT}/hooks/fetch-engine.sh"`
 	wantAskFirst = `grep -qsF -f "${CLAUDE_PLUGIN_ROOT}/hooks/ask-first.md" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md" || cat "${CLAUDE_PLUGIN_ROOT}/hooks/ask-first.md"`
+	// wantBuilderMode is the line that names the builder to launch, printed only in the build mode `builder`
+	// (trysm-first-use-1).
+	wantBuilderMode = `[ "$(sed -n -E 's/^[[:space:]]*(([-*+]|[0-9]+\.)[[:space:]]+)?Build mode: ([a-z]+)[[:space:]]*$/\3/p' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md" "${CLAUDE_PROJECT_DIR:-.}/CLAUDE.local.md" 2>/dev/null | tail -n 1)" = builder ] && cat "${CLAUDE_PLUGIN_ROOT}/hooks/builder-mode.md" || true`
 )
 
 // A SessionStart hook with no matcher runs when a session starts, resumes, is cleared or is compacted, and
@@ -175,7 +179,7 @@ func TestPluginHooksAddTheAskFirstRuleToEverySession(t *testing.T) {
 	if _, err := doc.Merge("/h/.claude/bin/" + brand.EngineBinaryName); err != nil {
 		t.Fatal(err)
 	}
-	if installed := commandsIn(t, doc); strings.Contains(installed, "ask-first.md") {
+	if installed := commandsIn(t, doc); strings.Contains(installed, "ask-first.md") || strings.Contains(installed, "builder-mode.md") {
 		t.Errorf("an install writes the plugin's rule:\n%s", installed)
 	}
 }
@@ -360,3 +364,104 @@ func TestThePluginsAskFirstHookPrintsTheRuleOnceWhereTheOwnerRulesHoldIt(t *test
 }
 
 func ptr(s string) *string { return &s }
+
+// A session with the build mode `builder` is told which builder to launch, and one with the mode `main` is
+// told nothing (trysm-first-use-1). It runs the command of hooks.json as Claude Code does: the last line
+// `Build mode: <mode>` of the CLAUDE.local.md of the project, else of the CLAUDE.md of the Claude directory,
+// is the mode, and only `builder` prints the line; no such line, another mode, or no file prints nothing and
+// does not fail (trysm-first-use-7).
+func TestThePluginsBuilderModeHookPrintsItsLineOnlyInTheModeBuilder(t *testing.T) {
+	const line = "When the build mode is `builder`, launch the agent `trysm:builder`."
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "hooks"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "hooks", "builder-mode.md"), []byte(line+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	command := ""
+	var found int
+	for _, entry := range pluginCommands(t)["SessionStart"] {
+		if strings.Contains(entry, "builder-mode.md") {
+			command = entry
+			found++
+		}
+	}
+	if found != 1 {
+		t.Fatalf("%d SessionStart commands print the builder-mode line, want 1", found)
+	}
+	if command != wantBuilderMode {
+		t.Fatalf("the builder-mode command is\n%s\nwant\n%s", command, wantBuilderMode)
+	}
+
+	for _, c := range []struct {
+		name    string
+		global  *string // the CLAUDE.md of $HOME/.claude
+		config  *string // the CLAUDE.md of a CLAUDE_CONFIG_DIR, when there is one
+		local   *string // the CLAUDE.local.md of the project
+		printed bool
+	}{
+		{"no file at all", nil, nil, nil, false},
+		{"the mode main", ptr("- Build mode: main\n"), nil, nil, false},
+		{"other rules only", ptr("- Reply briefly.\n"), nil, nil, false},
+		{"the mode builder in the home", ptr("- Build mode: builder\n"), nil, nil, true},
+		{"the mode builder in a config dir", nil, ptr("Build mode: builder\n"), nil, true},
+		{"a config dir with the mode main, the home with builder", ptr("Build mode: builder\n"), ptr("Build mode: main\n"), nil, false},
+		{"the mode builder in the local file of the project", ptr("Build mode: main\n"), nil, ptr("Build mode: builder\n"), true},
+		{"the mode main in the local file only", nil, nil, ptr("Build mode: main\n"), false},
+		// The local file wins over the one of the Claude directory (46e606e27dd7-2/F1, -3/F1).
+		{"the mode main in the local file, builder in the home", ptr("- Build mode: builder\n"), nil, ptr("Build mode: main\n"), false},
+		{"the mode main in the local file, builder in a config dir", nil, ptr("- Build mode: builder\n"), ptr("Build mode: main\n"), false},
+		{"the mode builder in the local file, main in the home", ptr("- Build mode: main\n"), nil, ptr("- Build mode: builder\n"), true},
+		{"the last mode line of a file", ptr("- Build mode: builder\n- Build mode: main\n"), nil, nil, false},
+		{"a local file with no mode line leaves the home one", ptr("- Build mode: builder\n"), nil, ptr("Reply briefly.\n"), true},
+		// Only a line that is the mode counts (46e606e27dd7-2/F3, -3/F2).
+		{"a word that starts with builder", ptr("- Build mode: builders\n"), nil, nil, false},
+		{"a mode word that continues", ptr("- Build mode: builder-lite\n"), nil, nil, false},
+		{"prose that mentions the mode", ptr("Switch to Build mode: builder when a unit is risky.\n"), nil, nil, false},
+		{"a list of options", ptr("- Build mode: builder | main\n"), nil, nil, false},
+		{"an indented list item", ptr("  - Build mode: builder\n"), nil, nil, true},
+		// Any list marker of Markdown may come first (13b644384825-2/F1).
+		{"a star marker in the local file, builder in the home", ptr("- Build mode: builder\n"), nil, ptr("* Build mode: main\n"), false},
+		{"a plus marker", ptr("+ Build mode: builder\n"), nil, nil, true},
+		{"a star marker", ptr("* Build mode: builder\n"), nil, nil, true},
+		{"a numbered marker", ptr("1. Build mode: builder\n"), nil, nil, true},
+		{"a numbered marker in the local file, builder in the home", ptr("- Build mode: builder\n"), nil, ptr("12. Build mode: main\n"), false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			home, project := t.TempDir(), t.TempDir()
+			env := append(os.Environ(), "HOME="+home, "CLAUDE_PLUGIN_ROOT="+root, "CLAUDE_CONFIG_DIR=", "CLAUDE_PROJECT_DIR="+project)
+			write := func(dir, name string, text *string) {
+				if text == nil {
+					return
+				}
+				if err := os.MkdirAll(dir, 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(dir, name), []byte(*text), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			write(filepath.Join(home, ".claude"), "CLAUDE.md", c.global)
+			if c.config != nil {
+				other := filepath.Join(t.TempDir(), "instance")
+				write(other, "CLAUDE.md", c.config)
+				env = append(env, "CLAUDE_CONFIG_DIR="+other)
+			}
+			write(project, "CLAUDE.local.md", c.local)
+			cmd := exec.Command("sh", "-c", command)
+			cmd.Env = env
+			out, err := cmd.Output()
+			if err != nil {
+				t.Fatalf("the hook failed: %v", err)
+			}
+			want := ""
+			if c.printed {
+				want = line + "\n"
+			}
+			if string(out) != want {
+				t.Errorf("the hook printed %q, want %q", out, want)
+			}
+		})
+	}
+}

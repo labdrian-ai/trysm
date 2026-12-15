@@ -282,13 +282,15 @@ Commands:
                                              with the lens rows the reviewer was sent (--rows is required: ids of
                                              skills/role-chain/references/reviewer-rows.json, separated by commas) as
                                              edd/review-results/NAME/HEAD12-N.json, never over a file; print the
-                                             record skeleton for roles append; a finding whose location is not path:line or
+                                             record skeleton for roles append, and say to commit the stored file with
+                                             'Risk: none'; a finding whose location is not path:line or
                                              path:start-end is refused (exit 0 stored, 2 reply refused, 1 error)
                                    verify --feature NAME --stored RESULT [--verdicts FILE|-] [--cwd REPO]
                                              hold a verifier's reply to the stored result, decide whether the review
                                              blocks and store it beside the result as HEAD12-N.verifier.json, never
                                              over a file; print the record skeleton with evidence verifier-report and
-                                             to_role filled (builder when it blocks, verifier when it is clear); one
+                                             to_role filled (builder when it blocks, verifier when it is clear and no
+                                             warning is left to fix, else left to the parent); one
                                              correction round per candidate (exit 0 stored, 2 reply refused, 1 error)
                                    check --feature NAME [--head REV] [--base REV | --onto REV] [--cwd REPO]
                                              recompute from git the candidate of each result stored for the head

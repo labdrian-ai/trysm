@@ -380,7 +380,8 @@ trysm review <verb>
         RoleHandoff skeleton for `roles append --stdin` (payload_kind review-report, payload_sha256 of the
         stored file, evidence review-diff and review-result); stderr says where the result is stored. The
         parent of the chain fills project_id, goal_id, chain_id, seq, prev_sha256, to_role and
-        context.summary, and `roles validate` refuses the skeleton until it does. A reply that breaks a rule
+        context.summary, and `roles validate` refuses the skeleton until it does. stderr also says to commit the
+        stored file with the trailer 'Risk: none', for this role and for the sweeper. A reply that breaks a rule
         writes nothing and the error names the rule. Exit 0 stored, 2 reply refused, 1 usage error, rows
         that are not rows of the canonical file or any other failure.
     verify --feature <name> --stored <result> [--verdicts <file>|-] [--cwd <repo>]
@@ -394,7 +395,9 @@ trysm review <verb>
         store the reply beside the result as edd/review-results/<feature>/<head12>-<n>.verifier.json (also for the
         verdict of a result of the legacy folder), never over an existing file. The candidate is the one stored with the result. stdout is the skeleton of
         `record` for the same result with the evidence verifier-report added and to_role filled (builder
-        when the review blocks, verifier when it is clear, none when a check did not run); stderr says
+        when the review blocks, verifier when it is clear and no warning is left to fix, else none: the parent
+        fills it, builder for a fix round, verifier for a warning left unfixed, since the verifier ends the chain,
+        or once a check that did not run has run); stderr says
         where the verdict is stored and what was decided. A candidate is corrected at most once: a verdict
         that blocks another head of a base whose review a stored verdict already blocked is refused and
         stores nothing. A reply that breaks a rule writes nothing and the error names the rule. Exit 0
@@ -735,7 +738,7 @@ engine <verb>
 engine plugin-generate [--check]
     Engine verb, for who builds trysm: run it from a checkout as `OVERLAY_DIR=<repo-root> go run ./cmd/ plugin-generate`
     in `engine/`. It writes plugins/trysm/, the root of the Claude Code plugin, from the shipped skills and agents, the
-    output style, LICENSE, NOTICE, LICENSES/, the ask-first line of the owner rules, the hooks and the command `trysm` of a plugin install. Every file there but
+    output style, LICENSE, NOTICE, LICENSES/, the ask-first line of the owner rules, the builder-mode line, the hooks and the command `trysm` of a plugin install. Every file there but
     .claude-plugin/ is the generator's: it removes what it did not write. --check writes nothing and names each file that
     is missing, differs or is not part of the plugin (exit 1). Any other argument is a usage error.
     The plugin it writes downloads its engine: `hooks/fetch-engine.sh`, the first SessionStart hook, puts the binary of
@@ -749,6 +752,10 @@ engine plugin-generate [--check]
     generator fails unless that file holds exactly one such line. The hook prints nothing when the `CLAUDE.md` of the Claude
     directory (`CLAUDE_CONFIG_DIR`, else `~/.claude`) already holds that line, as the owner rules block of `trysm apply`
     does, so a machine with both gets it once.
+    A third SessionStart hook runs no engine either: when the build mode is `builder`, it prints `hooks/builder-mode.md`, one line that says
+    to launch `trysm:builder`, not `playbook:builder`, with the `Spec:` line the guard asks for; in any other mode it prints nothing. The mode
+    is the last line that holds nothing but `Build mode: <word>` (a list marker may come first) in the `CLAUDE.local.md` of the project, else in
+    the `CLAUDE.md` of the Claude directory, so the local file wins. The line is a constant of the generator (trysm-first-use-1, -7).
     The two `propagate` hooks name the plugin's copy of their contract (`--contract-path`), so the row they write in
     `.atl/skill-registry.md` points at a file that exists: a project of a plugin install holds no `skills/_shared/`.
 

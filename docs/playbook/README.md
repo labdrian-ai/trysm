@@ -4,16 +4,16 @@ A harness for one developer who works with Claude Code: the playbook defines a c
 
 ## Open work
 
-- [trysm-announce](works/trysm-announce/spec.md): one post on LinkedIn (trysm-announce-8); image and caption accepted (trysm-announce-11); next, the owner posts it (U3).
-- [trysm-first-use](works/trysm-first-use/spec.md): five frictions of a new user; next, U2.
+- [trysm-announce](works/trysm-announce/spec.md): one LinkedIn post (trysm-announce-8); image and caption accepted (trysm-announce-11); next, the owner posts it (U3).
 
 ## Closed works
 
 Each spec's "Left open" holds what is left.
 
+- [trysm-first-use](works/trysm-first-use/spec.md): five frictions of a new user are fixed, in the unit-id guard, the role chain and a builder-mode line at session start (trysm-first-use-1, -2, -4); pull request 844 awaits the merge.
 - [remove-longterm-mem](works/remove-longterm-mem/spec.md): the earlier memory server is removed and this machine migrated (remove-longterm-mem-1, -4).
 - [trysm-launch-gaps](works/trysm-launch-gaps/spec.md): what a stranger meets first.
-- [telemetry](works/telemetry/spec.md): `telemetry/` reports cost by role and unit, review yield and fix rounds from what is already recorded (telemetry-4, -6, -7).
+- [telemetry](works/telemetry/spec.md): reports cost by role and unit, review yield and fix rounds from what is recorded (telemetry-4, -6, -7).
 - [trysm-cleanup](works/trysm-cleanup/spec.md): former aliases, retired runtimes, old branches, `odd/` and `openspec/` are gone (tag `archive/pre-cleanup-history`; trysm-cleanup-1, -3, -8).
 - [trysm-ask-first](works/trysm-ask-first/spec.md): the plugin carries the ask-first rule (trysm-ask-first-3); T7 misses its check ([report](works/trysm-ask-first/report.md)).
 - [skills-approval-gate](works/skills-approval-gate/spec.md): an agent approves a skill under an `agent:` label (skills-approval-gate-1).

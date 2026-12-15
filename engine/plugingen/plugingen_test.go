@@ -123,6 +123,24 @@ func TestThePluginHoldsTheAskFirstRuleOfTheOwnerRules(t *testing.T) {
 	}
 }
 
+// The plugin tells a session in the build mode `builder` to launch its own builder, the one its guard judges,
+// and not the builder of playbook (trysm-first-use-1). The line names both and the line a launch must hold.
+func TestThePluginHoldsTheBuilderModeLine(t *testing.T) {
+	f, ok := planned(t)["hooks/builder-mode.md"]
+	if !ok {
+		t.Fatal("the plugin lacks hooks/builder-mode.md")
+	}
+	got := string(f.Content)
+	if strings.Count(got, "\n") != 1 || !strings.HasSuffix(got, "\n") {
+		t.Errorf("hooks/builder-mode.md = %q, want one line and a line break", got)
+	}
+	for _, want := range []string{"`builder`", "`" + brand.Name + ":builder`", "not `playbook:builder`", "Spec: docs/playbook/works/<work>/spec.md, <unit>"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("hooks/builder-mode.md = %q, want it to hold %s", got, want)
+		}
+	}
+}
+
 // A reworded owner rules file must not ship a plugin with no rule, or with two.
 func TestGenerateRefusesOwnerRulesWithoutOneAskFirstLine(t *testing.T) {
 	for name, rules := range map[string]string{

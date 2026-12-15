@@ -20,7 +20,7 @@ When you ask for it:
 - **Skills** for test-first work, commits and pull requests, security review, dual blind review, and writing skills.
 - **An output style**, off until you pick it.
 
-What it does not do: it adds no other rule to your sessions, so how the agent talks comes from playbook and your own `CLAUDE.md`. Its hooks catch skipped steps; they are not a security boundary, and without the engine they do nothing but add that rule.
+What it does not do: it adds no other rule to your sessions, but one line when your build mode is `builder`, which says to launch `trysm:builder` and not `playbook:builder`; how the agent talks comes from playbook and your own `CLAUDE.md`. Its hooks catch skipped steps; they are not a security boundary, and without the engine they do nothing but add those two lines.
 
 ## Install
 

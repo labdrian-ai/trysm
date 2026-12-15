@@ -250,13 +250,20 @@ func fill(t *testing.T, h roles.RoleHandoff) []byte {
 
 // The skeleton of a verified review is the one of the reviewed range with the verdict bound as one more piece
 // of evidence, and it says who gets the work next: the builder when something blocks, the verifier when the
-// review is clear, and nobody yet when a check did not run.
+// review is clear and no warning is left to fix, and nobody yet when a warning is left or a check did not run.
 func TestVerifiedHandoffBindsTheVerdictAndNamesWhoIsNext(t *testing.T) {
-	for outcome, want := range map[reviewverdict.Outcome]roles.Role{
-		reviewverdict.Blocks: roles.RoleBuilder, reviewverdict.Clear: roles.RoleVerifier, reviewverdict.Unverified: "",
+	for name, tc := range map[string]struct {
+		decision reviewverdict.Decision
+		want     roles.Role
+	}{
+		"blocks":             {reviewverdict.Decision{Outcome: reviewverdict.Blocks, Blocking: []string{"F1"}, Fix: []string{"F2"}}, roles.RoleBuilder},
+		"clear":              {reviewverdict.Decision{Outcome: reviewverdict.Clear, Carry: []string{"F1"}}, roles.RoleVerifier},
+		"clear with warning": {reviewverdict.Decision{Outcome: reviewverdict.Clear, Fix: []string{"F1"}}, ""},
+		"unverified":         {reviewverdict.Decision{Outcome: reviewverdict.Unverified, Unverified: []string{"F1"}}, ""},
 	} {
-		t.Run(string(outcome), func(t *testing.T) {
-			got := review.VerifiedHandoff(candidate(t).Binding(), review.FileRef{Ref: storedRef, SHA256: storedSHA}, review.FileRef{Ref: verdictRef, SHA256: verdictSHA}, outcome)
+		t.Run(name, func(t *testing.T) {
+			want := tc.want
+			got := review.VerifiedHandoff(candidate(t).Binding(), review.FileRef{Ref: storedRef, SHA256: storedSHA}, review.FileRef{Ref: verdictRef, SHA256: verdictSHA}, tc.decision)
 
 			wantEvidence := []roles.Evidence{
 				{Kind: "review-diff", Ref: baseSHA + ".." + headSHA, SHA256: diffSHA},

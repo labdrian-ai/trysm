@@ -25,6 +25,7 @@ import (
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/review/gitexec"
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/reviewverdict"
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/roles"
+	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/sha256hex"
 )
 
 // The tests of `review bind` and `review record` run the command over a repository they make in a
@@ -959,6 +960,64 @@ func TestReviewVerbsOfTheBuiltProgramBindStoreAndHandOffARecordTheChainAccepts(t
 	}
 	if _, errText, code := run("", "review", "bind", "--base", "HEAD~1"); code != 1 || !strings.Contains(errText, "--head is required") {
 		t.Errorf("bind with no head: exit %d, stderr %q; want 1 and the flag named", code, errText)
+	}
+}
+
+// A verdict that leaves only a warning names nobody, so the parent can send the work back to the builder for a
+// fix round: the chain accepts reviewer -> builder after it, which it would not after a record to the verifier.
+func TestVerifyOfAWarningNamesNobodyAndTheChainAcceptsAFixRound(t *testing.T) {
+	w := newReviewWorld(t)
+	b := w.bind()
+	warned := reply(t, b, func(o map[string]any) {
+		withBlocker(o)
+		o["findings"].([]any)[0].(map[string]any)["severity"] = "WARNING"
+	})
+	_, stderr, exits := w.run(warned, "record", "--feature", "own-rdd", "--base", w.base, "--head", w.head, "--rows", "default")
+	if !equalInts(exits, []int{0}) {
+		t.Fatalf("setup: record exit calls = %v, stderr = %q; want [0]", exits, stderr)
+	}
+	stored := w.head[:12] + "-1.json"
+
+	stdout, stderr, exits := w.run(verdictOn("reproduced"), "verify", "--feature", "own-rdd", "--stored", stored)
+
+	if !equalInts(exits, []int{0}) || !strings.Contains(stderr, "fix before delivery: F1") || !strings.Contains(stderr, "seq, prev_sha256, to_role, context.summary") {
+		t.Fatalf("exit calls = %v, stderr = %q; want [0], the warning named and to_role left to the parent", exits, stderr)
+	}
+	var skeleton roles.RoleHandoff
+	if err := json.Unmarshal([]byte(stdout), &skeleton); err != nil || skeleton.ToRole != "" {
+		t.Fatalf("to_role = %q (%v), want none while a warning is left to fix:\n%s", skeleton.ToRole, err, stdout)
+	}
+
+	built := skeleton
+	built.ProjectID, built.GoalID, built.ChainID, built.Seq = "p", "g", "c", 1
+	built.FromRole, built.ToRole, built.PrevSHA256 = roles.RoleBuilder, roles.RoleReviewer, roles.EmptyChainDigest
+	built.PayloadKind, built.Context.Summary = "progress", "built"
+	raw, err := json.Marshal(built)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fixRound := skeleton
+	fixRound.ProjectID, fixRound.GoalID, fixRound.ChainID, fixRound.Seq = "p", "g", "c", 2
+	fixRound.ToRole, fixRound.PrevSHA256 = roles.RoleBuilder, sha256hex.Sum(raw)
+	fixRound.Context.Summary = "fix F1"
+	if err := fixRound.Validate(); err != nil {
+		t.Fatalf("the filled skeleton is not a record: %v", err)
+	}
+	if err := roles.VerifyChain([]roles.ChainRecord{{Handoff: built, Raw: raw}, {Handoff: fixRound}}); err != nil {
+		t.Errorf("the chain refuses the fix round: %v", err)
+	}
+}
+
+// record says to commit what it stored, so the records do not stay untracked (trysm-first-use-2).
+func TestRecordSaysToCommitWhatItStored(t *testing.T) {
+	w := newReviewWorld(t)
+	b := w.bind()
+
+	_, stderr, exits := w.run(reply(t, b, nil), "record", "--feature", "own-rdd", "--base", w.base, "--head", w.head, "--rows", "default")
+
+	want := "review record: commit the stored file, with the trailer 'Risk: none'"
+	if !equalInts(exits, []int{0}) || !strings.Contains(stderr, want) {
+		t.Errorf("exit calls = %v, stderr = %q; want [0] and %q", exits, stderr, want)
 	}
 }
 
