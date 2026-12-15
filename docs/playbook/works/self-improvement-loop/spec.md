@@ -1,0 +1,41 @@
+# self-improvement-loop
+
+Accepted on 2026-12-15 (self-improvement-loop-4). Type: feature on the project's technology; no new technology and no new skill.
+
+Delivery: a `feat/*` branch, a pull request, a merge commit to `main` with CI green (audit-2026-11-25-3).
+
+## What and why
+
+The owner asked whether the way the agents write, review and fix is recursive self-improvement, and chose to define a work on it (self-improvement-loop-1). Today the loop is open and has an owner in the middle:
+
+| Step | Who does it today |
+|---|---|
+| Measure review yield and fix rounds | `telemetry reviews` and `telemetry report`. |
+| Find what repeats across works | `audit-learning`, a skill of the playbook plugin by andresfrei, on the owner's request; it keeps no record of its own (cross-work-learning-3). |
+| Accept a delegation or a rule | The owner, in a `decisions.md` row and a line of the project's `CLAUDE.md` (R6, R18). |
+| Check that the rule worked | Nobody. |
+
+This work closes the last step: after a rule enters, count whether the same question or correction comes back in a later work (self-improvement-loop-2). No agent accepts a rule or rewrites its own rules or tools; the owner stays the gate (R18), unless the owner delegates a class of rules in the project's `CLAUDE.md` (R6). Later units build only what the numbers of U1 justify (the rule of this repository's `CLAUDE.md`).
+
+## Definitions (Proposed, accepted with the spec)
+
+- A rule of the loop: a line of the project's `CLAUDE.md` or a file of `.claude/rules/` that a `decisions.md` row, written by a pass of `audit-learning`, names as its source. Its date is the date of that row.
+- A recurrence: a `decisions.md` row of another work, dated after the rule, that gives the same answer to the same question, or the same correction, that the rule covers. The test is the one of `audit-learning` (the same thing in two works, cross-work-learning-5), settled by quoting both rows.
+
+## Out of scope
+
+- Changing `audit-learning` or any file of the playbook plugin. A proposal to its author may be drafted as text by a later unit, and sending it is the owner's decision when it arrives (self-improvement-loop-3; R14, R24).
+- An agent that accepts rules, or rewrites its own rules or tools.
+- New recording of any kind (telemetry-3): the baseline reads `decisions.md`, `CLAUDE.md`, `.claude/rules/` and git.
+- Review findings per unit and the ask-first benchmark as measures of a rule (offered and not chosen, self-improvement-loop-2).
+
+## Units
+
+| Unit | What | Check |
+|---|---|---|
+| U1 | Baseline: for each rule of the loop that exists on the day of the unit, count its recurrences with a throwaway script or by reading, and write `baseline.md` in this folder. No code is committed. | `baseline.md` holds, for each rule, its source row and date, the count of recurrences dated after that date with the IDs of both rows and their quotes, and the command that listed the candidates; a rule with none says 0. It gives the number of rules and the number with at least one recurrence, counted on the day it is written. A second reader recounts two rules chosen by the owner and gets the same counts; the wiki check passes. |
+| U2 | The owner reads `baseline.md` and decides what comes next: a unit that closes the gap in this repository (a report of `telemetry`, a hook, a skill), a proposal to the playbook's author drafted as text, or stopping. | The decision is recorded in `decisions.md` with the owner's words; units are added to this spec only then. |
+
+## Done when
+
+U1 is met and the owner's decision of U2 is recorded. Units added after it carry their own checks.
