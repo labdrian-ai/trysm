@@ -4,7 +4,7 @@ A harness for one developer who works with Claude Code: the playbook defines a c
 
 ## Open work
 
-- [trysm-announce](works/trysm-announce/spec.md): one LinkedIn post (trysm-announce-8); image and caption accepted (trysm-announce-11); next, the owner posts it (U3).
+- [trysm-announce](works/trysm-announce/spec.md): one LinkedIn post (trysm-announce-8), posted 2026-12-15 (U3); next, answer its reports on 2026-12-29 (U4).
 
 ## Closed works
 
