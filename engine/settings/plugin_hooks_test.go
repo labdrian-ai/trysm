@@ -135,7 +135,7 @@ const (
 	wantAskFirst = `grep -qsF -f "${CLAUDE_PLUGIN_ROOT}/hooks/ask-first.md" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md" || cat "${CLAUDE_PLUGIN_ROOT}/hooks/ask-first.md"`
 	// wantBuilderMode is the line that names the builder to launch, printed only in the build mode `builder`
 	// (trysm-first-use-1).
-	wantBuilderMode = `[ "$(sed -n -E 's/^[[:space:]]*(-[[:space:]]+)?Build mode: ([a-z]+)[[:space:]]*$/\2/p' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md" "${CLAUDE_PROJECT_DIR:-.}/CLAUDE.local.md" 2>/dev/null | tail -n 1)" = builder ] && cat "${CLAUDE_PLUGIN_ROOT}/hooks/builder-mode.md" || true`
+	wantBuilderMode = `[ "$(sed -n -E 's/^[[:space:]]*(([-*+]|[0-9]+\.)[[:space:]]+)?Build mode: ([a-z]+)[[:space:]]*$/\3/p' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md" "${CLAUDE_PROJECT_DIR:-.}/CLAUDE.local.md" 2>/dev/null | tail -n 1)" = builder ] && cat "${CLAUDE_PLUGIN_ROOT}/hooks/builder-mode.md" || true`
 )
 
 // A SessionStart hook with no matcher runs when a session starts, resumes, is cleared or is compacted, and
@@ -421,6 +421,12 @@ func TestThePluginsBuilderModeHookPrintsItsLineOnlyInTheModeBuilder(t *testing.T
 		{"prose that mentions the mode", ptr("Switch to Build mode: builder when a unit is risky.\n"), nil, nil, false},
 		{"a list of options", ptr("- Build mode: builder | main\n"), nil, nil, false},
 		{"an indented list item", ptr("  - Build mode: builder\n"), nil, nil, true},
+		// Any list marker of Markdown may come first (13b644384825-2/F1).
+		{"a star marker in the local file, builder in the home", ptr("- Build mode: builder\n"), nil, ptr("* Build mode: main\n"), false},
+		{"a plus marker", ptr("+ Build mode: builder\n"), nil, nil, true},
+		{"a star marker", ptr("* Build mode: builder\n"), nil, nil, true},
+		{"a numbered marker", ptr("1. Build mode: builder\n"), nil, nil, true},
+		{"a numbered marker in the local file, builder in the home", ptr("- Build mode: builder\n"), nil, ptr("12. Build mode: main\n"), false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			home, project := t.TempDir(), t.TempDir()

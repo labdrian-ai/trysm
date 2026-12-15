@@ -124,7 +124,7 @@
       {
         "hooks": [
           {
-            "command": "[ \"$(sed -n -E 's/^[[:space:]]*(-[[:space:]]+)?Build mode: ([a-z]+)[[:space:]]*$/\\2/p' \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md\" \"${CLAUDE_PROJECT_DIR:-.}/CLAUDE.local.md\" 2>/dev/null | tail -n 1)\" = builder ] && cat \"${CLAUDE_PLUGIN_ROOT}/hooks/builder-mode.md\" || true",
+            "command": "[ \"$(sed -n -E 's/^[[:space:]]*(([-*+]|[0-9]+\\.)[[:space:]]+)?Build mode: ([a-z]+)[[:space:]]*$/\\3/p' \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md\" \"${CLAUDE_PROJECT_DIR:-.}/CLAUDE.local.md\" 2>/dev/null | tail -n 1)\" = builder ] && cat \"${CLAUDE_PLUGIN_ROOT}/hooks/builder-mode.md\" || true",
             "type": "command"
           }
         ]

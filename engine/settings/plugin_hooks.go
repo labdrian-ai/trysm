@@ -82,7 +82,7 @@ const PluginBuilderModeFile = "hooks/builder-mode.md"
 // the session that downloads the engine too.
 func pluginBuilderModeCommand() string {
 	file := `"` + pluginRoot + "/" + PluginBuilderModeFile + `"`
-	return `[ "$(sed -n -E 's/^[[:space:]]*(-[[:space:]]+)?Build mode: ([a-z]+)[[:space:]]*$/\2/p' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md" "${CLAUDE_PROJECT_DIR:-.}/CLAUDE.local.md" 2>/dev/null | tail -n 1)" = builder ] && cat ` + file + ` || true`
+	return `[ "$(sed -n -E 's/^[[:space:]]*(([-*+]|[0-9]+\.)[[:space:]]+)?Build mode: ([a-z]+)[[:space:]]*$/\3/p' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md" "${CLAUDE_PROJECT_DIR:-.}/CLAUDE.local.md" 2>/dev/null | tail -n 1)" = builder ] && cat ` + file + ` || true`
 }
 
 func pluginBuilderModeEntry() map[string]interface{} {
