@@ -4,7 +4,7 @@ A harness for one developer who works with Claude Code: the playbook defines a c
 
 ## Open work
 
-- [trysm-announce](works/trysm-announce/spec.md): one post on LinkedIn, which replaces the removed r/ClaudeCode post (trysm-announce-8); its image and caption are accepted (trysm-announce-11); next, the owner posts it (U3).
+- [trysm-announce](works/trysm-announce/spec.md): one post on LinkedIn (trysm-announce-8); image and caption accepted (trysm-announce-11); next, the owner posts it (U3).
 
 ## Closed works
 
