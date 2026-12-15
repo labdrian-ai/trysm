@@ -14,10 +14,11 @@ trysm is public and what a stranger meets first was checked before announcing it
 
 ## The post
 
-- In Spanish with voseo, written for LinkedIn readers (trysm-announce-9), in `post.md` of this folder, as plain text within 3,000 characters, the limit of a LinkedIn post ([LinkedIn Help](https://www.linkedin.com/help/learning/answer/a528176), read through a web search on 2026-12-14).
-- It says first what trysm does: its builder is held to a spec, a review is stored for each commit, and it asks before it writes code. Then the measured result of the ask-first rule (trysm-announce-3, [report](../trysm-ask-first/report.md)), with its limits: on the task whose prompt leaves requirements out it asked in 9 of 9 runs and no defect was counted; it also asked in 8 of 9 runs of the task meant to leave nothing out; 18 runs, measured on 2026-12-10 on trysm 4.3.7 with the rule added and Claude Code 2.1.340.
-- It says that an earlier version showed no difference in defects against playbook alone and gentle-ai, with its caveat (trysm-announce-6).
-- It states that trysm runs on Linux only and needs the playbook plugin, gives the three install commands of the root `README.md`, and says where to report: the bug form of the repository, or a comment on the post.
+- One image and a caption, in Spanish with voseo (trysm-announce-9, -11). The image follows the labdrian.dev brand; `post.md` holds the caption, the text of the image and the sources.
+- It tells that trysm asks before it writes code, with a real question from a benchmark run, and the measured result of that rule with its limits (trysm-announce-3, [report](../trysm-ask-first/report.md)). It no longer says that the builder is held to a spec or that a review is stored for each commit (trysm-announce-11).
+- The caption says that an earlier version showed no difference in defects against playbook alone and gentle-ai, with its caveat (trysm-announce-6).
+- The image states that trysm runs on Linux only and needs the playbook plugin; the caption gives the three install commands of the root `README.md`; both say where to report.
+- The caption is within 3,000 characters, the limit of a LinkedIn post ([LinkedIn Help](https://www.linkedin.com/help/learning/answer/a528176), read through a web search on 2026-12-14).
 
 ## r/ClaudeCode
 
@@ -35,7 +36,7 @@ The post went there first (trysm-announce-2): the moderators removed it within a
 | Unit | What | Check |
 |---|---|---|
 | U1 | The rules of r/ClaudeCode. Done; they no longer apply (trysm-announce-8). | None. |
-| U2 | The draft of the post for LinkedIn. | Each sentence of `post.md` that states a fact about trysm has its source (a file of this repository) listed under the draft; the three commands as the post writes them, run with a `PATH` and a `HOME` of its own, end with `claude plugin list` showing `trysm@trysm` enabled at the newest release; the post is within 3,000 characters; the owner accepts the text. |
+| U2 | The image and the caption of the post for LinkedIn. | Each fact about trysm in the image and the caption has its source listed in `post.md`: a file of this repository, or for the quoted question the run it comes from with its original text; the three commands as the caption writes them, run with a `PATH` and a `HOME` of its own, end with `claude plugin list` showing `trysm@trysm` enabled at the newest release; the caption is within 3,000 characters; the owner accepts both. |
 | U3 | The owner posts it from their LinkedIn account. | Progress holds the URL, the date, and the counts of that day: stars, open issues, and downloads of the release files. |
 | U4 | 14 days after the post: the reports are answered (trysm-announce-4). | Counted on day 14: every comment or issue that reports a failure has a reply and a GitHub issue; Progress holds the number of reports and the counts of U3 again. The counts are recorded, not a target; downloads include the project's own CI runs. |
 
@@ -49,3 +50,4 @@ The check of U4 is met.
 - U2, 2026-12-14: `post.md` drafted with its sources. The three commands, run with an empty `HOME`, a `PATH` of its own and `GIT_SSH_COMMAND=false`, ended with `claude plugin list` showing `trysm@trysm` 6.6.1 (the newest release) and `playbook@playbook` 5.11.2 enabled. Accepted by the owner (trysm-announce-6). Next: U3.
 - U3, 2026-12-14: the owner posted it, and within about a minute the page said that the moderators of r/ClaudeCode had removed it, with no rule named. The post showed its Markdown as plain text. U3 is not done. Next: the answer of the moderators (trysm-announce-7). Counts at 22:26 UTC: 0 stars; 1 open issue (#293, older than the post); 286 downloads of release files over 34 releases, 4 of them of v6.6.1, the newest. U4 has no date until a post stays up.
 - U2, 2026-12-14, for LinkedIn (trysm-announce-8, -9): `post.md` redrafted in Spanish, 1,809 characters. The three commands, run with an empty `HOME`, a `PATH` of its own and `GIT_SSH_COMMAND=false`, ended with `claude plugin list` showing `trysm@trysm` 6.6.2 (the newest release) and `playbook@playbook` 5.11.2 enabled. Accepted by the owner (trysm-announce-10). Next: U3.
+- U2, 2026-12-15: after an English text, a Spanish text, a carousel and three infographics, the owner accepted an image in the labdrian.dev brand with a caption of 487 characters (trysm-announce-11). Next: U3.
