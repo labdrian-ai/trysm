@@ -36,6 +36,10 @@ This work closes the last step: after a rule enters, count whether the same ques
 | U1 | Baseline: for each rule of the loop that exists on the day of the unit, count its recurrences with a throwaway script or by reading, and write `baseline.md` in this folder. No code is committed. | `baseline.md` holds, for each rule, its source row and date, the count of recurrences dated after that date with the IDs of both rows and their quotes, and the command that listed the candidates; a rule with none says 0. It gives the number of rules and the number with at least one recurrence, counted on the day it is written. A second reader recounts two rules chosen by the owner and gets the same counts; the wiki check passes. |
 | U2 | The owner reads `baseline.md` and decides what comes next: a unit that closes the gap in this repository (a report of `telemetry`, a hook, a skill), a proposal to the playbook's author drafted as text, or stopping. | The decision is recorded in `decisions.md` with the owner's words; units are added to this spec only then. |
 
+## Progress
+
+- U1 done on 2026-12-15: [baseline.md](baseline.md). 13 rules of the loop; 1 has a clear recurrence (rule 1, measure first: trysm-ask-first-1) and 2 have a clear or boundary one (rule 8, a user-level copy left: audit-2026-12-12-3, boundary). The 11 others have 0: one with 13 days of exposure, seven with 5 and three with 2. The second readers of rules 1 and 8 first differed from the count in boundary rows and agreed after the clear/boundary criterion (self-improvement-loop-6). Next: U2, the owner reads the baseline and decides.
+
 ## Done when
 
 U1 is met and the owner's decision of U2 is recorded. Units added after it carry their own checks.

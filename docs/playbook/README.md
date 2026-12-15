@@ -4,7 +4,7 @@ A harness for one developer who works with Claude Code: the playbook defines a c
 
 ## Open work
 
-- [self-improvement-loop](works/self-improvement-loop/spec.md): measures whether a rule from `audit-learning` stops its question coming back (self-improvement-loop-2); next, U1.
+- [self-improvement-loop](works/self-improvement-loop/spec.md): measures whether a rule from `audit-learning` stops its question coming back (self-improvement-loop-2); U1 done ([baseline](works/self-improvement-loop/baseline.md): 13 rules, 1 with a clear recurrence); next, U2, the owner decides.
 - [trysm-announce](works/trysm-announce/spec.md): LinkedIn post (trysm-announce-8), posted 2026-12-15; next, answer its reports on 2026-12-29 (U4).
 
 ## Closed works
