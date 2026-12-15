@@ -1,0 +1,1 @@
+When the build mode is `builder`, launch the agent `trysm:builder`, not `playbook:builder`: only the first is judged by the plugin's guard, which denies a launch whose prompt lacks one line `Spec: docs/playbook/works/<work>/spec.md, <unit>` that cites a row of the `## Units` table of that spec.

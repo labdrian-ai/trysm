@@ -70,6 +70,27 @@ func pluginAskFirstEntry() map[string]interface{} {
 	}}}
 }
 
+// PluginBuilderModeFile is the path, under the plugin's root, of the line that tells a session with the build
+// mode `builder` which builder to launch (trysm-first-use-1). With playbook installed too, the name `builder`
+// is that of `playbook:builder`, which the guard does not judge (trysm-cleanup-10).
+const PluginBuilderModeFile = "hooks/builder-mode.md"
+
+// pluginBuilderModeCommand prints the line only when a CLAUDE.md the session reads, the one of the Claude
+// directory or the CLAUDE.local.md of the project, holds a line `Build mode: builder`: a session in the mode
+// `main` gets nothing. The line is worded for the case where both files speak, since the local one wins. It
+// runs no engine, as the ask-first hook, so it reaches the session that downloads the engine too.
+func pluginBuilderModeCommand() string {
+	file := `"` + pluginRoot + "/" + PluginBuilderModeFile + `"`
+	return `grep -qs 'Build mode: builder' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md" "${CLAUDE_PROJECT_DIR:-.}/CLAUDE.local.md" && cat ` + file + ` || true`
+}
+
+func pluginBuilderModeEntry() map[string]interface{} {
+	return map[string]interface{}{"hooks": []interface{}{map[string]interface{}{
+		"type":    "command",
+		"command": pluginBuilderModeCommand(),
+	}}}
+}
+
 // homeContract finds a shared contract an entry names under the home, quoted after $HOME or bare
 // after a tilde.
 var homeContract = regexp.MustCompile(`"?(?:\$HOME|~)/\.claude/(skills/_shared/[A-Za-z0-9._-]+)"?`)
@@ -109,7 +130,7 @@ func pluginCommand(command string) string {
 
 // PluginHooks is the content of the plugin's hooks/hooks.json.
 func PluginHooks() ([]byte, error) {
-	hooks := map[string][]interface{}{"SessionStart": {pluginDownloadEntry(), pluginAskFirstEntry()}}
+	hooks := map[string][]interface{}{"SessionStart": {pluginDownloadEntry(), pluginAskFirstEntry(), pluginBuilderModeEntry()}}
 	for _, family := range installedFamilies {
 		for _, spec := range family.specs {
 			entry := family.build(pluginPlaceholder, spec)

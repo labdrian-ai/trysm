@@ -124,6 +124,14 @@
       {
         "hooks": [
           {
+            "command": "grep -qs 'Build mode: builder' \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md\" \"${CLAUDE_PROJECT_DIR:-.}/CLAUDE.local.md\" && cat \"${CLAUDE_PLUGIN_ROOT}/hooks/builder-mode.md\" || true",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
             "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" projection hook --event SessionStart || true",
             "type": "command"
           }

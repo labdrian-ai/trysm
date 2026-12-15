@@ -738,7 +738,7 @@ engine <verb>
 engine plugin-generate [--check]
     Engine verb, for who builds trysm: run it from a checkout as `OVERLAY_DIR=<repo-root> go run ./cmd/ plugin-generate`
     in `engine/`. It writes plugins/trysm/, the root of the Claude Code plugin, from the shipped skills and agents, the
-    output style, LICENSE, NOTICE, LICENSES/, the ask-first line of the owner rules, the hooks and the command `trysm` of a plugin install. Every file there but
+    output style, LICENSE, NOTICE, LICENSES/, the ask-first line of the owner rules, the builder-mode line, the hooks and the command `trysm` of a plugin install. Every file there but
     .claude-plugin/ is the generator's: it removes what it did not write. --check writes nothing and names each file that
     is missing, differs or is not part of the plugin (exit 1). Any other argument is a usage error.
     The plugin it writes downloads its engine: `hooks/fetch-engine.sh`, the first SessionStart hook, puts the binary of
@@ -752,6 +752,9 @@ engine plugin-generate [--check]
     generator fails unless that file holds exactly one such line. The hook prints nothing when the `CLAUDE.md` of the Claude
     directory (`CLAUDE_CONFIG_DIR`, else `~/.claude`) already holds that line, as the owner rules block of `trysm apply`
     does, so a machine with both gets it once.
+    A third SessionStart hook runs no engine either: when the `CLAUDE.md` of the Claude directory or the `CLAUDE.local.md` of the project
+    holds a line `Build mode: builder`, it prints `hooks/builder-mode.md`, one line that says to launch `trysm:builder`, not `playbook:builder`,
+    with the `Spec:` line the guard asks for; in any other mode it prints nothing. The line is a constant of the generator (trysm-first-use-1).
     The two `propagate` hooks name the plugin's copy of their contract (`--contract-path`), so the row they write in
     `.atl/skill-registry.md` points at a file that exists: a project of a plugin install holds no `skills/_shared/`.
 
