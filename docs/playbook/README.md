@@ -5,12 +5,12 @@ A harness for one developer who works with Claude Code: the playbook defines a c
 ## Open work
 
 - [trysm-announce](works/trysm-announce/spec.md): one LinkedIn post (trysm-announce-8); image and caption accepted (trysm-announce-11); next, the owner posts it (U3).
-- [trysm-first-use](works/trysm-first-use/spec.md): five frictions of a new user; U3 built, next push and close (pull request 844).
 
 ## Closed works
 
 Each spec's "Left open" holds what is left.
 
+- [trysm-first-use](works/trysm-first-use/spec.md): five frictions of a new user are fixed, in the unit-id guard, the role chain and a builder-mode line at session start (trysm-first-use-1, -2, -4); pull request 844 awaits the merge.
 - [remove-longterm-mem](works/remove-longterm-mem/spec.md): the earlier memory server is removed and this machine migrated (remove-longterm-mem-1, -4).
 - [trysm-launch-gaps](works/trysm-launch-gaps/spec.md): what a stranger meets first.
 - [telemetry](works/telemetry/spec.md): reports cost by role and unit, review yield and fix rounds from what is recorded (telemetry-4, -6, -7).

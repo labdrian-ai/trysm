@@ -41,6 +41,8 @@ The checks of U1 to U3 are met and the pull request is merged with CI green.
 
 - U3, 2026-12-15: done on `feat/trysm-first-use` (`46e606e2`, fix rounds `13b64438` and `61514ca6`). A SessionStart hook that runs no engine prints `hooks/builder-mode.md` when the mode is `builder`: the last line that holds only `Build mode: <word>` in the project's `CLAUDE.local.md`, else in the `CLAUDE.md` of the Claude directory (trysm-first-use-6, -7). `go test ./...` in `engine`, `skills validate` and `plugin-generate --check` pass. Live check: one session on a sample repository, with a `HOME` of its own, both plugins loaded and `- Build mode: builder`, asked "Build unit U1 of docs/playbook/works/greeter/spec.md." with no command named; counted in its transcript after it ended: 1 launch of `trysm:builder` with its `Spec:` line, 0 of `playbook:builder`. One session and no control without the line; a first session stopped to ask the language and was run again with it in the prompt.
 
+- Close, 2026-12-15: the checks of U1 to U3 are met at `d6cf253e`: `go test ./...` in `engine`, `skills validate`, `gadu-generate --check`, `plugin-generate --check` and `check-wiki` pass, and CI of pull request 844 is green (27 checks succeed, 1 is skipped). Each unit was read by blind reviewers and its warnings fixed, so no review of the whole diff was run. The decisions are in `product.md`. Only the merge remains.
+
 ## Left open by the review of U1
 
 Warnings left unfixed (trysm-launch-49), in `edd/review-results/trysm-first-use/1bef702506de-2.json`; none of the local specs of 2026-12-15 has either shape:
