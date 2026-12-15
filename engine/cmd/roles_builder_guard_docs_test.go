@@ -24,8 +24,9 @@ func TestUsageDocumentsTheBuilderGuardAsInstalled(t *testing.T) {
 	for _, want := range []string{
 		"internal Claude Code PreToolUse hook command for the Agent tool (install-hooks installs it",
 		"re-run install-hooks and restart Claude Code",
-		"Spec: docs/playbook/works/<work>/spec.md, U<n>",
+		"Spec: docs/playbook/works/<work>/spec.md, <unit>",
 		"define the work and its units first",
+		"cites unit ids, words with a digit,",
 		"4194304 bytes",
 		"speed bump against building what nobody defined, not a security boundary",
 		"exit 0 always, 1 usage error",
@@ -51,7 +52,7 @@ func TestDocsDescribeTheUnitTheBuilderGuardRequires(t *testing.T) {
 	for _, doc := range []struct{ name, text, want string }{
 		{"the engine usage of the builder guard", docSection(t, engine, "engine roles builder-guard", "engine memory plan --profile"), "The launch is not held to a workflow."},
 		{"the README section of the builder guard", docSection(t, readme, "engine roles builder-guard", "overlay --help"), "The launch is not held to a workflow."},
-		{"the wrapper help", wrapper, "Spec: docs/playbook/works/<work>/spec.md, U<n>"},
+		{"the wrapper help", wrapper, "Spec: docs/playbook/works/<work>/spec.md, <unit>"},
 	} {
 		if !strings.Contains(doc.text, doc.want) {
 			t.Errorf("%s does not say %q", doc.name, doc.want)
@@ -74,9 +75,12 @@ func TestDocsDescribeTheBuilderGuard(t *testing.T) {
 		"PreToolUse",
 		"Agent",
 		"denies launching the builder",
-		"Spec: docs/playbook/works/<work>/spec.md, U<n>[, U<n>...]",
+		"Spec: docs/playbook/works/<work>/spec.md, <unit>[, <unit>...]",
 		"## Units",
 		"define the work first",
+		"A unit id is a word of letters, digits",
+		"holds at least one digit",
+		"any other id counts only in its first table",
 		"speed bump",
 		"not a security boundary",
 		"4 MiB",

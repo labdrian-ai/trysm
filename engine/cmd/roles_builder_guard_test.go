@@ -21,7 +21,9 @@ import (
 
 // bgSpec is the spec of the work f: U1 and U6b1 are units of its table, and U1b a later one; U2 is not one.
 const bgSpec = "# f\n\n## Units\n\n| # | Unit | Check | State |\n|---|---|---|---|\n| U1 | one | check | Pending |\n" +
-	"| U6b1 | lettered and numbered | check | Pending |\n| U1b | second part of U1 | check | Pending |\n\n## Done when\n\nall.\n"
+	"| U6b1 | lettered and numbered | check | Pending |\n| U1b | second part of U1 | check | Pending |\n" +
+	"| 1 | bare | check | Pending |\n| 1b | part | check | Pending |\n| A3 | another letter | check | Pending |\n" +
+	"| U5.1 | dotted | check | Pending |\n| gate-validation-U1 | prefixed | check | Pending |\n\n## Done when\n\nall.\n"
 
 // bgBareRepo is a git repository whose docs/playbook/works/f/spec.md is bgSpec, whose odd/goals/f.json is a goal of the feature f,
 // in a world of its own: HOME, XDG_STATE_HOME and XDG_CONFIG_HOME are under a temporary directory, so no
@@ -103,13 +105,26 @@ func TestBuilderGuardAllowsABuilderLaunchCitingAUnitIdWithLettersAndDigits(t *te
 	}
 }
 
+// The launch is allowed on a unit id of any form that holds a digit, and denied on one that is no row
+// (trysm-first-use-4).
+func TestBuilderGuardAllowsABuilderLaunchCitingAUnitIdOfAnyForm(t *testing.T) {
+	root := bgRepo(t)
+	for _, unit := range []string{"1", "1b", "A3", "U5.1", "gate-validation-U1"} {
+		assertGuardSilent(t, unit, bgRun(bgCall(t, root, "builder", "Spec: docs/playbook/works/f/spec.md, "+unit)))
+	}
+	reason := decodeGuardDenial(t, bgRun(bgCall(t, root, "builder", "Spec: docs/playbook/works/f/spec.md, A4")))
+	if !strings.Contains(reason, "unit A4 is not a row of the ## Units table of ") {
+		t.Fatalf("reason = %q, want A4 refused as no row", reason)
+	}
+}
+
 func TestBuilderGuardDeniesABuilderLaunchWithTheExactJSONAndExit0(t *testing.T) {
 	root := bgRepo(t)
 	r := bgRun(bgCall(t, root, "builder", "Spec: docs/playbook/works/f/spec.md, U2"))
 	reason := decodeGuardDenial(t, r)
 	path := filepath.Join(root, "docs", "playbook", "works", "f", "spec.md")
 	want := "trysm builder guard: unit U2 is not a row of the ## Units table of " + path + ". " +
-		`The builder never designs: define the work and its units first (/playbook:define), then launch the builder with the line "Spec: docs/playbook/works/<work>/spec.md, U<n>" in its prompt. ` +
+		`The builder never designs: define the work and its units first (/playbook:define), then launch the builder with the line "Spec: docs/playbook/works/<work>/spec.md, <unit>" in its prompt. ` +
 		`This guard reads text only, so it is a speed bump, not a security boundary.`
 	if reason != want {
 		t.Fatalf("reason = %q, want %q", reason, want)
@@ -338,7 +353,7 @@ func TestBuilderGuardDeniesAUnitThatIsNoRowOfTheTable(t *testing.T) {
 	root := bgBareRepo(t)
 	path := filepath.Join(root, "docs", "playbook", "works", "f", "spec.md")
 	want := "trysm builder guard: unit U2 is not a row of the ## Units table of " + path + ". " +
-		`The builder never designs: define the work and its units first (/playbook:define), then launch the builder with the line "Spec: docs/playbook/works/<work>/spec.md, U<n>" in its prompt. ` +
+		`The builder never designs: define the work and its units first (/playbook:define), then launch the builder with the line "Spec: docs/playbook/works/<work>/spec.md, <unit>" in its prompt. ` +
 		`This guard reads text only, so it is a speed bump, not a security boundary.`
 	if got := decodeGuardDenial(t, bgRun(bgCall(t, root, "builder", "Spec: docs/playbook/works/f/spec.md, U2"))); got != want {
 		t.Fatalf("reason = %q, want %q", got, want)

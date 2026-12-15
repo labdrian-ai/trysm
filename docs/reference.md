@@ -1139,13 +1139,16 @@ engine roles builder-guard
     The plugin's hooks run it, and the two entries of gate-task, with `--plugin`: they then judge only the plugin's own
     agents, so "trysm:builder" is guarded and given the contracts, and an agent named "builder" is the user's and is left
     alone. The
-    prompt must hold exactly one line `Spec: docs/playbook/works/<work>/spec.md, U<n>[, U<n>...]` (the path is absolute,
+    prompt must hold exactly one line `Spec: docs/playbook/works/<work>/spec.md, <unit>[, <unit>...]` (the path is absolute,
     or relative to the root of the git worktree that holds the session cwd; a relative path that leaves the worktree,
     or one with no git repository holding the cwd, is refused). Each cited unit is exactly one row of the `## Units`
-    table of that spec, a line that starts `| U<n> |`. Defining the work with `/playbook:define` writes the spec and its
-    units; the builder never writes them. Every builder launch needs a unit, review fix rounds included. A denial says
+    table of that spec, a line that starts `| <unit> |`. A unit id is a word of letters, digits,
+    `.`, `-` and `_` that starts with a letter or a digit and holds at least one digit, such as `U1`, `1b`, `A3`, `U5.1`
+    or `gate-validation-U1`. It is matched whole: `1` is the row `| 1 |` and not the row `| U1 |`.
+    An id of the form `U1` counts in any table of the `## Units` section; any other id counts only in its first table.
+    Defining the work with `/playbook:define` writes the spec and its units; the builder never writes them. Every builder launch needs a unit, review fix rounds included. A denial says
     why and to define the work first, then to launch the builder with the line
-    `Spec: docs/playbook/works/<work>/spec.md, U<n>`. The launch is not held to a workflow.
+    `Spec: docs/playbook/works/<work>/spec.md, <unit>`. The launch is not held to a workflow.
     Once the call is decoded as a builder launch, every failure denies: a spec that cannot be read (not found, not
     a regular file, a link, over 8 MiB), a prompt that cites nothing, an internal error. Input it cannot decode, or a
     failing stdin, is allowed with one line on stderr, because denying it would block every Agent call of the session.

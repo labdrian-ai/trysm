@@ -16,7 +16,7 @@ Parent: the main session, frontier, medium effort. Tiers: `references/models.md`
 
 - `trysm roles append --project P --goal G --chain C --stdin`; `payload_kind`: `progress`, `review-report`, `verify-report`, `close-report`.
 - `partial` or `blocked`: record `interrupted` with `resume_reason`.
-- Before the builder: its prompt holds one line `Spec: docs/playbook/works/<work>/spec.md, U<n>`; the builder guard refuses a launch that cites no unit of that spec's table.
+- Before the builder: its prompt holds one line `Spec: docs/playbook/works/<work>/spec.md, <unit>`; the builder guard refuses a launch that cites no unit of that spec's table.
 
 ## Triggers
 

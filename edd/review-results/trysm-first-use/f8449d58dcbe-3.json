@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "6df9cf7c83291e2211d4eea856c656d6b3343e24",
+    "head": "f8449d58dcbee7958130f46a87a253d19d798c3f",
+    "diff_sha256": "c9e892462eece30f736cfea8a0e276cc3b6a00c44eb7c974f80ee34dc2af77ae",
+    "paths": [
+      "bin/lib/usage.sh",
+      "docs/playbook/works/trysm-first-use/decisions.md",
+      "docs/playbook/works/trysm-first-use/spec.md",
+      "docs/reference.md",
+      "engine/cmd/roles_builder_guard_docs_test.go",
+      "engine/cmd/roles_builder_guard_test.go",
+      "engine/cmd/usage.go",
+      "engine/skills/role_chain_artifact_test.go",
+      "engine/workspec/reason.go",
+      "engine/workspec/workspec.go",
+      "engine/workspec/workspec_test.go",
+      "plugins/trysm/skills/role-chain/SKILL.md",
+      "skills/role-chain/.approval.json",
+      "skills/role-chain/SKILL.md"
+    ]
+  },
+  "rows": [
+    "risk-line"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "6df9cf7c83291e2211d4eea856c656d6b3343e24",
+      "head": "f8449d58dcbee7958130f46a87a253d19d798c3f",
+      "diff_sha256": "c9e892462eece30f736cfea8a0e276cc3b6a00c44eb7c974f80ee34dc2af77ae"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "bin/lib/usage.sh",
+        "docs/playbook/works/trysm-first-use/decisions.md",
+        "docs/playbook/works/trysm-first-use/spec.md",
+        "docs/reference.md",
+        "engine/cmd/roles_builder_guard_docs_test.go",
+        "engine/cmd/roles_builder_guard_test.go",
+        "engine/cmd/usage.go",
+        "engine/skills/role_chain_artifact_test.go",
+        "engine/workspec/reason.go",
+        "engine/workspec/workspec.go",
+        "engine/workspec/workspec_test.go",
+        "plugins/trysm/skills/role-chain/SKILL.md",
+        "skills/role-chain/.approval.json",
+        "skills/role-chain/SKILL.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "engine/workspec/workspec.go:100",
+        "claim": "The widened unitRow now takes any first cell that holds a digit as a unit, where before it took only U<n> cells. If the ## Units section of a spec also holds another table whose first column has digits (numbered steps or checks under a ### heading, dates, versions), citing such a value, for example `1`, is now allowed although it is no unit of the units table. A number shared with a real unit row would also count as a second row for that id. This assumes ParseDocument reads every matching line of the section, as its visible comment about the section's bounds suggests; the body of the function is not in the diff.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/workspec/workspec.go:100",
+          "engine/workspec/workspec.go:36"
+        ]
+      }
+    ],
+    "evidence": [
+      "unitPattern accepts every id the old `U[0-9]+[a-z0-9]*` accepted: U, then a digit, then any allowed characters. No previously valid U id is rejected.",
+      "By reading the two regex alternatives, `1`, `1b`, `A3`, `U5.1` and `gate-validation-U1` match, and words with no digit, or starting with '.' or '-', do not.",
+      "Both unitID and unitRow are built from the same unitPattern, so the citation and row vocabularies agree. unitID is anchored around a parenthesised group.",
+      "Every text changed in the diff that stated U<n> now says <unit>. Whether unchanged files still say U<n> could not be checked, because only the diff is visible.",
+      "No tests or commands were run. The role-chain approval sha256 could not be recomputed from the diff."
+    ]
+  }
+}
