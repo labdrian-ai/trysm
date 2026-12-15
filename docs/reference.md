@@ -752,9 +752,10 @@ engine plugin-generate [--check]
     generator fails unless that file holds exactly one such line. The hook prints nothing when the `CLAUDE.md` of the Claude
     directory (`CLAUDE_CONFIG_DIR`, else `~/.claude`) already holds that line, as the owner rules block of `trysm apply`
     does, so a machine with both gets it once.
-    A third SessionStart hook runs no engine either: when the `CLAUDE.md` of the Claude directory or the `CLAUDE.local.md` of the project
-    holds a line `Build mode: builder`, it prints `hooks/builder-mode.md`, one line that says to launch `trysm:builder`, not `playbook:builder`,
-    with the `Spec:` line the guard asks for; in any other mode it prints nothing. The line is a constant of the generator (trysm-first-use-1).
+    A third SessionStart hook runs no engine either: when the build mode is `builder`, it prints `hooks/builder-mode.md`, one line that says
+    to launch `trysm:builder`, not `playbook:builder`, with the `Spec:` line the guard asks for; in any other mode it prints nothing. The mode
+    is the last line that holds nothing but `Build mode: <word>` (a list marker may come first) in the `CLAUDE.local.md` of the project, else in
+    the `CLAUDE.md` of the Claude directory, so the local file wins. The line is a constant of the generator (trysm-first-use-1, -7).
     The two `propagate` hooks name the plugin's copy of their contract (`--contract-path`), so the row they write in
     `.atl/skill-registry.md` points at a file that exists: a project of a plugin install holds no `skills/_shared/`.
 

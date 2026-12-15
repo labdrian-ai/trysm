@@ -75,13 +75,14 @@ func pluginAskFirstEntry() map[string]interface{} {
 // is that of `playbook:builder`, which the guard does not judge (trysm-cleanup-10).
 const PluginBuilderModeFile = "hooks/builder-mode.md"
 
-// pluginBuilderModeCommand prints the line only when a CLAUDE.md the session reads, the one of the Claude
-// directory or the CLAUDE.local.md of the project, holds a line `Build mode: builder`: a session in the mode
-// `main` gets nothing. The line is worded for the case where both files speak, since the local one wins. It
-// runs no engine, as the ask-first hook, so it reaches the session that downloads the engine too.
+// pluginBuilderModeCommand prints the line only in the build mode `builder`. A mode is a line that holds nothing
+// but `Build mode: <word>`, with or without a list marker; the last such line of the CLAUDE.md of the Claude
+// directory and then of the CLAUDE.local.md of the project decides, so the local file wins, and a session
+// with no such line, or in another mode, gets nothing. It runs no engine, as the ask-first hook, so it reaches
+// the session that downloads the engine too.
 func pluginBuilderModeCommand() string {
 	file := `"` + pluginRoot + "/" + PluginBuilderModeFile + `"`
-	return `grep -qs 'Build mode: builder' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md" "${CLAUDE_PROJECT_DIR:-.}/CLAUDE.local.md" && cat ` + file + ` || true`
+	return `[ "$(sed -n -E 's/^[[:space:]]*(-[[:space:]]+)?Build mode: ([a-z]+)[[:space:]]*$/\2/p' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md" "${CLAUDE_PROJECT_DIR:-.}/CLAUDE.local.md" 2>/dev/null | tail -n 1)" = builder ] && cat ` + file + ` || true`
 }
 
 func pluginBuilderModeEntry() map[string]interface{} {

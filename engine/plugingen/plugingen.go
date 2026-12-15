@@ -118,7 +118,6 @@ func askFirstRule(repoRoot string) ([]byte, error) {
 }
 
 // builderModeRule is the line the plugin adds to a session whose build mode is `builder` (trysm-first-use-1).
-// It is worded for any session that prints it, since the mode may be set by two files and the local one wins.
 const builderModeRule = "When the build mode is `builder`, launch the agent `" + brand.Name + ":builder`, not `playbook:builder`: only the first is judged by the plugin's guard, which denies a launch whose prompt lacks one line `Spec: docs/playbook/works/<work>/spec.md, <unit>` that cites a row of the `## Units` table of that spec.\n"
 
 // File is a file of the plugin: its path under the plugin's root, with forward slashes, what it holds,

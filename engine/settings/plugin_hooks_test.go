@@ -135,7 +135,7 @@ const (
 	wantAskFirst = `grep -qsF -f "${CLAUDE_PLUGIN_ROOT}/hooks/ask-first.md" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md" || cat "${CLAUDE_PLUGIN_ROOT}/hooks/ask-first.md"`
 	// wantBuilderMode is the line that names the builder to launch, printed only in the build mode `builder`
 	// (trysm-first-use-1).
-	wantBuilderMode = `grep -qs 'Build mode: builder' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md" "${CLAUDE_PROJECT_DIR:-.}/CLAUDE.local.md" && cat "${CLAUDE_PLUGIN_ROOT}/hooks/builder-mode.md" || true`
+	wantBuilderMode = `[ "$(sed -n -E 's/^[[:space:]]*(-[[:space:]]+)?Build mode: ([a-z]+)[[:space:]]*$/\2/p' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md" "${CLAUDE_PROJECT_DIR:-.}/CLAUDE.local.md" 2>/dev/null | tail -n 1)" = builder ] && cat "${CLAUDE_PLUGIN_ROOT}/hooks/builder-mode.md" || true`
 )
 
 // A SessionStart hook with no matcher runs when a session starts, resumes, is cleared or is compacted, and
@@ -366,9 +366,10 @@ func TestThePluginsAskFirstHookPrintsTheRuleOnceWhereTheOwnerRulesHoldIt(t *test
 func ptr(s string) *string { return &s }
 
 // A session with the build mode `builder` is told which builder to launch, and one with the mode `main` is
-// told nothing (trysm-first-use-1). It runs the command of hooks.json as Claude Code does: a line `Build mode:
-// builder` in the CLAUDE.md of the Claude directory or in the CLAUDE.local.md of the project prints the line,
-// and no such line, a mode `main`, or no file prints nothing and does not fail.
+// told nothing (trysm-first-use-1). It runs the command of hooks.json as Claude Code does: the last line
+// `Build mode: <mode>` of the CLAUDE.local.md of the project, else of the CLAUDE.md of the Claude directory,
+// is the mode, and only `builder` prints the line; no such line, another mode, or no file prints nothing and
+// does not fail (trysm-first-use-7).
 func TestThePluginsBuilderModeHookPrintsItsLineOnlyInTheModeBuilder(t *testing.T) {
 	const line = "When the build mode is `builder`, launch the agent `trysm:builder`."
 	root := t.TempDir()
@@ -408,6 +409,18 @@ func TestThePluginsBuilderModeHookPrintsItsLineOnlyInTheModeBuilder(t *testing.T
 		{"a config dir with the mode main, the home with builder", ptr("Build mode: builder\n"), ptr("Build mode: main\n"), nil, false},
 		{"the mode builder in the local file of the project", ptr("Build mode: main\n"), nil, ptr("Build mode: builder\n"), true},
 		{"the mode main in the local file only", nil, nil, ptr("Build mode: main\n"), false},
+		// The local file wins over the one of the Claude directory (46e606e27dd7-2/F1, -3/F1).
+		{"the mode main in the local file, builder in the home", ptr("- Build mode: builder\n"), nil, ptr("Build mode: main\n"), false},
+		{"the mode main in the local file, builder in a config dir", nil, ptr("- Build mode: builder\n"), ptr("Build mode: main\n"), false},
+		{"the mode builder in the local file, main in the home", ptr("- Build mode: main\n"), nil, ptr("- Build mode: builder\n"), true},
+		{"the last mode line of a file", ptr("- Build mode: builder\n- Build mode: main\n"), nil, nil, false},
+		{"a local file with no mode line leaves the home one", ptr("- Build mode: builder\n"), nil, ptr("Reply briefly.\n"), true},
+		// Only a line that is the mode counts (46e606e27dd7-2/F3, -3/F2).
+		{"a word that starts with builder", ptr("- Build mode: builders\n"), nil, nil, false},
+		{"a mode word that continues", ptr("- Build mode: builder-lite\n"), nil, nil, false},
+		{"prose that mentions the mode", ptr("Switch to Build mode: builder when a unit is risky.\n"), nil, nil, false},
+		{"a list of options", ptr("- Build mode: builder | main\n"), nil, nil, false},
+		{"an indented list item", ptr("  - Build mode: builder\n"), nil, nil, true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			home, project := t.TempDir(), t.TempDir()
