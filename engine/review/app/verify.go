@@ -115,7 +115,7 @@ func (s Service) Verify(dir, feature, stored string, reply []byte) (Verified, er
 	}
 	verdictPath := s.results.Path(repo.Root, feature, verdictName)
 	sum := sha256hex.Sum(file)
-	handoff := review.VerifiedHandoff(binding, review.FileRef{Ref: resultPath, SHA256: sha256hex.Sum(resultFile)}, review.FileRef{Ref: verdictPath, SHA256: sum}, decision.Outcome)
+	handoff := review.VerifiedHandoff(binding, review.FileRef{Ref: resultPath, SHA256: sha256hex.Sum(resultFile)}, review.FileRef{Ref: verdictPath, SHA256: sum}, decision)
 	return Verified{Path: verdictPath, SHA256: sum, Decision: decision, Handoff: handoff, NotFlushed: notFlushed}, nil
 }
 

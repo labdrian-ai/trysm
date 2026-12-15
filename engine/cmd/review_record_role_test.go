@@ -57,6 +57,9 @@ func TestRecordRoleSweeperStoresTheReportAndPrintsThePathAndTheDigest(t *testing
 	if !strings.Contains(stderr, "review record: stored "+path+" (sha256 "+sum(stored)+")") {
 		t.Errorf("stderr = %q, want it to say where the record is stored", stderr)
 	}
+	if !strings.Contains(stderr, "review record: commit the stored file, with the trailer 'Risk: none'") {
+		t.Errorf("stderr = %q, want it to say to commit the stored file", stderr)
+	}
 	var file struct {
 		Kind  string `json:"kind"`
 		Head  string `json:"head"`

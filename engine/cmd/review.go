@@ -327,6 +327,10 @@ func runReviewRecord(p process, d deps, args []string) {
 	reportRecorded(p, recorded)
 }
 
+// commitStoredRecord is what record says after it stored a file, a role's as well as the reviewer's: the records
+// are committed, as passive commits, so they do not stay untracked (trysm-first-use-2).
+const commitStoredRecord = "review record: commit the stored file, with the trailer 'Risk: none'"
+
 // reportRecorded tells what record stored and hands the skeleton of the record on stdout. A result whose
 // directory could not be flushed is stored all the same, and the person is told not to record it again.
 func reportRecorded(p process, recorded reviewapp.Recorded) {
@@ -334,6 +338,7 @@ func reportRecorded(p process, recorded reviewapp.Recorded) {
 	if recorded.NotFlushed != nil {
 		fmt.Fprintf(p.stderr, "review record: warning: its directory could not be flushed, so the result may not survive a crash of the machine; it is stored, do not record it again: %v\n", recorded.NotFlushed)
 	}
+	fmt.Fprintln(p.stderr, commitStoredRecord)
 	fmt.Fprintf(p.stderr, "review record: stdout is the skeleton of the record for 'roles append --stdin'; the parent of the chain fills %s\n",
 		strings.Join(review.ParentFields(), ", "))
 	if err := writeReviewJSON(p, recorded.Handoff); err != nil {

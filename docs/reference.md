@@ -380,7 +380,8 @@ trysm review <verb>
         RoleHandoff skeleton for `roles append --stdin` (payload_kind review-report, payload_sha256 of the
         stored file, evidence review-diff and review-result); stderr says where the result is stored. The
         parent of the chain fills project_id, goal_id, chain_id, seq, prev_sha256, to_role and
-        context.summary, and `roles validate` refuses the skeleton until it does. A reply that breaks a rule
+        context.summary, and `roles validate` refuses the skeleton until it does. stderr also says to commit the
+        stored file with the trailer 'Risk: none', for this role and for the sweeper. A reply that breaks a rule
         writes nothing and the error names the rule. Exit 0 stored, 2 reply refused, 1 usage error, rows
         that are not rows of the canonical file or any other failure.
     verify --feature <name> --stored <result> [--verdicts <file>|-] [--cwd <repo>]
@@ -394,7 +395,9 @@ trysm review <verb>
         store the reply beside the result as edd/review-results/<feature>/<head12>-<n>.verifier.json (also for the
         verdict of a result of the legacy folder), never over an existing file. The candidate is the one stored with the result. stdout is the skeleton of
         `record` for the same result with the evidence verifier-report added and to_role filled (builder
-        when the review blocks, verifier when it is clear, none when a check did not run); stderr says
+        when the review blocks, verifier when it is clear and no warning is left to fix, else none: the parent
+        fills it, builder for a fix round, verifier for a warning left unfixed, since the verifier ends the chain,
+        or once a check that did not run has run); stderr says
         where the verdict is stored and what was decided. A candidate is corrected at most once: a verdict
         that blocks another head of a base whose review a stored verdict already blocked is refused and
         stores nothing. A reply that breaks a rule writes nothing and the error names the rule. Exit 0

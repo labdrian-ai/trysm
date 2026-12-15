@@ -210,6 +210,7 @@ func roleChainDuties() []roleChainDuty {
 			"recomputes `diff_sha256`", "only on equality",
 			"introduced, activated or worsened", "reproduced", "(`unknown`: on `base` first)", "`verifier`", "within 3 calls",
 			"`reviewer → builder` (rework)", "WARNING: fix before delivery", "SUGGESTION: carry", "`reviewer → verifier`",
+			"`reviewer → builder`, a fix round", "`verifier` appends no record", "Commit what is stored under `edd/`, with `Risk: none`",
 		}},
 		{"Persistence", []string{"sweeper's artifacts", "keep saving"}},
 	}
