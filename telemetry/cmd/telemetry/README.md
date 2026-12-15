@@ -98,3 +98,21 @@ location, a command, an output or a path.
 Synthetic fixture golden: `go test ./cmd/telemetry -run TestReviewsHumanGolden -update`
 writes only `telemetry/testdata/golden/reviews.txt`; the fixtures are
 `testdata/repo/edd/review-results/` and `testdata/repo-history.json`.
+
+# telemetry loop
+
+Run `telemetry loop [--repo DIR] [--skip-work NAME]... [--ids] [--json]`. `--repo` is a
+repository (default `.`) whose `docs/playbook/works/*/decisions.md` and git history are
+read; a missing works folder exits 1, and so does a failed `git log`. `--skip-work` can be
+repeated. Invalid flags or an argument exit 2 with the same usage.
+
+The stats line on stderr is `loop: rule_rows=R decision_rows=D`: the rows listed, and the
+rows of every `decisions.md` read.
+
+Human output has one line per row that a commit naming `audit-learning` added, oldest
+first: the ID, the work, the date, `yes` or `no` for whether its text names `CLAUDE.md` or
+`.claude/rules/`, and the number of later rows of other works. `--ids` adds the IDs of those
+rows. `--json` emits the library's complete `LoopReport.JSON()` (`later` is always a list).
+Only IDs, works, dates, one flag and counts are emitted, never the text of a row.
+
+The tests use a temporary repository and a replaced git reader; there is no golden file.

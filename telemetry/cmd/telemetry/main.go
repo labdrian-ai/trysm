@@ -27,6 +27,12 @@ A missing default root is skipped; an explicit missing root is an error.
   --repo DIR         Repository whose edd/review-results and git history are read (default .)
   --json             Print exactly ReviewReport.JSON(); stats stay on stderr
   --top N            Feature rows and latest months (default 10; positive)
+
+       telemetry loop [--repo DIR] [--skip-work NAME]... [--ids] [--json]
+  --repo DIR         Repository whose docs/playbook/works decisions and git history are read (default .)
+  --skip-work NAME   Leave a work out, as a holder of rule rows and as a source of later rows (repeatable)
+  --ids              Add the IDs of the later rows to each line
+  --json             Print exactly LoopReport.JSON(); stats stay on stderr
 `
 
 func main() {
@@ -38,6 +44,9 @@ func run(args []string, stdout, stderr io.Writer, home string) int {
 	badUsage := func() int { fmt.Fprint(stderr, usage); return 2 }
 	if len(args) > 0 && args[0] == "reviews" {
 		return runReviews(args[1:], stdout, stderr)
+	}
+	if len(args) > 0 && args[0] == "loop" {
+		return runLoop(args[1:], stdout, stderr)
 	}
 	if len(args) == 0 || args[0] != "report" {
 		return badUsage()

@@ -1,6 +1,6 @@
 # telemetry
 
-Read-only reports over what the agent workflow records: the cost and efficiency of Claude Code session logs, and the yield of the reviews stored in `edd/review-results/` with the fix rounds that follow them.
+Read-only reports over what the agent workflow records: the cost and efficiency of Claude Code session logs, the yield of the reviews stored in `edd/review-results/` with the fix rounds that follow them, and the decision rows that an `audit-learning` pass wrote, with the rows of other works that came after each.
 Standard library only; imports nothing else from this repository.
 Design record: `docs/architecture/adr-telemetry-cost-baseline.md`. Ledger: `odd/tasks/telemetry-cost-baseline.md`, at the tag `archive/pre-cleanup-history`.
 
@@ -11,6 +11,7 @@ go run ./cmd/telemetry report --json          # the same data as stable JSON
 go run ./cmd/telemetry report --prices prices.json --top 5
 go run ./cmd/telemetry reviews --repo ..      # review yield and fix rounds of a repository
 go run ./cmd/telemetry reviews --repo .. --json
+go run ./cmd/telemetry loop --repo .. --skip-work NAME --ids   # rows of the audit-learning rules and the rows after them
 ```
 
 Usage details, exit codes and the price-table format: `cmd/telemetry/README.md`.
@@ -29,11 +30,18 @@ With `--works DIR` (the work folders, `docs/playbook/works`) the branch is joine
 
 Counts are grouped by feature (the folder name), by month, and for the fix commits by round and feature. A result does not name the unit it reviewed, so there is no count by unit.
 
+`loop` reads two things (work `self-improvement-loop`, unit U3):
+
+- The git history of the repository, with one read-only `git log -p` over the commits whose message names `audit-learning`, restricted to `docs/playbook/works/*/decisions.md`: the rows those commits add, each with its ID, work, date and whether its text names `CLAUDE.md` or `.claude/rules/`. A row that a commit only changes is not an added one.
+- The `decisions.md` files of the working tree: for each row above, the rows of other works dated strictly after it (a row of the same day is not after), counted and, with `--ids` or `--json`, listed. `--skip-work NAME` leaves a work out as a holder of rows and as a source of later rows.
+
+It decides nothing: whether a later row is a recurrence of the rule, and whether a row names a rule of the loop at all, is read by a person (`docs/playbook/works/self-improvement-loop/baseline.md` says how it was counted).
+
 ## Guarantees
 
 - Logs are opened read-only; output never contains conversation or tool content. The review report holds counts, category keys, feature names, months and one date, and the cost report adds branch names, work names and unit names, and never the text of a finding, a verdict, a location, a command, an output or a file path (the readers do not decode those fields).
 - No network access. No built-in prices: unknown cost prints `n/a`, an estimate is marked `~`.
-- Unchanged input gives byte-identical output. The only process it starts is `git log` (with `GIT_OPTIONAL_LOCKS=0`), and only for `reviews`.
+- Unchanged input gives byte-identical output. The only process it starts is `git log` (with `GIT_OPTIONAL_LOCKS=0`), and only for `reviews` and `loop`. `loop` prints IDs, works, dates and counts, never the text of a row.
 
 ## Packages
 
@@ -44,4 +52,5 @@ Counts are grouped by feature (the folder name), by month, and for the fix commi
 | `prices.go` | Strict optional price table |
 | `reviews.go` | Review results, verifier verdicts and fix rounds, counted by feature and month |
 | `history.go` | The two `git log` queries and their parsers |
-| `cmd/telemetry` | The `report` and `reviews` commands |
+| `loop.go` | The rows an `audit-learning` commit added, and the later rows of other works |
+| `cmd/telemetry` | The `report`, `reviews` and `loop` commands |
