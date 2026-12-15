@@ -4,13 +4,13 @@ A harness for one developer who works with Claude Code: the playbook defines a c
 
 ## Open work
 
-- [self-improvement-loop](works/self-improvement-loop/spec.md): measures whether a rule from `audit-learning` stops its question coming back (self-improvement-loop-2); U1 done ([baseline](works/self-improvement-loop/baseline.md): 13 rules, 1 with a clear recurrence); next, U2, the owner decides.
 - [trysm-announce](works/trysm-announce/spec.md): LinkedIn post (trysm-announce-8), posted 2026-12-15; next, answer its reports on 2026-12-29 (U4).
 
 ## Closed works
 
 Each spec's "Left open" holds what is left.
 
+- [self-improvement-loop](works/self-improvement-loop/spec.md): the baseline counts 13 rules of `audit-learning` and 1 with a clear recurrence; the count is run again later (self-improvement-loop-2, -7).
 - [trysm-first-use](works/trysm-first-use/spec.md): five frictions of a new user are fixed (trysm-first-use-1, -2, -4); merged in pull request 844.
 - [remove-longterm-mem](works/remove-longterm-mem/spec.md): the earlier memory server is removed (remove-longterm-mem-1, -4).
 - [trysm-launch-gaps](works/trysm-launch-gaps/spec.md): what a stranger meets first.

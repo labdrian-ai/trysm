@@ -38,7 +38,15 @@ This work closes the last step: after a rule enters, count whether the same ques
 
 ## Progress
 
-- U1 done on 2026-12-15: [baseline.md](baseline.md). 13 rules of the loop; 1 has a clear recurrence (rule 1, measure first: trysm-ask-first-1) and 2 have a clear or boundary one (rule 8, a user-level copy left: audit-2026-12-12-3, boundary). The 11 others have 0: one with 13 days of exposure, seven with 5 and three with 2. The second readers of rules 1 and 8 first differed from the count in boundary rows and agreed after the clear/boundary criterion (self-improvement-loop-6). Next: U2, the owner reads the baseline and decides.
+- U1 done on 2026-12-15: [baseline.md](baseline.md). 13 rules of the loop; 1 has a clear recurrence (rule 1, measure first: trysm-ask-first-1) and 2 have a clear or boundary one (rule 8, a user-level copy left: audit-2026-12-12-3, boundary). The 11 others have 0: one with 13 days of exposure, seven with 5 and three with 2. The second readers of rules 1 and 8 first differed from the count in boundary rows and agreed after the clear/boundary criterion (self-improvement-loop-6). 
+- U2 done on 2026-12-15: the owner chose to stop and run the same count again later (self-improvement-loop-7). The work was closed on the same day; it is not pushed.
+
+## Left open
+
+- The recount: the commands of [baseline.md](baseline.md) run again in a later work, when the rules have more exposure; no date is set (self-improvement-loop-7).
+- A question with no rule: audit-2026-11-25-10 and audit-2026-12-12-3 asked the same thing (leave the user-level text that repeats the playbook's R2 to R4 and R24) and got the same answer; no line of `CLAUDE.md` delegates it, and the owner did not choose to write one.
+- Not built: a reader of recurrences in `telemetry/` and a proposal to the author of `audit-learning`; the baseline did not justify either (self-improvement-loop-3, -7).
+- Delivery: the branch `docs/self-improvement-loop-define` holds the definition and U1; a pull request is the owner's decision (R14).
 
 ## Done when
 
