@@ -972,13 +972,13 @@ func TestVerifyOfAWarningNamesNobodyAndTheChainAcceptsAFixRound(t *testing.T) {
 		withBlocker(o)
 		o["findings"].([]any)[0].(map[string]any)["severity"] = "WARNING"
 	})
-	stdout, stderr, exits := w.run(warned, "record", "--feature", "own-rdd", "--base", w.base, "--head", w.head, "--rows", "default")
+	_, stderr, exits := w.run(warned, "record", "--feature", "own-rdd", "--base", w.base, "--head", w.head, "--rows", "default")
 	if !equalInts(exits, []int{0}) {
 		t.Fatalf("setup: record exit calls = %v, stderr = %q; want [0]", exits, stderr)
 	}
 	stored := w.head[:12] + "-1.json"
 
-	stdout, stderr, exits = w.run(verdictOn("reproduced"), "verify", "--feature", "own-rdd", "--stored", stored)
+	stdout, stderr, exits := w.run(verdictOn("reproduced"), "verify", "--feature", "own-rdd", "--stored", stored)
 
 	if !equalInts(exits, []int{0}) || !strings.Contains(stderr, "fix before delivery: F1") || !strings.Contains(stderr, "seq, prev_sha256, to_role, context.summary") {
 		t.Fatalf("exit calls = %v, stderr = %q; want [0], the warning named and to_role left to the parent", exits, stderr)
