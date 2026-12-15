@@ -42,13 +42,14 @@ This work closes the last step: after a rule enters, count whether the same ques
 
 - U1 done on 2026-12-15: [baseline.md](baseline.md). 13 rules of the loop; 1 has a clear recurrence (rule 1, measure first: trysm-ask-first-1) and 2 have a clear or boundary one (rule 8, a user-level copy left: audit-2026-12-12-3, boundary). The 11 others have 0: one with 13 days of exposure, seven with 5 and three with 2. The second readers of rules 1 and 8 first differed from the count in boundary rows and agreed after the clear/boundary criterion (self-improvement-loop-6). 
 - U2 done on 2026-12-15: the owner chose to stop and run the same count again later (self-improvement-loop-7); the same day he asked to build instead, and U3 was added (self-improvement-loop-8, which replaces -7).
+- U3 done on 2026-12-15: `telemetry loop [--repo DIR] [--skip-work NAME]... [--ids] [--json]` (`telemetry/loop.go`, `telemetry/cmd/telemetry/loop.go`; tests in `telemetry/loop_test.go` and `telemetry/cmd/telemetry/loop_test.go`, one of them on a throwaway git repository). On a worktree of `526ee39d` with `--skip-work self-improvement-loop` it lists 17 rows, 15 of which name a rule file, with 181 later rows for the three of `audit-2026-12-01`, 53 for the eight of `audit-2026-12-10` and 24 for the six of `audit-2026-12-12`: the classes A, B and C of the baseline. It lists 17 rows for 13 rules: the others are two amendments (audit-2026-12-12-4, -5), a test (audit-2026-12-01-11) and a decision to write no skill (audit-2026-12-12-9), which a person leaves out. `telemetry/README.md` and `telemetry/cmd/telemetry/README.md` say what it reads.
 
 ## Left open
 
-- The recount: the commands of [baseline.md](baseline.md), or `telemetry loop` once U3 is built, run again in a later work, when the rules have more exposure; no date is set (self-improvement-loop-8).
+- The recount: `telemetry loop` lists the rows and their candidates, and a person reads the candidates as in [baseline.md](baseline.md); it runs again in a later work, when the rules have more exposure, and no date is set (self-improvement-loop-8). The reading was most of the cost of U1 and the reader does not cut it.
 - A question with no rule: audit-2026-11-25-10 and audit-2026-12-12-3 asked the same thing (leave the user-level text that repeats the playbook's R2 to R4 and R24) and got the same answer; no line of `CLAUDE.md` delegates it, and the owner did not choose to write one.
 - Not built: a reader that judges recurrences, and a proposal to the author of `audit-learning`; the baseline did not justify either (self-improvement-loop-3, -8).
-- Delivery: the branch `docs/self-improvement-loop-define` holds the definition and U1; a pull request is the owner's decision (R14).
+- Delivery: the branch `docs/self-improvement-loop-define` holds the definition, U1 and U3; a pull request is the owner's decision (R14). Its name says docs and it carries code: the owner may want it renamed to `feat/self-improvement-loop` first (audit-2026-11-25-3).
 
 ## Done when
 
