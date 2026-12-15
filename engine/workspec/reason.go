@@ -10,7 +10,7 @@ import (
 const (
 	guardPrefix = brand.Name + " builder guard: "
 	guardAdvice = `. The builder never designs: define the work and its units first (/playbook:define), ` +
-		`then launch the builder with the line "Spec: docs/playbook/works/<work>/spec.md, U<n>" in its prompt. ` +
+		`then launch the builder with the line "Spec: docs/playbook/works/<work>/spec.md, <unit>" in its prompt. ` +
 		`This guard reads text only, so it is a speed bump, not a security boundary.`
 )
 
@@ -19,9 +19,9 @@ func Message(r Reason) string { return guardPrefix + string(r) + guardAdvice }
 
 // The reasons that need nothing from the document.
 const (
-	ReasonNoCitation    Reason = `the prompt cites no unit (it has no line "Spec: docs/playbook/works/<work>/spec.md, U<n>")`
+	ReasonNoCitation    Reason = `the prompt cites no unit (it has no line "Spec: docs/playbook/works/<work>/spec.md, <unit>")`
 	ReasonManyCitations Reason = `the prompt has more than one "Spec:" line`
-	ReasonBadCitation   Reason = `the "Spec:" line does not name a work spec docs/playbook/works/<work>/spec.md and at least one unit U<n>`
+	ReasonBadCitation   Reason = `the "Spec:" line does not name a work spec docs/playbook/works/<work>/spec.md and at least one unit id, a word with a digit`
 	ReasonInternal      Reason = "the guard hit an internal error and could not check this launch"
 )
 

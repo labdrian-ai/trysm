@@ -29,6 +29,10 @@ func TestParseCitationReadsTheSpecLine(t *testing.T) {
 			"Spec: docs/playbook/works/f/spec.md, U3c1a, U3c2, U7",
 			workspec.Citation{Path: "docs/playbook/works/f/spec.md", Units: []string{"U3c1a", "U3c2", "U7"}},
 		},
+		"unit ids of any form that holds a digit": {
+			"Spec: docs/playbook/works/f/spec.md, 1, 1b, A3, U5.1, gate-validation-U1, T1, U6-b",
+			workspec.Citation{Path: "docs/playbook/works/f/spec.md", Units: []string{"1", "1b", "A3", "U5.1", "gate-validation-U1", "T1", "U6-b"}},
+		},
 		"a path that is cleaned": {
 			"Spec: /r/docs/x/../playbook/works/./f/spec.md, U1",
 			workspec.Citation{Path: "/r/docs/playbook/works/f/spec.md", Units: []string{"U1"}},
@@ -48,9 +52,9 @@ func TestParseCitationReadsTheSpecLine(t *testing.T) {
 }
 
 func TestParseCitationRefusesWhatIsNotOneCitation(t *testing.T) {
-	const none = `the prompt cites no unit (it has no line "Spec: docs/playbook/works/<work>/spec.md, U<n>")`
+	const none = `the prompt cites no unit (it has no line "Spec: docs/playbook/works/<work>/spec.md, <unit>")`
 	const many = `the prompt has more than one "Spec:" line`
-	const bad = `the "Spec:" line does not name a work spec docs/playbook/works/<work>/spec.md and at least one unit U<n>`
+	const bad = `the "Spec:" line does not name a work spec docs/playbook/works/<work>/spec.md and at least one unit id, a word with a digit`
 	const w = "docs/playbook/works/f/spec.md"
 	cases := map[string]struct {
 		prompt string
@@ -63,12 +67,12 @@ func TestParseCitationRefusesWhatIsNotOneCitation(t *testing.T) {
 		"two Spec lines":                         {"Spec: " + w + ", U1\nSpec: " + w + ", U2", many},
 		"no item":                                {"Spec: " + w, bad},
 		"an item that is not a unit":             {"Spec: " + w + ", U1, fix", bad},
-		"a task of the old documents":            {"Spec: " + w + ", T1", bad},
-		"a unit in capitals":                     {"Spec: " + w + ", U1A", bad},
-		"a hyphen after the digits":              {"Spec: " + w + ", U6-b", bad},
-		"a lower case u":                         {"Spec: " + w + ", u6", bad},
 		"a bare U":                               {"Spec: " + w + ", U", bad},
-		"letters before the digits":              {"Spec: " + w + ", Ub1", bad},
+		"a word with no digit":                   {"Spec: " + w + ", all", bad},
+		"an id that starts with a hyphen":        {"Spec: " + w + ", -1", bad},
+		"an id that starts with a dot":           {"Spec: " + w + ", .1", bad},
+		"two ids with no comma":                  {"Spec: " + w + ", U1 U2", bad},
+		"a character that is no part of an id":   {"Spec: " + w + ", U1:", bad},
 		"an empty item":                          {"Spec: " + w + ", U1, ", bad},
 		"an ODD document":                        {"Spec: odd/tasks/f.md, U1", bad},
 		"a decisions file":                       {"Spec: docs/playbook/works/f/decisions.md, U1", bad},
@@ -104,6 +108,40 @@ func TestDecideAllowsAUnitOfTheUnitsTable(t *testing.T) {
 	for _, units := range [][]string{{"U1"}, {"U7a"}, {"U3c1a", "U1"}} {
 		if got := workspec.Decide("/r/docs/playbook/works/f/spec.md", d, units); got != "" {
 			t.Errorf("Decide(%v) = %q, want allowed", units, got)
+		}
+	}
+}
+
+// An id of any form that holds a digit is matched by its whole id, like a U id (trysm-first-use-4).
+func TestDecideMatchesAUnitIdOfAnyForm(t *testing.T) {
+	const p = "/r/docs/playbook/works/f/spec.md"
+	d := workspec.ParseDocument(spec(
+		"| 1 | one | check | Pending |",
+		"| U2 | two | check | Pending |",
+		"| 1b | three | check | Pending |",
+		"| A3 | four | check | Pending |",
+		"| U5.1 | five | check | Pending |",
+		"| gate-validation-U1 | six | check | Pending |",
+	))
+	cases := []struct {
+		unit string
+		want workspec.Reason
+	}{
+		{"1", ""},
+		{"3", "unit 3 is not a row of the ## Units table of " + p},
+		{"U1", "unit U1 is not a row of the ## Units table of " + p},
+		{"2", "unit 2 is not a row of the ## Units table of " + p},
+		{"U2", ""},
+		{"1b", ""},
+		{"A3", ""},
+		{"U5.1", ""},
+		{"gate-validation-U1", ""},
+		{"A1", "unit A1 is not a row of the ## Units table of " + p},
+		{"U5x1", "unit U5x1 is not a row of the ## Units table of " + p},
+	}
+	for _, c := range cases {
+		if got := workspec.Decide(p, d, []string{c.unit}); got != c.want {
+			t.Errorf("Decide(%s) = %q, want %q", c.unit, got, c.want)
 		}
 	}
 }
@@ -206,7 +244,7 @@ func TestDecideMatchesAUnitByItsWholeId(t *testing.T) {
 }
 
 func TestMessageIsTheWholeDenial(t *testing.T) {
-	want := `trysm builder guard: why. The builder never designs: define the work and its units first (/playbook:define), then launch the builder with the line "Spec: docs/playbook/works/<work>/spec.md, U<n>" in its prompt. This guard reads text only, so it is a speed bump, not a security boundary.`
+	want := `trysm builder guard: why. The builder never designs: define the work and its units first (/playbook:define), then launch the builder with the line "Spec: docs/playbook/works/<work>/spec.md, <unit>" in its prompt. This guard reads text only, so it is a speed bump, not a security boundary.`
 	if got := workspec.Message("why"); got != want {
 		t.Fatalf("Message = %q, want %q", got, want)
 	}
@@ -214,9 +252,9 @@ func TestMessageIsTheWholeDenial(t *testing.T) {
 
 func TestReasonsWordedByTheSpec(t *testing.T) {
 	cases := map[string]struct{ got, want string }{
-		"no citation":   {string(workspec.ReasonNoCitation), `the prompt cites no unit (it has no line "Spec: docs/playbook/works/<work>/spec.md, U<n>")`},
+		"no citation":   {string(workspec.ReasonNoCitation), `the prompt cites no unit (it has no line "Spec: docs/playbook/works/<work>/spec.md, <unit>")`},
 		"many":          {string(workspec.ReasonManyCitations), `the prompt has more than one "Spec:" line`},
-		"bad":           {string(workspec.ReasonBadCitation), `the "Spec:" line does not name a work spec docs/playbook/works/<work>/spec.md and at least one unit U<n>`},
+		"bad":           {string(workspec.ReasonBadCitation), `the "Spec:" line does not name a work spec docs/playbook/works/<work>/spec.md and at least one unit id, a word with a digit`},
 		"internal":      {string(workspec.ReasonInternal), "the guard hit an internal error and could not check this launch"},
 		"too large":     {string(workspec.TooLargeReason(4194304)), "the Agent call is larger than 4194304 bytes and could not be checked"},
 		"unreadable":    {string(workspec.UnreadableReason("/r/docs/playbook/works/f/spec.md", workspec.CauseNotFound)), "the work spec /r/docs/playbook/works/f/spec.md cannot be read (not found)"},

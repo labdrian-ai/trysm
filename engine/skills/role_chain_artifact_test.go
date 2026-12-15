@@ -129,7 +129,7 @@ func TestRoleChainSweeperTriggerNamesTheSweepAndTheRecords(t *testing.T) {
 // refuses a launch that cites no unit of a work spec (playbook-v5-convergence-27).
 func TestRoleChainAppendsNameTheSpecLineBeforeTheBuilder(t *testing.T) {
 	_, _, body := roleChainSkill(t)
-	const want = "- Before the builder: its prompt holds one line `Spec: docs/playbook/works/<work>/spec.md, U<n>`; the builder guard refuses a launch that cites no unit of that spec's table."
+	const want = "- Before the builder: its prompt holds one line `Spec: docs/playbook/works/<work>/spec.md, <unit>`; the builder guard refuses a launch that cites no unit of that spec's table."
 	if _, under := roleChainSections(body); !strings.Contains(under["Appends"], want+"\n") {
 		t.Errorf("the Appends section must carry the Spec line, exactly:\n%s", want)
 	}

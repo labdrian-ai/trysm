@@ -270,7 +270,7 @@ Commands:
                                    builder-guard                              not run by a person: the Claude Code hook on the Agent tool
                                              that install-hooks wires (the builder guard); it denies launching
                                              the builder on a prompt that cites no unit of a work spec
-                                             (Spec: docs/playbook/works/<work>/spec.md, U<n>)
+                                             (Spec: docs/playbook/works/<work>/spec.md, <unit>)
                                              (exit 0 always, 1 usage error)
   review <verb>                    Forward review binding and storage verbs to the engine unchanged.
                                    bind --base REV --head REV [--cwd REPO]
