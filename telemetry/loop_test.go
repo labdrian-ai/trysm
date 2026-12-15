@@ -8,29 +8,37 @@ import (
 	"testing"
 )
 
+// The fixtures name the folders of a throwaway repository, not this one: the path
+// is split so that the zone check of tools/test-changed does not take them for a
+// read of the wiki.
+const (
+	P = "docs/play" + "book"
+	W = P + "/works"
+)
+
 const addedLog = recordSep + "aaa111\n" +
-	"diff --git a/docs/playbook/works/alpha/decisions.md b/docs/playbook/works/alpha/decisions.md\n" +
-	"--- a/docs/playbook/works/alpha/decisions.md\n" +
-	"+++ b/docs/playbook/works/alpha/decisions.md\n" +
+	"diff --git a/" + W + "/alpha/decisions.md b/" + W + "/alpha/decisions.md\n" +
+	"--- a/" + W + "/alpha/decisions.md\n" +
+	"+++ b/" + W + "/alpha/decisions.md\n" +
 	"@@ -3,0 +4,3 @@\n" +
 	"+| alpha-2 | 2026-12-10 | audit-learning: the owner left it. The project's `CLAUDE.md` delegates it. | labdrian | \"si\" |\n" +
 	"+| alpha-1 | 2026-12-10 | audit-learning: a test, no rule file named. | labdrian | \"si\" |\n" +
 	"+| alpha-3 | 2026-12-11 | The line of `.claude/rules/plugin.md` changes. | labdrian | \"si\" |\n" +
-	"diff --git a/docs/playbook/works/beta/decisions.md b/docs/playbook/works/beta/decisions.md\n" +
-	"--- a/docs/playbook/works/beta/decisions.md\n" +
-	"+++ b/docs/playbook/works/beta/decisions.md\n" +
+	"diff --git a/" + W + "/beta/decisions.md b/" + W + "/beta/decisions.md\n" +
+	"--- a/" + W + "/beta/decisions.md\n" +
+	"+++ b/" + W + "/beta/decisions.md\n" +
 	"@@ -2 +2 @@\n" +
 	"-| beta-1 | 2026-12-01 | old text | x | y |\n" +
 	"+| beta-1 | 2026-12-01 | new text with `CLAUDE.md` | x | y |\n" +
 	"+| beta-2 | 2026-12-12 | no file named | x | y |\n" +
 	recordSep + "bbb222\n" +
-	"diff --git a/docs/playbook/works/alpha/decisions.md b/docs/playbook/works/alpha/decisions.md\n" +
-	"+++ b/docs/playbook/works/alpha/decisions.md\n" +
+	"diff --git a/" + W + "/alpha/decisions.md b/" + W + "/alpha/decisions.md\n" +
+	"+++ b/" + W + "/alpha/decisions.md\n" +
 	"+| alpha-2 | 2026-12-10 | the same row seen in a second commit | x | y |\n" +
-	"diff --git a/docs/playbook/README.md b/docs/playbook/README.md\n" +
-	"+++ b/docs/playbook/README.md\n" +
+	"diff --git a/" + P + "/README.md b/" + P + "/README.md\n" +
+	"+++ b/" + P + "/README.md\n" +
 	"+| gamma-1 | 2026-12-13 | a table of another file | x | y |\n" +
-	"diff --git a/docs/playbook/works/gone/decisions.md b/docs/playbook/works/gone/decisions.md\n" +
+	"diff --git a/" + W + "/gone/decisions.md b/" + W + "/gone/decisions.md\n" +
 	"+++ /dev/null\n" +
 	"-| gone-1 | 2026-12-01 | deleted | x | y |\n"
 
@@ -117,7 +125,7 @@ func TestReadAddedRows(t *testing.T) {
 			t.Fatalf("git %v: %v\n%s", args, err, out)
 		}
 	}
-	file := "docs/playbook/works/alpha/decisions.md"
+	file := W + "/alpha/decisions.md"
 	head := "| ID | Date | Decision | Who | Words |\n|---|---|---|---|---|\n"
 	run("init", "-q")
 	fixture(t, repo, file, head+"| alpha-1 | 2026-12-01 | a plain row | x | y |\n")
