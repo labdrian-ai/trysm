@@ -37,6 +37,7 @@ The checks of U1 to U3 are met and the pull request is merged with CI green.
 ## Progress
 
 - U1, 2026-12-15: done on `feat/trysm-first-use` (`f8449d58`, fix round `1bef7025`), after the unit was widened from a bare number to any id with a digit (trysm-first-use-4, -5). `go test ./...` in `engine`, `skills validate` and `plugin-generate --check` pass, and `git grep 'U<n>'`, leaving out the history, finds nothing.
+- U2, 2026-12-15: done on `feat/trysm-first-use` (`e8ffa51a`, sweep `399839f0`). `go test ./...` in `engine`, `skills validate` and `plugin-generate --check` pass; the example record and a `reviewer → builder` record after it were appended by hand against a state home of their own.
 
 ## Left open by the review of U1
 
@@ -44,3 +45,11 @@ Warnings left unfixed (trysm-launch-49), in `edd/review-results/trysm-first-use/
 
 - A table placed before the units table in `## Units`, such as a legend, makes the units table the second one, so its ids that are not of the form `U1` are denied (F4).
 - A spec with two `## Units` headings counts the second one's table as a later table, with the same effect (F3).
+
+## Left open by the review of U2
+
+Two blind reviewers, no severe finding (`edd/review-results/trysm-first-use/e8ffa51ad124-2.json` and `-3.json`):
+
+- Unfixed warning (trysm-launch-49): the `role-chain` skill still lists `verify-report` among the `payload_kind`s, and no role appends one, since the verifier appends no record (`-3`, F2).
+- Suggestion: `review verify` does not say to commit what it stored, as `record` does; the skill's line covers it (`-2` F1, `-3` F5).
+- Not reproduced: `from_role` of an exemption is empty in `ExemptionHandoff`, as the README now says (`-3`, F1), and the `prev_sha256` line of the skill gives a digest that `roles append` accepts (`-3`, F3).
