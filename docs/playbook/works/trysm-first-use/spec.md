@@ -35,3 +35,12 @@ A person who installs trysm meets five frictions, seen in a session of v6.5.0 an
 The checks of U1 to U3 are met and the pull request is merged with CI green.
 
 ## Progress
+
+- U1, 2026-12-15: done on `feat/trysm-first-use` (`f8449d58`, fix round `1bef7025`), after the unit was widened from a bare number to any id with a digit (trysm-first-use-4, -5). `go test ./...` in `engine`, `skills validate` and `plugin-generate --check` pass, and `git grep 'U<n>'`, leaving out the history, finds nothing.
+
+## Left open by the review of U1
+
+Warnings left unfixed (trysm-launch-49), in `edd/review-results/trysm-first-use/1bef702506de-2.json`; none of the local specs of 2026-12-15 has either shape:
+
+- A table placed before the units table in `## Units`, such as a legend, makes the units table the second one, so its ids that are not of the form `U1` are denied (F4).
+- A spec with two `## Units` headings counts the second one's table as a later table, with the same effect (F3).
