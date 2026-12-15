@@ -49,7 +49,7 @@ This work closes the last step: after a rule enters, count whether the same ques
 - The recount: `telemetry loop` lists the rows and their candidates, and a person reads the candidates as in [baseline.md](baseline.md); it runs again in a later work, when the rules have more exposure, and no date is set (self-improvement-loop-8). The reading was most of the cost of U1 and the reader does not cut it.
 - A question with no rule: audit-2026-11-25-10 and audit-2026-12-12-3 asked the same thing (leave the user-level text that repeats the playbook's R2 to R4 and R24) and got the same answer; no line of `CLAUDE.md` delegates it, and the owner did not choose to write one.
 - Not built: a reader that judges recurrences, and a proposal to the author of `audit-learning`; the baseline did not justify either (self-improvement-loop-3, -8).
-- Delivery: the branch `docs/self-improvement-loop-define` holds the definition, U1 and U3; a pull request is the owner's decision (R14). Its name says docs and it carries code: the owner may want it renamed to `feat/self-improvement-loop` first (audit-2026-11-25-3).
+- Delivery: the branch `feat/self-improvement-loop` (renamed from `docs/self-improvement-loop-define` on 2026-12-15, since it carries code) holds the definition, U1 and U3; the push and the pull request are the owner's decision (R14).
 
 ## Done when
 
