@@ -13,7 +13,7 @@ Run before `audit-learning` when the owner asks to learn from the works.
 
 ## Hard Rules
 
-- Propose, and write nothing until the owner says yes, unless the project's `CLAUDE.md` says the agent accepts what this skill proposes (procedural-memory-13). The proposals `audit-learning` makes itself stay the owner's.
+- Propose, and write what you propose (a rule line, a gotcha, or a skill written with `skill-creator`) only after the owner says yes, unless the project's `CLAUDE.md` says the agent accepts what this skill proposes (procedural-memory-13). The proposals `audit-learning` makes itself stay the owner's.
 - Where the project has a `skills.registry.yaml`, approve a skill you wrote or changed with `trysm skills approve --id <id> --approver agent:<name> --source-root skills` after reading every file of it; with no such file there is no approval to record.
 - Keep no record of its own: no list of candidates, no count, no level, no threshold; a repetition is two works saying it (step 2).
 - Find repetitions only inside `docs/playbook/works/`. Outside it, read `CLAUDE.md`, `.claude/rules/` and the skills only to check whether a piece already covers a repetition, and memory only for hints (step 2). A memory entry is never evidence.

@@ -46,7 +46,7 @@ func TestProcedureLearningSkillStatesItsContract(t *testing.T) {
 		"The same failure recovered the same way",
 		"A rule line",
 		"a gotcha of the skill that covers its procedure",
-		"Propose, and write nothing until the owner says yes, unless the project's `CLAUDE.md` says the agent accepts what this skill proposes (procedural-memory-13)",
+		"Propose, and write what you propose (a rule line, a gotcha, or a skill written with `skill-creator`) only after the owner says yes, unless the project's `CLAUDE.md` says the agent accepts what this skill proposes (procedural-memory-13)",
 		"Where the project has a `skills.registry.yaml`, approve a skill you wrote or changed with `trysm skills approve --id <id> --approver agent:<name> --source-root skills` after reading every file of it; with no such file there is no approval to record",
 		"The proposals `audit-learning` makes itself stay the owner's",
 		"Ask the owner for each one, one at a time, and write only what they accept; where the project's `CLAUDE.md` lets the agent accept, write it without asking",
