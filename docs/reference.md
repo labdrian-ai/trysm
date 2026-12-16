@@ -1167,7 +1167,7 @@ engine roles builder-guard
     nothing and `status-hooks` reports it, and with an engine that fails the launch goes through.
     The plugin's hook runs the verb in a command of its own. With no engine it does nothing. When the engine is there and
     exits with an error, is killed or does not answer in 5 seconds, it denies a launch of `trysm:builder`, saying that the
-    guard could not run, and lets every other agent launch.
+    guard could not run, and lets every other agent launch. On a machine with no `timeout` command it waits with no limit.
     The verb exits 0 always, except 1 on a command line it does not understand.
     Limits: it is a speed bump against building what nobody defined, not a security boundary. It reads text, so the
     writer of the spec can add a row for a unit nobody defined, and it guards Claude Code only.

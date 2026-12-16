@@ -76,23 +76,27 @@ func TestThePluginsBuilderGuardHookDeniesTheBuilderWhenTheEngineFails(t *testing
 		name, agent, prompt, engine string
 		// denied is a part of the reason of the denial; empty means the launch is allowed.
 		denied string
+		// noTimeout runs the hook with a PATH that holds what it uses but no `timeout`.
+		noTimeout bool
 	}{
-		{"builder, no unit, healthy", builder, noUnit, real, workspec.Message(workspec.ReasonNoCitation)},
-		{"builder, no unit, missing", builder, noUnit, missing, ""},
-		{"builder, no unit, exits 1", builder, noUnit, exits1, "failed with exit status 1"},
-		{"builder, no unit, killed", builder, noUnit, killed, "failed with exit status 137"},
-		{"builder, no unit, hangs", builder, noUnit, hangs, "did not answer in 5 seconds"},
-		{"builder, no unit, hangs and ignores TERM", builder, noUnit, ignores, "failed with exit status 137"},
-		{"builder, valid unit, healthy", builder, validUnit, real, ""},
-		{"builder, valid unit, exits 1", builder, validUnit, exits1, "This is not a problem with the spec"},
-		{"Explore, healthy", "Explore", noUnit, real, ""},
-		{"Explore, missing", "Explore", noUnit, missing, ""},
-		{"Explore, exits 1", "Explore", noUnit, exits1, ""},
-		{"Explore, hangs", "Explore", noUnit, hangs, ""},
-		{"the user's builder, exits 1", "builder", noUnit, exits1, ""},
-		{"playbook's builder, exits 1", "playbook:builder", noUnit, exits1, ""},
-		{"another agent of the plugin, exits 1", brand.Name + ":reviewer", noUnit, exits1, ""},
-		{"a prompt that names the builder, exits 1", "Explore", `the call holds "subagent_type":"trysm:builder"`, exits1, ""},
+		{"builder, no unit, healthy", builder, noUnit, real, workspec.Message(workspec.ReasonNoCitation), false},
+		{"builder, no unit, missing", builder, noUnit, missing, "", false},
+		{"builder, no unit, exits 1", builder, noUnit, exits1, "failed with exit status 1", false},
+		{"builder, no unit, killed", builder, noUnit, killed, "failed with exit status 137", false},
+		{"builder, no unit, hangs", builder, noUnit, hangs, "did not answer in 5 seconds", false},
+		{"builder, no unit, hangs and ignores TERM", builder, noUnit, ignores, "failed with exit status 137", false},
+		{"builder, valid unit, healthy", builder, validUnit, real, "", false},
+		{"builder, valid unit, exits 1", builder, validUnit, exits1, "This is not a problem with the spec", false},
+		{"Explore, healthy", "Explore", noUnit, real, "", false},
+		{"Explore, missing", "Explore", noUnit, missing, "", false},
+		{"Explore, exits 1", "Explore", noUnit, exits1, "", false},
+		{"Explore, hangs", "Explore", noUnit, hangs, "", false},
+		{"the user's builder, exits 1", "builder", noUnit, exits1, "", false},
+		{"playbook's builder, exits 1", "playbook:builder", noUnit, exits1, "", false},
+		{"another agent of the plugin, exits 1", brand.Name + ":reviewer", noUnit, exits1, "", false},
+		{"a prompt that names the builder, exits 1", "Explore", `the call holds "subagent_type":"trysm:builder"`, exits1, "", false},
+		{"builder, no unit, healthy, no timeout command", builder, noUnit, real, workspec.Message(workspec.ReasonNoCitation), true},
+		{"builder, valid unit, healthy, no timeout command", builder, validUnit, real, "", true},
 	}
 	for _, c := range cases {
 		c := c
@@ -123,12 +127,26 @@ func TestThePluginsBuilderGuardHookDeniesTheBuilderWhenTheEngineFails(t *testing
 				}
 			}
 
+			path := os.Getenv("PATH")
+			if c.noTimeout {
+				path = t.TempDir()
+				for _, tool := range []string{"cat", "grep"} {
+					found, err := exec.LookPath(tool)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if err := os.Symlink(found, filepath.Join(path, tool)); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+
 			ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
 			defer cancel()
 			cmd := exec.CommandContext(ctx, "sh", "-c", command)
 			cmd.WaitDelay = time.Second
 			cmd.Env = []string{
-				"PATH=" + os.Getenv("PATH"),
+				"PATH=" + path,
 				"HOME=" + t.TempDir(),
 				"GIT_SSH_COMMAND=false",
 				"CLAUDE_PLUGIN_DATA=" + data,

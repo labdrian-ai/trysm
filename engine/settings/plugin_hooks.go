@@ -44,9 +44,11 @@ const pluginBuilderGuardSeconds = 5
 //
 // The agent is read from the raw hook input only after the engine failed. The pattern holds unescaped quotes,
 // which a prompt that quotes the same text cannot: JSON escapes them. A status of 124 is timeout's for an engine
-// it stopped; one that ignores TERM is killed a second later and reads as status 137.
+// it stopped; one that ignores TERM is killed a second later and reads as status 137. Where there is no timeout
+// that takes -k, the engine runs with no limit, so that a healthy engine still answers.
 func pluginBuilderGuardCommand() string {
 	seconds := strconv.Itoa(pluginBuilderGuardSeconds)
+	limit := `timeout -k 1 ` + seconds
 	builder := brand.Name + ":" + "builder"
 	reply := `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"` +
 		brand.Name + ` builder guard: the guard could not run, because the ` + brand.Name + ` engine %s, so ` + builder +
@@ -54,7 +56,8 @@ func pluginBuilderGuardCommand() string {
 	return strings.Join([]string{
 		`command -v ` + pluginEngine + ` >/dev/null 2>&1 || exit 0`,
 		`in=$(cat)`,
-		`out=$(printf '%s' "$in" | timeout -k 1 ` + seconds + ` ` + pluginEngine + ` ` + BuilderGuardIdentity + ` ` + PluginHookFlag + `)`,
+		`t=; ! ` + limit + ` true 2>/dev/null || t='` + limit + `'`,
+		`out=$(printf '%s' "$in" | $t ` + pluginEngine + ` ` + BuilderGuardIdentity + ` ` + PluginHookFlag + `)`,
 		`rc=$?`,
 		`if [ "$rc" = 0 ]; then [ -z "$out" ] || printf '%s\n' "$out"; exit 0; fi`,
 		`printf '%s' "$in" | grep -q '"subagent_type"[[:space:]]*:[[:space:]]*"` + builder + `"' || exit 0`,
