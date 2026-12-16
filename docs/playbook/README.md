@@ -10,7 +10,7 @@ A harness for one developer who works with Claude Code: the playbook defines a c
 
 Each spec's "Left open" holds what is left.
 
-- [self-improvement-loop](works/self-improvement-loop/spec.md): the baseline counts 13 rules of `audit-learning` and 1 with a clear recurrence, and `telemetry loop` lists the rows to read again later (self-improvement-loop-2, -8).
+- [self-improvement-loop](works/self-improvement-loop/spec.md): the baseline counts 13 rules of `audit-learning` and 1 with a clear recurrence, and `telemetry loop` lists the rows to read again later (self-improvement-loop-2, -8); merged in pull request 846.
 - [trysm-first-use](works/trysm-first-use/spec.md): five frictions of a new user are fixed (trysm-first-use-1, -2, -4); merged in pull request 844.
 - [remove-longterm-mem](works/remove-longterm-mem/spec.md): the earlier memory server is removed (remove-longterm-mem-1, -4).
 - [trysm-launch-gaps](works/trysm-launch-gaps/spec.md): what a stranger meets first.
