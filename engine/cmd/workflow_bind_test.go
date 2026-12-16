@@ -15,6 +15,7 @@ import (
 
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/projection"
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/projection/app"
+	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/projection/fsstore"
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/workflow"
 )
 
@@ -516,9 +517,10 @@ func TestBindingRefusalSaysEachRefusalInTheWordsOfTheVerbs(t *testing.T) {
 
 // TestWorkflowBindAndUnbindAreRefusedWhileTheBindingLockIsHeld holds the lock a
 // concurrent bind or unbind would: both wait, exit 2 with a retry message, and keep the binding.
+// The store waits 50 ms here; the program's 2 s is pinned in projection/fsstore.
 func TestWorkflowBindAndUnbindAreRefusedWhileTheBindingLockIsHeld(t *testing.T) {
 	if testing.Short() {
-		t.Skip("each verb waits out the store's 2 s lock timeout")
+		t.Skip("each verb waits out the store's lock timeout")
 	}
 	e := newBindEnv(t)
 	e.workflowInStatus(t, "proj-1", "wf-1", "running")
@@ -532,8 +534,14 @@ func TestWorkflowBindAndUnbindAreRefusedWhileTheBindingLockIsHeld(t *testing.T) 
 		t.Fatal(err)
 	}
 
+	store, err := fsstore.NewStore(e.state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := e.deps
+	d.openBindings = func() (projection.BindingStore, error) { return store.WithLockWait(50 * time.Millisecond), nil }
 	for _, args := range [][]string{{"bind", "--project", "proj-1", "--workflow", "wf-1"}, {"unbind"}} {
-		r := runWorkflowTest(args, e.repo) // waits out the store's 2 s lock timeout
+		r := runWorkflowTestWith(d, args, e.repo)
 		if r.code != 2 || r.stdout != "" || !strings.Contains(r.stderr, "in progress") || !strings.Contains(r.stderr, "retry") {
 			t.Errorf("%v: code=%d stdout=%q stderr=%q, want exit 2, no stdout, and a retry message", args, r.code, r.stdout, r.stderr)
 		}
