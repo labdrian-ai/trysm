@@ -35,6 +35,7 @@ U1 and U2 are met.
 
 - U1, 2026-12-16: done. [baseline.md](baseline.md) holds the 10 cases and the script that ran them: an engine that exits 1 or is killed lets the builder through, and one that hangs holds the builder and `Explore` until the script stops it at 30 s.
 - U2, 2026-12-16: done on `feat/builder-guard-fail-closed` (`d5a0c8d8`, fix round `bf28f7ee`; builder-guard-fail-closed-4). `TestThePluginsBuilderGuardHookDeniesTheBuilderWhenTheEngineFails` runs the generated command over the 10 cases of U1 and passes; `plugin-generate --check` and `claude plugin validate` pass. The hook ran with `sh -c` in the tests, not inside a Claude Code session.
+- Close, 2026-12-16: the checks of U1 and U2 are met on `main` at `e1f19a1e`, merged in pull request 848 with CI green (27 checks succeed, 1 is skipped) and released as v6.9.0; the branch `stable` holds the new hook. A review of the whole diff left no finding.
 
 ## Left open by the review of U2
 
