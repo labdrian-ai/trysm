@@ -231,7 +231,7 @@ func TestUsageDocumentsCapabilitiesExitCodes(t *testing.T) {
 // appear there.
 func TestRuntimeCapabilitiesCreatesNothingEvenWhenEveryRootIsSet(t *testing.T) {
 	home := t.TempDir()
-	for _, name := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "CODEX_HOME", "STATE_DIR", "OVERLAY_DIR", "LABDRIAN_OVERLAY_DIR"} {
+	for _, name := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "STATE_DIR", "OVERLAY_DIR", "TRYSM_OVERLAY_DIR"} {
 		t.Setenv(name, home)
 	}
 	if r := runCapabilitiesTest(); r.code != 0 {
@@ -288,6 +288,21 @@ func TestRuntimeActionErrorNamesCapabilities(t *testing.T) {
 	})
 	if code != 1 || !strings.Contains(errBuf.String(), "capabilities") {
 		t.Fatalf("code=%d stderr=%q, want exit 1 with an action list that names capabilities", code, errBuf.String())
+	}
+}
+
+// The detector of unused skills went with longterm-mem (remove-longterm-mem-18): the reference of
+// the verb says that nothing detects one, and names no check that is gone.
+func TestTheReferenceOfRuntimeCapabilitiesNamesNoDetectorOfUnusedSkills(t *testing.T) {
+	section := docSection(t, readRepositoryFile(t, "docs/reference.md"), "engine runtime capabilities [--target claude|all]", "engine runtime probe [--target claude|all]")
+	flat := strings.Join(strings.Fields(section), " ")
+	if !strings.Contains(flat, "Nothing detects an unused skill") {
+		t.Error("the reference of runtime capabilities does not say that nothing detects an unused skill")
+	}
+	for _, gone := range []string{"skillstale", "longterm-mem's"} {
+		if strings.Contains(flat, gone) {
+			t.Errorf("the reference of runtime capabilities still says %q", gone)
+		}
 	}
 }
 

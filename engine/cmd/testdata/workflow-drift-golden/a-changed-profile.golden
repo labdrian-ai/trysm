@@ -12,8 +12,8 @@ exit: 0
   "profile_drift": {
     "kind": "changed",
     "profile": "odd",
-    "recorded_digest": "65510e9c1c6db20dadad8983940833499818852db6263b9068d62c6f18ad70fb",
-    "current_digest": "aace8511bad17f40f8a722b5dc1e944f4526dbb66483add3967b09cebec1101a",
+    "recorded_digest": "6a3e9bbf0c675c927a49c4cc7d4aec7371bb8d7f8546042fbd03d644f342b63b",
+    "current_digest": "b7068d7ea295515dd2ff83527c88a8c7078812f6dc8afa2dac6da1920db8acf5",
     "fields": [
       "checks",
       "relies_on_gentle_review"
@@ -51,8 +51,8 @@ exit: 0
   "profile_drift": {
     "kind": "changed",
     "profile": "odd",
-    "recorded_digest": "65510e9c1c6db20dadad8983940833499818852db6263b9068d62c6f18ad70fb",
-    "current_digest": "aace8511bad17f40f8a722b5dc1e944f4526dbb66483add3967b09cebec1101a",
+    "recorded_digest": "6a3e9bbf0c675c927a49c4cc7d4aec7371bb8d7f8546042fbd03d644f342b63b",
+    "current_digest": "b7068d7ea295515dd2ff83527c88a8c7078812f6dc8afa2dac6da1920db8acf5",
     "fields": [
       "checks",
       "relies_on_gentle_review"

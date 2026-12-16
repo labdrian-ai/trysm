@@ -27,15 +27,17 @@ func prefix(action Action) []string {
 // BuildArgSets constructs the argument sets to pass to the backend binary.
 //
 // Positional Args survive every route, not just the TargetAgnostic one: a
-// subcommand like `longterm-mem status` is positional and is validated by the
-// backend BEFORE it parses --target, so dropping it on the target-using routes
-// would send the backend a bare `longterm-mem --target all` that it refuses.
+// backend verb that takes a positional subcommand validates it BEFORE it parses
+// --target, so dropping it on the target-using routes would send the backend a
+// bare `<verb> --target all` that it refuses. No row of the menu has that shape
+// today (skills status is TargetAgnostic); TestAllArgSetsPositionalArgsSurviveTargetRouting
+// keeps the rule with a probe action.
 //
 // Routing priority:
 //  1. TargetAgnostic: single invocation with NO --target. The three hooks
 //     subcommands (status-hooks, install-hooks, uninstall-hooks) operate on
 //     ~/.claude/settings.json globally and do not accept --target. Verified
-//     against bin/labdrian-overlay: cmd_status_hooks, cmd_install_hooks, and
+//     against bin/trysm: cmd_status_hooks, cmd_install_hooks, and
 //     cmd_uninstall_hooks receive "$@" from the dispatcher but parse no
 //     arguments; extra flags are silently ignored. We omit --target anyway
 //     because it is semantically incorrect and future-proofs against stricter

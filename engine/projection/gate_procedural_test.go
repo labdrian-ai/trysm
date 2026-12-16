@@ -36,7 +36,7 @@ func readCall(path string) projection.ToolCall {
 
 // proceduralGate runs the gate for workflow w with the lock it is given.
 func proceduralGate(w *workflow.Loaded, call projection.ToolCall, lock projection.ProceduralSkills) projection.GateResult {
-	return projection.Gate(projection.GateInput{Binding: ownedBinding(), Workflow: w, EditTools: editTools, EngramName: lastSegment, Procedural: lock, Call: call})
+	return projection.Gate(projection.GateInput{Binding: ownedBinding(), Workflow: w, EditTools: editTools, MemoryProjectName: lastSegment, Procedural: lock, Call: call})
 }
 
 // --- which calls can use a procedural skill ---------------------------------------
@@ -67,7 +67,7 @@ func TestTheGateLooksAtTheSkillToolAndAReadOfASkillFileOnly(t *testing.T) {
 		{projection.ToolCall{Name: "Grep", ReadFilePath: func() string { return claudeSkillFile }}, false},
 		{projection.ToolCall{Name: "Edit", ReadFilePath: func() string { return claudeSkillFile }}, true},
 		{projection.ToolCall{Name: "skill", ReadSkill: func() string { return "deploy-checks" }}, false},
-		{projection.ToolCall{Name: "mcp__longterm-mem__query"}, true},
+		{projection.ToolCall{Name: "mcp__memorycard__mem_search"}, true},
 		{projection.ToolCall{Name: "Bash"}, false},
 	} {
 		if got := projection.GateRelevantCall(editTools, tt.call); got != tt.want {
@@ -190,7 +190,7 @@ func TestTheProceduralRuleAppliesInEveryOpenStatusAndOnlyThen(t *testing.T) {
 // nothing of any other call.
 func TestTheGateReadsOnlyTheArgumentItNeeds(t *testing.T) {
 	sdd := loadedWorkflow("sdd", workflow.StatusRunning)
-	for _, name := range []string{"Skill", "Read", "Edit", "Bash", "mcp__longterm-mem__get"} {
+	for _, name := range []string{"Skill", "Read", "Edit", "Bash", "mcp__memorycard__mem_get"} {
 		skills, paths := 0, 0
 		proceduralGate(sdd, projection.ToolCall{Name: name,
 			ReadSkill:    func() string { skills++; return "deploy-checks" },

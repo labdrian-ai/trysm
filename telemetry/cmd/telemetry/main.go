@@ -14,12 +14,25 @@ import (
 	"github.com/labdrian-ai/labdrian-sdd-overlay/telemetry"
 )
 
-const usage = `Usage: telemetry report [--claude-root DIR] [--json] [--top N] [--prices FILE]
+const usage = `Usage: telemetry report [--claude-root DIR] [--json] [--top N] [--prices FILE] [--project TEXT] [--works DIR]
   --claude-root DIR  Claude logs (default $HOME/.claude/projects)
   --json             Print exactly Report.JSON(); stats stay on stderr
   --top N            Model/agent/project rows and latest days (default 10; positive)
   --prices FILE      User-supplied USD/million-token prices; estimates are separate
+  --project TEXT     Only the projects whose folder name holds TEXT
+  --works DIR        Work folders (docs/playbook/works): adds the by work and by unit join of the branch
 A missing default root is skipped; an explicit missing root is an error.
+
+       telemetry reviews [--repo DIR] [--json] [--top N]
+  --repo DIR         Repository whose edd/review-results and git history are read (default .)
+  --json             Print exactly ReviewReport.JSON(); stats stay on stderr
+  --top N            Feature rows and latest months (default 10; positive)
+
+       telemetry loop [--repo DIR] [--skip-work NAME]... [--ids] [--json]
+  --repo DIR         Repository whose docs/playbook/works decisions and git history are read (default .)
+  --skip-work NAME   Leave a work out, as a holder of rule rows and as a source of later rows (repeatable)
+  --ids              Add the IDs of the later rows to each line
+  --json             Print exactly LoopReport.JSON(); stats stay on stderr
 `
 
 func main() {
@@ -29,6 +42,12 @@ func main() {
 
 func run(args []string, stdout, stderr io.Writer, home string) int {
 	badUsage := func() int { fmt.Fprint(stderr, usage); return 2 }
+	if len(args) > 0 && args[0] == "reviews" {
+		return runReviews(args[1:], stdout, stderr)
+	}
+	if len(args) > 0 && args[0] == "loop" {
+		return runLoop(args[1:], stdout, stderr)
+	}
 	if len(args) == 0 || args[0] != "report" {
 		return badUsage()
 	}
@@ -38,6 +57,8 @@ func run(args []string, stdout, stderr io.Writer, home string) int {
 	jsonOutput := fs.Bool("json", false, "")
 	top := fs.Int("top", 10, "")
 	pricesPath := fs.String("prices", "", "")
+	project := fs.String("project", "", "")
+	worksDir := fs.String("works", "", "")
 	if fs.Parse(args[1:]) != nil || fs.NArg() != 0 || *top <= 0 {
 		return badUsage()
 	}
@@ -53,7 +74,24 @@ func run(args []string, stdout, stderr io.Writer, home string) int {
 		}
 	}
 	a := telemetry.NewAggregator(prices)
-	stats, err := telemetry.ReadClaude(*claude, a.Add)
+	if explicit["works"] {
+		works, err := telemetry.ReadWorks(*worksDir)
+		if err != nil {
+			fmt.Fprintf(stderr, "works: %v\n", err)
+			return 1
+		}
+		a.SetWorks(works)
+	}
+	add, kept := a.Add, int64(0)
+	if explicit["project"] {
+		add = func(c telemetry.Call) {
+			if strings.Contains(c.Project, *project) {
+				kept++
+				a.Add(c)
+			}
+		}
+	}
+	stats, err := telemetry.ReadClaude(*claude, add)
 	switch {
 	case err != nil && os.IsNotExist(err) && !explicit["claude-root"]:
 		fmt.Fprintf(stderr, "claude: not found: %s (skipped default root)\n", *claude)
@@ -66,6 +104,13 @@ func run(args []string, stdout, stderr io.Writer, home string) int {
 	if stats.Read == 0 {
 		fmt.Fprintln(stderr, "no readable source")
 		return 1
+	}
+	if explicit["project"] {
+		fmt.Fprintf(stderr, "project: calls=%d of %d\n", kept, stats.Calls)
+		if kept == 0 {
+			fmt.Fprintln(stderr, "no call matches the project")
+			return 1
+		}
 	}
 	r := a.Report()
 	if explicit["prices"] {
@@ -138,11 +183,17 @@ func human(out io.Writer, r telemetry.Report, top int) error {
 		{"By role", r.ByRole, keepAll}, {"By model", r.ByModel, keepTop},
 		{"By agent type", r.ByAgentType, keepTop}, {"By project", r.ByProject, keepTop},
 		{"By source", r.BySource, keepAll}, {"By day", r.ByDay, keepLatest},
+		{"By branch", r.ByBranch, keepTop}, {"By work", r.ByWork, keepTop}, {"By unit", r.ByUnit, keepTop},
 	}
-	for i, section := range sections {
-		if i > 0 {
+	first := true
+	for _, section := range sections {
+		if len(section.groups) == 0 { // by work and by unit exist only with --works
+			continue
+		}
+		if !first {
 			fmt.Fprintln(w)
 		}
+		first = false
 		fmt.Fprintln(w, section.name)
 		header := "Key\tCalls\tContext\tCache read\tCtx/out\tP5\tP50\tP90\tMax\tOutput\tCost\t"
 		if r.Summary.EstimatedCalls > 0 {
@@ -191,5 +242,10 @@ func human(out io.Writer, r telemetry.Report, top int) error {
 			fmt.Fprintf(w, "… and %d more\n", cut)
 		}
 	}
+	if at := r.Attribution; at != nil {
+		fmt.Fprintf(w, "\nContext on a branch that names a work: %s; a unit: %s (units with a figure: %d; work folders: %d)\n", share(at.WorkShare), share(at.UnitShare), at.Units, at.Works)
+	}
 	return w.Flush()
 }
+
+func share(v *float64) string { return ratio(v, true) }

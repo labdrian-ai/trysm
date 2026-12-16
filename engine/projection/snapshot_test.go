@@ -25,7 +25,7 @@ func snapshotProfile() workflowprofile.WorkflowProfile {
 		MemoryPolicy:         "memory",
 		ReviewPolicy:         "review",
 		DeliveryPolicy:       "delivery",
-		MemoryDefault:        workflowprofile.MemoryDefault{Scope: workflowprofile.MemoryScopeGoal, Sources: []workflowprofile.MemorySource{workflowprofile.MemorySourceEngram}},
+		MemoryDefault:        workflowprofile.MemoryDefault{Scope: workflowprofile.MemoryScopeGoal, Sources: []workflowprofile.MemorySource{workflowprofile.MemorySourceMemorycard}},
 		ReliesOnGentleReview: false,
 	}
 }
@@ -44,7 +44,7 @@ func TestProjectContextTakesTheNextStageAndThePlanFromTheSnapshotOfAProfileThatI
 	for _, want := range []string{
 		"profile: retired-profile",
 		"next stage: second",
-		"memory plan (read-only: it executes no query and grants no memory write): scope=goal sources=engram project_id=proj-1 goal_id=goal-1 write=none",
+		"memory plan (read-only: it executes no query and grants no memory write): scope=goal sources=memorycard project_id=proj-1 goal_id=goal-1 write=none",
 	} {
 		if !hasLine(ctx, want) {
 			t.Errorf("no line %q in:\n%s", want, ctx)
@@ -119,17 +119,19 @@ func TestGateHoldsAMemoryQueryToThePlanOfTheSnapshot(t *testing.T) {
 	denied(t, "a snapshot with scope none", gate(withSnapshot(loadedWorkflow("odd", workflow.StatusRunning), none), queryTool, named("proj-1")), "scope none")
 
 	// A profile in no catalog is gated by its snapshot: the plan's project is allowed, another is not,
-	// and nothing is left unchecked. Its sources are the snapshot's too (C23 M4): engram alone denies
-	// every query, and with longterm-mem added the query is held to the project, and, the snapshot's
-	// scope being goal, to the goal (C23 M5).
+	// and nothing is left unchecked. Its sources are the snapshot's too (C23 M4): procedural-skills
+	// alone denies every memorycard read, and with memorycard added the read is held to the project (and to
+	// no goal, whatever the snapshot's scope).
 	retired := snapshotProfile()
-	denied(t, "a snapshot without longterm-mem", gate(withSnapshot(loadedWorkflow("", workflow.StatusRunning), retired), queryTool, named("proj-1")),
-		`does not include source "longterm-mem"`, `profile "retired-profile"`)
-	retired.MemoryDefault.Sources = []workflowprofile.MemorySource{workflowprofile.MemorySourceEngram, workflowprofile.MemorySourceLongtermMem}
+	retired.MemoryDefault.Sources = []workflowprofile.MemorySource{workflowprofile.MemorySourceProceduralSkills}
+	denied(t, "a snapshot without engram", gate(withSnapshot(loadedWorkflow("", workflow.StatusRunning), retired), queryTool, named("proj-1")),
+		`does not include source "memorycard"`, `profile "retired-profile"`)
+	retired.MemoryDefault.Sources = []workflowprofile.MemorySource{workflowprofile.MemorySourceMemorycard, workflowprofile.MemorySourceProceduralSkills}
 	w := withSnapshot(loadedWorkflow("", workflow.StatusRunning), retired)
-	if got := gate(w, queryTool, namedWithGoal("proj-1", "goal-1")); got.Deny || got.Warning != "" {
-		t.Errorf("a query to the plan's project and goal: Gate() = %+v, want an allow without a warning", got)
+	for _, goal := range []string{"goal-1", ""} {
+		if got := gate(w, queryTool, namedWithGoal("proj-1", goal)); got.Deny || got.Warning != "" {
+			t.Errorf("a read of the plan's project, goal %q: Gate() = %+v, want an allow without a warning", goal, got)
+		}
 	}
 	denied(t, "another project", gate(w, queryTool, named("proj-2")), "proj-1")
-	denied(t, "no goal", gate(w, queryTool, named("proj-1")), "names no goal", `"goal-1"`)
 }

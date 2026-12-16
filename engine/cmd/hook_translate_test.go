@@ -70,7 +70,7 @@ func TestOccasionOfNamesWhatTheHookWasDoing(t *testing.T) {
 // --- the call the gate is asked about --------------------------------------------------------
 
 func TestGateCallCarriesTheNameAndReadsTheArgumentsOfAMemoryQueryWhenAsked(t *testing.T) {
-	const query = `{"hook_event_name":"PreToolUse","tool_name":"mcp__longterm-mem__query","tool_input":`
+	const query = `{"hook_event_name":"PreToolUse","tool_name":"mcp__memorycard__mem_search","tool_input":`
 	for name, tc := range map[string]struct {
 		input string
 		want  projection.QueryArguments
@@ -80,14 +80,14 @@ func TestGateCallCarriesTheNameAndReadsTheArgumentsOfAMemoryQueryWhenAsked(t *te
 		"a project of the wrong type":  {query + `{"project":5}}`, projection.QueryArguments{Named: true}},
 		"arguments that are not named": {query + `[1]}`, projection.QueryArguments{}},
 		"arguments that are a string":  {query + `"proj-1"}`, projection.QueryArguments{}},
-		"no arguments":                 {`{"tool_name":"mcp__longterm-mem__query"}`, projection.QueryArguments{}},
+		"no arguments":                 {`{"tool_name":"mcp__memorycard__mem_search"}`, projection.QueryArguments{}},
 		"every project":                {query + `{"project":"p","all_projects":true}}`, projection.QueryArguments{Named: true, Project: "p", AllProjects: true}},
 		"a goal":                       {query + `{"project":"p","goal":"goal-1"}}`, projection.QueryArguments{Named: true, Project: "p", Goal: "goal-1"}},
 		"a goal of the wrong type":     {query + `{"project":"p","goal":7}}`, projection.QueryArguments{Named: true, Project: "p"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			call := gateCall(decodePreToolUse(t, tc.input))
-			if call.Name != "mcp__longterm-mem__query" {
+			if call.Name != "mcp__memorycard__mem_search" {
 				t.Errorf("Name = %q, want the tool's name", call.Name)
 			}
 			if call.ReadQuery == nil {
@@ -295,7 +295,7 @@ var sdApplyGateConfig = gate.Config{Contracts: []gate.ContractConfig{{Path: abso
 const sdApplyCallInput = `{"tool_name":"Agent","tool_input":{"description":"d","prompt":"do it","subagent_type":"sdd-apply"}}`
 
 func TestAgentGateAnswerRewritesWhatTheGateChanges(t *testing.T) {
-	out := agentGateAnswer([]byte(sdApplyCallInput), sdApplyGateConfig, nil)
+	out := agentGateAnswer([]byte(sdApplyCallInput), sdApplyGateConfig, nil, agentRole)
 	if !strings.Contains(string(out), `"updatedInput"`) || !strings.Contains(string(out), absoluteContractPath) || !strings.HasSuffix(string(out), "}\n") {
 		t.Errorf("agentGateAnswer() = %q, want the call with the contract injected, on one line", out)
 	}
@@ -317,7 +317,7 @@ func TestAgentGateAnswerPassesThroughWhatItLeavesAloneOrCannotRead(t *testing.T)
 		"input over the bound that holds a good call": strings.Replace(sdApplyCallInput, `"do it"`, `"`+strings.Repeat("x", hookwire.MaxAgentCallBytes)+`"`, 1),
 	} {
 		t.Run(name, func(t *testing.T) {
-			if got := string(agentGateAnswer([]byte(raw), sdApplyGateConfig, nil)); got != "{}\n" {
+			if got := string(agentGateAnswer([]byte(raw), sdApplyGateConfig, nil, agentRole)); got != "{}\n" {
 				t.Errorf("agentGateAnswer() = %q, want the pass-through {}", clip(got))
 			}
 		})
@@ -328,7 +328,7 @@ func TestAgentGateAnswerPassesThroughWhatItLeavesAloneOrCannotRead(t *testing.T)
 // encoder of the answer cannot fail for text, but if it did the hook would still never block.
 func TestAnAnswerThatCannotBeEncodedIsThePassThrough(t *testing.T) {
 	failing := func(hookwire.AgentCall, string) ([]byte, error) { return nil, errors.New("cannot encode") }
-	if out, ok := rewrittenAgentCall([]byte(sdApplyCallInput), sdApplyGateConfig, nil, failing); ok || out != nil {
+	if out, ok := rewrittenAgentCall([]byte(sdApplyCallInput), sdApplyGateConfig, nil, agentRole, failing); ok || out != nil {
 		t.Errorf("rewrittenAgentCall with an encoder that fails = %q, %v, want no rewrite", out, ok)
 	}
 	var got hookwire.AgentCall
@@ -337,7 +337,7 @@ func TestAnAnswerThatCannotBeEncodedIsThePassThrough(t *testing.T) {
 		got, gotPrompt = call, prompt
 		return []byte("encoded\n"), nil
 	}
-	out, ok := rewrittenAgentCall([]byte(sdApplyCallInput), sdApplyGateConfig, nil, recording)
+	out, ok := rewrittenAgentCall([]byte(sdApplyCallInput), sdApplyGateConfig, nil, agentRole, recording)
 	if !ok || string(out) != "encoded\n" {
 		t.Fatalf("rewrittenAgentCall = %q, %v, want what the encoder wrote", out, ok)
 	}

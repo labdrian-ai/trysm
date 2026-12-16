@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -62,6 +63,8 @@ func TestThePluginHoldsWhatItShipsAndNothingElse(t *testing.T) {
 		"LICENSE", "NOTICE", "hooks/hooks.json", "bin/" + brand.Name,
 		"output-styles/" + brand.OutputStyleName + ".md",
 		"skills/_shared/minimalism-contract.md", "skills/role-chain/references/rounds.md",
+		// The sentences the role chain copies into a review: the plugin has no roles/ folder to read them from.
+		"skills/role-chain/references/reviewer-rows.json",
 		"agents/builder.md", "agents/reviewer.md", "agents/sweeper.md", "agents/verifier.md",
 	} {
 		if _, ok := files[want]; !ok {
@@ -74,7 +77,7 @@ func TestThePluginHoldsWhatItShipsAndNothingElse(t *testing.T) {
 				t.Errorf("the plugin ships %s, of a skill left out", path)
 			}
 		}
-		for _, gone := range []string{".approval.json", "agents/Explore.md", "ingested-observation-contract.md", ".claude-plugin/"} {
+		for _, gone := range []string{".approval.json", "agents/Explore.md", ".claude-plugin/"} {
 			if strings.Contains(path, gone) {
 				t.Errorf("the plugin ships %s", path)
 			}
@@ -105,12 +108,68 @@ func TestASkillThatNamesAnAgentSaysItsPluginName(t *testing.T) {
 	}
 }
 
+// askFirstLine is the rule as instructions/owner-rules.md words it (peer-benchmark-32).
+const askFirstLine = "Before writing code, read the repository for what the request leaves out. When something that changes the result is still undefined, such as what happens on an error, a duplicate, a boundary value or a partial failure, ask about it and wait; never invent a missing definition."
+
+// The plugin adds one owner rule to a session, the one the benchmark measured (trysm-ask-first-3), and takes
+// its words from the owner rules, so the two cannot differ.
+func TestThePluginHoldsTheAskFirstRuleOfTheOwnerRules(t *testing.T) {
+	f, ok := planned(t)["hooks/ask-first.md"]
+	if !ok {
+		t.Fatal("the plugin lacks hooks/ask-first.md")
+	}
+	if got := string(f.Content); got != askFirstLine+"\n" {
+		t.Errorf("hooks/ask-first.md = %q, want the rule and a line break", got)
+	}
+}
+
+// The plugin tells a session in the build mode `builder` to launch its own builder, the one its guard judges,
+// and not the builder of playbook (trysm-first-use-1). The line names both and the line a launch must hold.
+func TestThePluginHoldsTheBuilderModeLine(t *testing.T) {
+	f, ok := planned(t)["hooks/builder-mode.md"]
+	if !ok {
+		t.Fatal("the plugin lacks hooks/builder-mode.md")
+	}
+	got := string(f.Content)
+	if strings.Count(got, "\n") != 1 || !strings.HasSuffix(got, "\n") {
+		t.Errorf("hooks/builder-mode.md = %q, want one line and a line break", got)
+	}
+	for _, want := range []string{"`builder`", "`" + brand.Name + ":builder`", "not `playbook:builder`", "Spec: docs/playbook/works/<work>/spec.md, <unit>"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("hooks/builder-mode.md = %q, want it to hold %s", got, want)
+		}
+	}
+}
+
+// A reworded owner rules file must not ship a plugin with no rule, or with two.
+func TestGenerateRefusesOwnerRulesWithoutOneAskFirstLine(t *testing.T) {
+	for name, rules := range map[string]string{
+		"none": "## Rules\n\n- Be brief.\n",
+		"two":  "## Rules\n\n- " + askFirstLine + "\n- " + askFirstLine + "\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			root, plugin := repoWithAPlugin(t)
+			write(t, filepath.Join(root, "instructions", "owner-rules.md"), rules)
+			write(t, filepath.Join(plugin, "mine.txt"), "untouched")
+
+			err := plugingen.Generate(root)
+
+			if err == nil || !strings.Contains(err.Error(), "instructions/owner-rules.md") {
+				t.Errorf("Generate = %v, want an error that names the owner rules", err)
+			}
+			if _, err := os.Stat(filepath.Join(plugin, "mine.txt")); err != nil {
+				t.Errorf("Generate changed the folder before it failed: %v", err)
+			}
+		})
+	}
+}
+
 // repoWithAPlugin is a copy of the sources the generator reads, with the manifest, which is written by hand,
 // in its place.
 func repoWithAPlugin(t *testing.T) (root, plugin string) {
 	t.Helper()
 	source, root := overlaytest.RepoRoot(t), t.TempDir()
-	for _, dir := range []string{"skills", "agents", "output-styles", "LICENSES"} {
+	for _, dir := range []string{"skills", "agents", "output-styles", "LICENSES", "instructions"} {
 		copyTree(t, filepath.Join(source, dir), filepath.Join(root, dir))
 	}
 	for _, file := range []string{"LICENSE", "NOTICE"} {
@@ -300,15 +359,14 @@ func TestGenerateNeverWritesThroughALinkInThePluginFolder(t *testing.T) {
 
 func TestCarriesSaysWhichDeployedFilesThePluginProvides(t *testing.T) {
 	for repoRel, want := range map[string]bool{
-		"skills/role-chain/SKILL.md":                      true,
-		"skills/_shared/minimalism-contract.md":           true,
-		"skills/_shared/ingested-observation-contract.md": false,
-		"skills/adhd-output/SKILL.md":                     false,
-		"agents/builder.md":                               true,
-		"agents/Explore.md":                               false,
-		"output-styles/" + brand.OutputStyleName + ".md":  true,
-		"engine/go.mod":                                   false,
-		"skills/role-chain-of-another/SKILL.md":           false,
+		"skills/role-chain/SKILL.md":                     true,
+		"skills/_shared/minimalism-contract.md":          true,
+		"skills/adhd-output/SKILL.md":                    false,
+		"agents/builder.md":                              true,
+		"agents/Explore.md":                              false,
+		"output-styles/" + brand.OutputStyleName + ".md": true,
+		"engine/go.mod":                                  false,
+		"skills/role-chain-of-another/SKILL.md":          false,
 	} {
 		if got := plugingen.Carries(repoRel); got != want {
 			t.Errorf("Carries(%q) = %v, want %v", repoRel, got, want)
@@ -327,6 +385,85 @@ func TestCarriesAgreesWithTheFilesOfThePlugin(t *testing.T) {
 		top, _, _ := strings.Cut(f.Path, "/")
 		if (top == "skills" || top == "agents" || top == "output-styles") && !plugingen.Carries(f.Path) {
 			t.Errorf("the plugin holds %s and Carries says no", f.Path)
+		}
+	}
+}
+
+// namesASource finds a path under engine/ or roles/: folders of this repository that a plugin does not carry,
+// so a shipped file that names one points its reader at a file that is not there (trysm-launch-50, U4 of
+// trysm-cleanup). It reads a path that starts after a space, a quote, a backtick or an opening bracket, so
+// "${CLAUDE_PLUGIN_ROOT}/engine/..." or a longer path that ends in engine/ is not one.
+var namesASource = regexp.MustCompile("(^|[ \"'`(\\[<])(engine|roles)/[A-Za-z0-9_.*-]")
+
+func TestNoShippedFileNamesAFileOfTheEngineOrTheRoles(t *testing.T) {
+	for path, f := range planned(t) {
+		for i, line := range strings.Split(string(f.Content), "\n") {
+			if namesASource.MatchString(line) {
+				t.Errorf("%s:%d names a source the plugin does not carry: %s", path, i+1, strings.TrimSpace(line))
+			}
+		}
+	}
+}
+
+func TestTheScanForSourcesSeesAPathAndNotAFolderOfTheUser(t *testing.T) {
+	for _, c := range []struct {
+		line string
+		want bool
+	}{
+		{"`engine/gate/gate.go` matches the type", true},
+		{"(source: engine/skills/lint.go; print with", true},
+		{"engine/agentgen reads the ids", true},
+		{"see roles/builder/body.md", true},
+		{"the engine reads the table", false},
+		{"/home/me/project/engine/ of the user", false},
+		{"a docs/playbook/works/<work>/spec.md of the user", false},
+	} {
+		if got := namesASource.MatchString(c.line); got != c.want {
+			t.Errorf("%q: names a source = %v, want %v", c.line, got, c.want)
+		}
+	}
+}
+
+// An agent that preloads a skill (the skills line of its file) names one the plugin ships: Claude Code skips
+// a name that does not resolve, with a line in its debug log and nothing else, so the agent would go on
+// without the rule it is told to follow.
+func TestEverySkillAnAgentPreloadsIsOneThePluginShips(t *testing.T) {
+	files := planned(t)
+	preloaded := 0
+	for _, agent := range plugingen.Agents {
+		for _, line := range strings.Split(string(files["agents/"+agent+".md"].Content), "\n") {
+			list, ok := strings.CutPrefix(line, "skills: [")
+			if !ok {
+				continue
+			}
+			for _, name := range strings.Split(strings.TrimSuffix(list, "]"), ", ") {
+				preloaded++
+				if !slices.Contains(plugingen.Skills, name) {
+					t.Errorf("agents/%s.md preloads %q, a skill the plugin does not ship", agent, name)
+				}
+			}
+		}
+	}
+	if preloaded == 0 {
+		t.Error("no agent of the plugin preloads a skill; the builder is told to follow test-first and has no tool to load it")
+	}
+}
+
+// pluginContractPath finds a file a hook of the plugin hands to the engine as the path of a contract.
+// It reads the text of hooks.json, in which the quotes of a command are escaped.
+var pluginContractPath = regexp.MustCompile(`--contract-path \\?"\$\{CLAUDE_PLUGIN_ROOT\}/([^"\\]+)`)
+
+// A registry row that names the plugin's copy of a contract points at a file the plugin holds (U4 of
+// trysm-cleanup, 'bd491c70a22b-2' F2): the four hooks that name one, two that inject and two that propagate.
+func TestEveryContractPathOfThePluginsHooksIsAFileThePluginHolds(t *testing.T) {
+	files := planned(t)
+	matches := pluginContractPath.FindAllStringSubmatch(string(files["hooks/hooks.json"].Content), -1)
+	if len(matches) != 4 {
+		t.Errorf("hooks/hooks.json has %d contract paths, want 4", len(matches))
+	}
+	for _, m := range matches {
+		if _, ok := files[m[1]]; !ok {
+			t.Errorf("a hook names %s as a contract, and the plugin holds no such file", m[1])
 		}
 	}
 }

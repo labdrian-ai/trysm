@@ -129,7 +129,7 @@ func TestRoleChainSweeperTriggerNamesTheSweepAndTheRecords(t *testing.T) {
 // refuses a launch that cites no unit of a work spec (playbook-v5-convergence-27).
 func TestRoleChainAppendsNameTheSpecLineBeforeTheBuilder(t *testing.T) {
 	_, _, body := roleChainSkill(t)
-	const want = "- Before the builder: its prompt holds one line `Spec: docs/playbook/works/<work>/spec.md, U<n>`; the builder guard refuses a launch that cites no unit of that spec's table."
+	const want = "- Before the builder: its prompt holds one line `Spec: docs/playbook/works/<work>/spec.md, <unit>`; the builder guard refuses a launch that cites no unit of that spec's table."
 	if _, under := roleChainSections(body); !strings.Contains(under["Appends"], want+"\n") {
 		t.Errorf("the Appends section must carry the Spec line, exactly:\n%s", want)
 	}
@@ -202,7 +202,7 @@ func roleChainDuties() []roleChainDuty {
 		{"Binding", []string{
 			"`trysm review bind --base B --head H`", "`base`", "`head` (full SHAs)", "`diff_sha256`", "`worktree`",
 			"150 KB", "one launch per commit", "never truncated", "S# criteria",
-			"copied verbatim from `roles/reviewer/rows.json`", "`recall` always",
+			"copied verbatim from `references/reviewer-rows.json`", "`recall` always",
 			"`trysm review record --feature F --base B --head H`", "Exit 2",
 			"`paths`", "the reviewer's contract breaks", "`references/review-record.md`",
 			"`resume_reason: review not run: <reason>`", "retry once with another `model`",
@@ -210,6 +210,7 @@ func roleChainDuties() []roleChainDuty {
 			"recomputes `diff_sha256`", "only on equality",
 			"introduced, activated or worsened", "reproduced", "(`unknown`: on `base` first)", "`verifier`", "within 3 calls",
 			"`reviewer → builder` (rework)", "WARNING: fix before delivery", "SUGGESTION: carry", "`reviewer → verifier`",
+			"`reviewer → builder`, a fix round", "`verifier` appends no record", "Commit what is stored under `edd/`, with `Risk: none`",
 		}},
 		{"Persistence", []string{"sweeper's artifacts", "keep saving"}},
 	}
@@ -348,12 +349,12 @@ func TestReviewResultsConventionSaysWhereAResultIsStoredAndWhatBindsItToARecord(
 		"`edd/review-results/<feature>/<head12>-<n>.json`", "`odd/tasks/<feature>.md`", "first 12 hex characters",
 		"`candidate`", "`inspection`", "`findings`", "`evidence`", "`agents/reviewer.md`", "`<head12>-<n>.verifier.json`",
 		"`review-report`", "`payload_sha256`", "`review-diff`", "`review-result`", "`verifier-report`", "`<base>..<head>`",
-		"`labdrian review bind`", "`labdrian review record`", "`labdrian review verify`", "the sha256 of the canonical diff", "trusts the record only on equality",
+		"`trysm review bind`", "`trysm review record`", "`trysm review verify`", "the sha256 of the canonical diff", "trusts the record only on equality",
 		"`reviewverdict.Parse`", "`reviewverdict.Decide`", "the correction round of the candidate was spent",
 		"`binding`", "`reply`", "`binding.head`", "git 2.40 or later", "`diff-tree`", "`--attr-source`",
 		"Exit 0 stored, 2 reply refused",
-		"`labdrian roles append` holds a completed `review-report` record to the files", "the message names the evidence kind and its ref",
-		"`labdrian review check`", "at least one result binds it and every one is clear", "A check that did not run never passes",
+		"`trysm roles append` holds a completed `review-report` record to the files", "the message names the evidence kind and its ref",
+		"`trysm review check`", "at least one result binds it and every one is clear", "A check that did not run never passes",
 		"check evidence", "never review authority", "`edd/review-receipts/`", "`interrupted`",
 	} {
 		if !strings.Contains(readme, fragment) {

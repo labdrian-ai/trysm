@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/brand"
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/overlaytest"
 )
 
@@ -34,7 +35,7 @@ func TestDocsDescribeTheApproveGuard(t *testing.T) {
 	// projection hook's paragraph says the same about restarting Claude Code.
 	sections := map[string]string{
 		"README":  docSection(t, string(readme), "engine skills guard-hook\n", "overlay --help\n"),
-		"usage()": docSection(t, captureUsage(t), "  engine skills guard-hook\n", "  engine sync-trigger"),
+		"usage()": docSection(t, captureUsage(t), "  engine skills guard-hook\n", "  engine review-receipt capture"),
 	}
 	for name, text := range sections {
 		for _, want := range []string{
@@ -50,6 +51,18 @@ func TestDocsDescribeTheApproveGuard(t *testing.T) {
 				t.Errorf("%s does not say %q", name, want)
 			}
 		}
+	}
+	// A quoted label may hold spaces (a label read apart at the white space was denied).
+	if want := "a quoted label may hold spaces"; !strings.Contains(sections["README"], want) {
+		t.Errorf("README does not say %q", want)
+	}
+	// The entry points the guard matches, all of them: the sentence is written from the names the
+	// guard holds, so a name it stops matching, or one it starts to, makes the reference false.
+	entryPoints := "the entry point (" + brand.Name + ", which names the command and the engine binary; " + brand.LegacyName + " and " +
+		brand.LegacyScriptName + ", the command's former names, as a script under them can be on disk; or " + brand.LegacyEngineBinaryName +
+		", the binary's former name; with or without a path)"
+	if !strings.Contains(sections["README"], entryPoints) {
+		t.Errorf("README does not say %q", entryPoints)
 	}
 }
 
@@ -77,8 +90,8 @@ func TestInstallHooksSummariesNameEveryFamilyWithoutCounting(t *testing.T) {
 	}
 	overlay := overlaytest.ScriptText(t)
 	sections := map[string]string{
-		"README install-hooks":    docSection(t, string(readme), "overlay install-hooks\n", "overlay uninstall-hooks\n"),
-		"README uninstall-hooks":  docSection(t, string(readme), "overlay uninstall-hooks\n", "overlay status-hooks\n"),
+		"README install-hooks":    docSection(t, string(readme), "trysm install-hooks\n", "trysm uninstall-hooks\n"),
+		"README uninstall-hooks":  docSection(t, string(readme), "trysm uninstall-hooks\n", "trysm status-hooks\n"),
 		"install-hooks summary":   docSection(t, overlay, `echo "install-hooks complete."`, "Run '$BRAND_NAME doctor'"),
 		"uninstall-hooks summary": docSection(t, overlay, `echo "uninstall-hooks complete."`, "Run '$BRAND_NAME doctor'"),
 	}

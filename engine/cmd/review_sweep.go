@@ -156,6 +156,7 @@ func runReviewRecordRole(p process, d deps, f reviewFlags) {
 	if recorded.NotFlushed != nil {
 		fmt.Fprintf(p.stderr, "review record: warning: its directory could not be flushed, so the record may not survive a crash of the machine; it is stored, do not record it again: %v\n", recorded.NotFlushed)
 	}
+	fmt.Fprintln(p.stderr, commitStoredRecord)
 	if err := writeReviewJSON(p, recordedRoleJSON{Path: recorded.Path, SHA256: recorded.SHA256}); err != nil {
 		fail(fmt.Errorf("the record is stored at %s, but the answer could not be written: %w", recorded.Path, err))
 		return

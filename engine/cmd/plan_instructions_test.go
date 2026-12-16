@@ -15,12 +15,11 @@ import (
 )
 
 // oddInstructions is the block of a running odd workflow wf-1 of proj-1 created in a bindEnv,
-// whose identity, and so Engram name, is proj-1.
+// whose identity, and so memorycard name, is proj-1.
 const oddInstructions = "trysm memory instructions (workflow wf-1, scope project):\n" +
-	"- Read memory only from: engram, longterm-mem, procedural-skills. A read from any other source is denied.\n" +
-	"- memorycard is the source engram: its reads (mem_search, mem_context, mem_get) go ahead while engram is listed, and a memorycard record you write may be read back.\n" +
-	`- Engram and memorycard reads (mem_search, mem_context) name project "proj-1"; longterm-mem query and get name project "proj-1".` + "\n" +
-	"- Memory writes (mem_save, promote) are not limited by the plan."
+	"- Read memory only from: memorycard, procedural-skills. A read from any other source is denied.\n" +
+	`- memorycard reads (mem_search, mem_context) name project "proj-1".` + "\n" +
+	"- Memory writes (mem_save) are not limited by the plan."
 
 const noWorkflowBound = "trysm memory instructions: no workflow is bound to this repository, so the memory plan sets no rule.\n"
 

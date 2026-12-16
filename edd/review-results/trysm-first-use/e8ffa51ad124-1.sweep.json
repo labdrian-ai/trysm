@@ -1,0 +1,25 @@
+{
+  "kind": "sweep",
+  "base": "3f5cb3b8244947395faed0192b4f4c3396f6a3ff",
+  "head": "e8ffa51ad124a0498486f10f3c82d1986a1f3c74",
+  "diff_sha256": "4fba65eaac4567ab75543b86c6349536dbb6821676e2a6e5e38d66269ddb631e",
+  "outcome": "fired",
+  "t1": {
+    "deleted_or_renamed": [],
+    "removed_names": []
+  },
+  "t2": [
+    {
+      "tool": "staticcheck",
+      "module": "engine",
+      "new": [
+        "cmd/review_test.go: this value of stdout is never used (SA4006)"
+      ]
+    }
+  ],
+  "t3": [],
+  "t4": {
+    "leftovers": [],
+    "orphaned_fixtures": []
+  }
+}

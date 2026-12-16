@@ -81,7 +81,7 @@ func TestEvidenceOfAKindIsTheOnePieceTheRecordCarries(t *testing.T) {
 	assertEvidenceError(t, err, review.ErrEvidenceRepeated, review.EvidenceDiff, "")
 
 	one, found, err := review.OptionalEvidence(review.VerifiedHandoff(candidate(t).Binding(),
-		review.FileRef{Ref: storedRef, SHA256: storedSHA}, review.FileRef{Ref: verdictRef, SHA256: storedSHA}, reviewverdict.Clear), review.EvidenceVerifier)
+		review.FileRef{Ref: storedRef, SHA256: storedSHA}, review.FileRef{Ref: verdictRef, SHA256: storedSHA}, reviewverdict.Decision{Outcome: reviewverdict.Clear}), review.EvidenceVerifier)
 	if !found || err != nil || one.Ref != verdictRef {
 		t.Errorf("OptionalEvidence(verifier-report) = %+v, %v, %v; want the verdict and no error", one, found, err)
 	}

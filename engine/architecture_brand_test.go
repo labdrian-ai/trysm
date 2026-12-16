@@ -25,7 +25,7 @@ import (
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/overlaytest"
 )
 
-var brandSpelling = regexp.MustCompile(`(?i)` + brand.LegacyEnvPrefix + `|` + brand.EnvPrefix)
+var brandSpelling = regexp.MustCompile(`(?i)labdrian|` + brand.EnvPrefix)
 
 // notTheBrand are the lines of the script that spell the same letters and name something else.
 var notTheBrand = map[string]string{
@@ -129,34 +129,6 @@ var a, b = "run 'Labdrian doctor'", `+"`TRYSM_X`"+`
 	}
 }
 
-// longterm-mem is another module, so it writes the names of the data directory again: alike.
-func TestLongtermMemAndTheEngineAgreeOnTheDataDirectory(t *testing.T) {
-	text, err := os.ReadFile(filepath.Join(overlaytest.RepoRoot(t), "longterm-mem", "cmd", "longterm-mem", "data_dir.go"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for name, want := range map[string]string{"dataDirName": brand.DataDirName, "legacyDataDirName": brand.LegacyDataDirName} {
-		declared := regexp.MustCompile(`(?m)^\s+` + name + `\s+= "([^"]*)"$`).FindStringSubmatch(string(text))
-		if len(declared) != 2 || declared[1] != want {
-			t.Errorf("longterm-mem's %s is %q, engine/brand has %q", name, declared, want)
-		}
-	}
-}
-
-// longterm-mem reads the lock of a project too, so it writes the two places of it again: alike.
-func TestLongtermMemAndTheEngineAgreeOnTheProjectLock(t *testing.T) {
-	text, err := os.ReadFile(filepath.Join(overlaytest.RepoRoot(t), "longterm-mem", "internal", "skillstale", "lock.go"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for name, dir := range map[string]string{"ProjectLockRelPath": brand.ProjectDirName, "LegacyProjectLockRelPath": brand.LegacyProjectDirName} {
-		declared := regexp.MustCompile(`(?m)^\s+` + name + `\s+= "([^"]*)"$`).FindStringSubmatch(string(text))
-		if want := dir + "/procedural-skills.lock.json"; len(declared) != 2 || declared[1] != want {
-			t.Errorf("longterm-mem's %s is %q, the engine's is %q", name, declared, want)
-		}
-	}
-}
-
 // The script and the engine spell the brand alike.
 func TestTheScriptAndTheEngineAgreeOnTheBrand(t *testing.T) {
 	overlaytest.RequireBash(t)
@@ -170,13 +142,10 @@ func TestTheScriptAndTheEngineAgreeOnTheBrand(t *testing.T) {
 		assigned[m[1]] = m[2]
 	}
 	for name, want := range map[string]string{
-		"BRAND_NAME":                   brand.Name,
-		"BRAND_DATA_DIR_NAME":          brand.DataDirName,
-		"BRAND_LEGACY_DATA_DIR_NAME":   brand.LegacyDataDirName,
-		"BRAND_LEGACY_STATE_NAMESPACE": brand.LegacyStateNamespace,
-		"BRAND_ENV_PREFIX":             brand.EnvPrefix,
-		"BRAND_LEGACY_ENV_PREFIX":      brand.LegacyEnvPrefix,
-		"BRAND_STATE_NAMESPACE":        brand.StateNamespace,
+		"BRAND_NAME":            brand.Name,
+		"BRAND_DATA_DIR_NAME":   brand.DataDirName,
+		"BRAND_ENV_PREFIX":      brand.EnvPrefix,
+		"BRAND_STATE_NAMESPACE": brand.StateNamespace,
 
 		"BRAND_REPOSITORY":                brand.Repository,
 		"BRAND_ENGINE_BINARY_NAME":        brand.EngineBinaryName,

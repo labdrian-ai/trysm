@@ -3,7 +3,7 @@
 | ID | Date | Decision | Who decided | Their words |
 |---|---|---|---|---|
 | audit-2026-11-25-1 | 2026-11-25 | Delete the stale records found at adoption: `baseline.md`, `docs/e1-durability-probe.md`, `docs/skill-robustness-patches/`, `role-design/per-role-design-draft.md` and `-v2.md`, `laya-system-one-overlay-plan.md`, `standalone-product-roadmap.md`, `standalone-product-start-here.md`, `openspec/project/roadmap.md`. Git keeps them. | labdrian | "Borrar todos (Recomendado)" |
-| audit-2026-11-25-2 | 2026-11-25 | The product is the one defined in line 3 of the root `README.md`; its owner is labdrian. | labdrian | "Sí, así (Recomendado)" |
+| audit-2026-11-25-2 | 2026-11-25 | Replaced by audit-2026-12-13-1: the product is the one defined in line 3 of the root `README.md`; its owner is labdrian. | labdrian | "Sí, así (Recomendado)" |
 | audit-2026-11-25-3 | 2026-11-25 | Versioning: semver computed from conventional commits on every push to `main`, tagged `vX.Y.Z` by `.github/workflows/release.yml`. Delivery default: a `feat/*` branch, a pull request, a merge commit to `main` with CI green. | labdrian | "Sí, ambas (Recomendado)" |
 | audit-2026-11-25-4 | 2026-11-25 | Replaced by playbook-v5-convergence-6. The product deploys to four runtimes, as `README.md:11` says; Hermes does not count until the `feat/hermes-runtime-validated` work closes, although `bin/lib/targets.sh` already has a `hermes` target. | labdrian | "README: cuatro runtimes" |
 | audit-2026-11-25-5 | 2026-11-25 | Remove `.claude/settings.json`: its only content was the `engram` MCP env, and Engram is frozen since 2026-11-04. | labdrian | "Borrar el archivo (Recomendado)" |

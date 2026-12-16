@@ -42,9 +42,8 @@ runtime_install_and_report() {
     return 0
   fi
   local result
-  # The checkout goes under both names of the variable: it wins over whatever the caller exported
-  # under either, and an engine binary older than the first name still reads the alias.
-  if ! result="$(env "${BRAND_ENV_PREFIX}_OVERLAY_DIR=$OVERLAY_DIR" "${BRAND_LEGACY_ENV_PREFIX}_OVERLAY_DIR=$OVERLAY_DIR" "$ENGINE_BINARY" runtime install --target "$target" ${component_args[@]+"${component_args[@]}"} 2>&1)"; then
+  # The checkout wins over whatever the caller exported.
+  if ! result="$(env "${BRAND_ENV_PREFIX}_OVERLAY_DIR=$OVERLAY_DIR" "$ENGINE_BINARY" runtime install --target "$target" ${component_args[@]+"${component_args[@]}"} 2>&1)"; then
     indent_lines <<<"$result" >&2
     return 1
   fi
@@ -127,12 +126,6 @@ cmd_apply() {
   release_version="$(resolve_latest_release_tag main)"
   [[ "$release_version" == "none" ]] && release_version="untagged"
 
-  # D13: set when any manifest row processed below resolves to route=mcp.
-  # cmd_longterm_mem install is invoked once, after the ENTIRE deploy loop
-  # below (all targets), not once per target inside it — see the flag check
-  # after the loop.
-  local saw_mcp_row=""
-
   # Set when a step after the copy of a target failed (`engine runtime install --target claude`, or the
   # retirement of the style file of the former name): apply still deploys, then exits non-zero, so a block
   # that was not written never reads as a clean apply.
@@ -166,15 +159,6 @@ cmd_apply() {
     local rr_route rr_repo_rel rr_src rr_dest src dest
     manifest_routes_load "$t"
     while IFS=$'\t' read -r _ rr_route rr_repo_rel rr_src rr_dest; do
-      # D13: mcp-routed rows have no destination and would otherwise be
-      # silently skipped by the "[[ -z "$rr_dest" ]] && continue" guard
-      # below with no trace of ever having been seen — record the sighting
-      # here, before that guard, so the install hook after the deploy loop
-      # knows whether to fire (the same pass that refuses, in the engine, any
-      # unrouted/unrecognized longterm-mem/** row, task 9.11).
-      if [[ "$rr_route" == "mcp" ]]; then
-        saw_mcp_row=1
-      fi
       # Skip if the row does not go to the current target ($t)
       [[ -z "$rr_dest" ]] && continue
 
@@ -218,31 +202,6 @@ cmd_apply() {
     fi
   done
 
-  # D13: run the longterm-mem install path exactly once for this whole
-  # apply invocation — never once per deploy target — passing through
-  # apply's own --target selection unchanged.
-  #
-  # Its exit status is inspected, because this runs AFTER the loop above has
-  # already committed each target's state row. An unchecked failure would
-  # leave apply reporting success with no MCP server installed. The step is
-  # not tied to those digests: saw_mcp_row is set on every apply that has an
-  # mcp-routed row, so the next apply runs the install again. The failure
-  # is still named loudly, the exact recovery command is printed, and apply
-  # itself exits non-zero, so the owner sees it without waiting for the next
-  # apply.
-  #
-  # The step goes through longtermmem_install_step rather than calling
-  # cmd_longterm_mem here: see that function for why a bare call in this
-  # condition context could not observe the failures it most needed to.
-  local mcp_install_failed=""
-  if [[ -n "$saw_mcp_row" ]]; then
-    echo ""
-    info "longterm-mem: mcp-routed row detected — running install once (D13)"
-    if ! longtermmem_install_step "$target_arg"; then
-      mcp_install_failed=1
-    fi
-  fi
-
   echo ""
   echo "Deploy complete."
 
@@ -252,8 +211,8 @@ cmd_apply() {
 
   push_main_to_origin
 
-  # Deploy itself succeeded, but a failed mcp install or a failed step after the copy must not exit 0.
-  [[ -n "$mcp_install_failed" || -n "$deploy_step_failed" ]] && return 1
+  # Deploy itself succeeded, but a failed step after the copy must not exit 0.
+  [[ -n "$deploy_step_failed" ]] && return 1
   return 0
 }
 

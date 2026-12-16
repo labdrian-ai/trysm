@@ -8,33 +8,6 @@
             "type": "command"
           }
         ],
-        "matcher": "^mcp__([A-Za-z0-9-]+_)*longterm-mem__query$"
-      },
-      {
-        "hooks": [
-          {
-            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" projection hook --event PostToolUse || true",
-            "type": "command"
-          }
-        ],
-        "matcher": "^mcp__([A-Za-z0-9-]+_)*longterm-mem__get$"
-      },
-      {
-        "hooks": [
-          {
-            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" projection hook --event PostToolUse || true",
-            "type": "command"
-          }
-        ],
-        "matcher": "^mcp__([A-Za-z0-9-]+_)*engram__(mem_search|mem_context|mem_get_observation|mem_timeline)$"
-      },
-      {
-        "hooks": [
-          {
-            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" projection hook --event PostToolUse || true",
-            "type": "command"
-          }
-        ],
         "matcher": "Skill|Read"
       },
       {
@@ -51,7 +24,7 @@
       {
         "hooks": [
           {
-            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" gate-task --contract-file \"${CLAUDE_PLUGIN_ROOT}/skills/_shared/minimalism-contract.md\" --contract-path \"${CLAUDE_PLUGIN_ROOT}/skills/_shared/minimalism-contract.md\" || true",
+            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" gate-task --plugin --contract-file \"${CLAUDE_PLUGIN_ROOT}/skills/_shared/minimalism-contract.md\" --contract-path \"${CLAUDE_PLUGIN_ROOT}/skills/_shared/minimalism-contract.md\" || true",
             "type": "command"
           }
         ],
@@ -60,7 +33,7 @@
       {
         "hooks": [
           {
-            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" gate-task --embedded-contract anti-generic-design --contract-path \"${CLAUDE_PLUGIN_ROOT}/skills/_shared/anti-generic-design.md\" || true",
+            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" gate-task --plugin --embedded-contract anti-generic-design --contract-path \"${CLAUDE_PLUGIN_ROOT}/skills/_shared/anti-generic-design.md\" || true",
             "type": "command"
           }
         ],
@@ -91,33 +64,6 @@
             "type": "command"
           }
         ],
-        "matcher": "^mcp__([A-Za-z0-9-]+_)*longterm-mem__query$"
-      },
-      {
-        "hooks": [
-          {
-            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" projection hook --event PreToolUse || true",
-            "type": "command"
-          }
-        ],
-        "matcher": "^mcp__([A-Za-z0-9-]+_)*longterm-mem__get$"
-      },
-      {
-        "hooks": [
-          {
-            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" projection hook --event PreToolUse || true",
-            "type": "command"
-          }
-        ],
-        "matcher": "^mcp__([A-Za-z0-9-]+_)*engram__(mem_search|mem_context|mem_get_observation|mem_timeline)$"
-      },
-      {
-        "hooks": [
-          {
-            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" projection hook --event PreToolUse || true",
-            "type": "command"
-          }
-        ],
         "matcher": "Skill|Read"
       },
       {
@@ -150,7 +96,7 @@
       {
         "hooks": [
           {
-            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" roles builder-guard || true",
+            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 || exit 0; in=$(cat); t=; ! timeout -k 1 5 true 2>/dev/null || t='timeout -k 1 5'; out=$(printf '%s' \"$in\" | $t \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" roles builder-guard --plugin); rc=$?; if [ \"$rc\" = 0 ]; then [ -z \"$out\" ] || printf '%s\\n' \"$out\"; exit 0; fi; printf '%s' \"$in\" | grep -q '\"subagent_type\"[[:space:]]*:[[:space:]]*\"trysm:builder\"' || exit 0; why=\"failed with exit status $rc\"; [ \"$rc\" != 124 ] || why=\"did not answer in 5 seconds\"; printf '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"trysm builder guard: the guard could not run, because the trysm engine %s, so trysm:builder was not launched. This is not a problem with the spec: tell the user, and launch it again when the engine works.\"}}\\n' \"$why\"",
             "type": "command"
           }
         ],
@@ -163,6 +109,22 @@
           {
             "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/fetch-engine.sh\"",
             "timeout": 120,
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "command": "grep -qsF -f \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-first.md\" \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md\" || cat \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-first.md\"",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "command": "[ \"$(sed -n -E 's/^[[:space:]]*(([-*+]|[0-9]+\\.)[[:space:]]+)?Build mode: ([a-z]+)[[:space:]]*$/\\3/p' \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md\" \"${CLAUDE_PROJECT_DIR:-.}/CLAUDE.local.md\" 2>/dev/null | tail -n 1)\" = builder ] && cat \"${CLAUDE_PLUGIN_ROOT}/hooks/builder-mode.md\" || true",
             "type": "command"
           }
         ]
@@ -190,7 +152,7 @@
       {
         "hooks": [
           {
-            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" propagate --registry \"${CLAUDE_PROJECT_DIR:-.}/.atl/skill-registry.md\" --contract-file \"${CLAUDE_PLUGIN_ROOT}/skills/_shared/minimalism-contract.md\" || true",
+            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" propagate --registry \"${CLAUDE_PROJECT_DIR:-.}/.atl/skill-registry.md\" --contract-file \"${CLAUDE_PLUGIN_ROOT}/skills/_shared/minimalism-contract.md\" --contract-path \"${CLAUDE_PLUGIN_ROOT}/skills/_shared/minimalism-contract.md\" || true",
             "type": "command"
           }
         ]
@@ -198,7 +160,7 @@
       {
         "hooks": [
           {
-            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" propagate --registry \"${CLAUDE_PROJECT_DIR:-.}/.atl/skill-registry.md\" --embedded-contract anti-generic-design || true",
+            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" propagate --registry \"${CLAUDE_PROJECT_DIR:-.}/.atl/skill-registry.md\" --embedded-contract anti-generic-design --contract-path \"${CLAUDE_PLUGIN_ROOT}/skills/_shared/anti-generic-design.md\" || true",
             "type": "command"
           }
         ]

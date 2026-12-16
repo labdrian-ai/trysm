@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "1fd018c778fef8e3ce57496c4d9aa5401e6dbcd8",
+    "head": "d5a0c8d8ad948e2fd194996363bb6338e6eca3f7",
+    "diff_sha256": "f655e562d8a5074f8a03d9305eaf6494af363b7b4b919362f7c21e2e080c8946",
+    "paths": [
+      "docs/reference.md",
+      "engine/cmd/plugin_builder_guard_hook_test.go",
+      "engine/cmd/roles_builder_guard_docs_test.go",
+      "engine/settings/builder_guard.go",
+      "engine/settings/plugin_hooks.go",
+      "plugins/trysm/hooks/hooks.json"
+    ]
+  },
+  "rows": [
+    "risk-line",
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "1fd018c778fef8e3ce57496c4d9aa5401e6dbcd8",
+      "head": "d5a0c8d8ad948e2fd194996363bb6338e6eca3f7",
+      "diff_sha256": "f655e562d8a5074f8a03d9305eaf6494af363b7b4b919362f7c21e2e080c8946"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/reference.md",
+        "engine/cmd/plugin_builder_guard_hook_test.go",
+        "engine/cmd/roles_builder_guard_docs_test.go",
+        "engine/settings/builder_guard.go",
+        "engine/settings/plugin_hooks.go",
+        "plugins/trysm/hooks/hooks.json"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "engine/settings/plugin_hooks.go:57",
+        "claim": "The 5-second limit covers the process that timeout monitors, but `out=$(...)` waits until every holder of the stdout pipe closes it. If a descendant of the engine inherits stdout and outlives it (it ignores TERM while the engine dies from TERM, it leaves the process group, or the engine exits with an error and leaves it running), timeout returns without killing it and the hook blocks until that descendant exits. No denial is printed within limit + 2 seconds, and Claude Code's own hook timeout can fire first. Example: an engine `#!/bin/sh\\n(trap '' TERM; exec sleep 600) & wait`. The hanging tests use `exec sleep`, so they have no such descendant. I cannot show that the real engine leaves one.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks.go:57",
+          "plugins/trysm/hooks/hooks.json:99",
+          "engine/cmd/plugin_builder_guard_hook_test.go:63-64"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "WARNING",
+        "location": "engine/settings/plugin_hooks.go:57",
+        "claim": "The hook now needs an external `timeout` that accepts `-k`, and never checks that it has one. Where it is absent from PATH or rejects `-k`, the pipeline fails before a healthy engine runs. Every `trysm:builder` launch, including one citing a valid unit, is then denied with a message blaming the engine, while the base command ran the engine directly. The test skips when `timeout` is missing, so it would not catch this.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks.go:57-63",
+          "engine/cmd/plugin_builder_guard_hook_test.go:53-55"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "SUGGESTION",
+        "location": "engine/settings/plugin_hooks.go:55",
+        "claim": "Presence of the engine is decided with `command -v`, which also fails for an engine file that exists but cannot be executed, for example one that lost its execute bit. That installed but broken engine is treated as no engine, so the hook exits silently and `trysm:builder` launches without the could-not-run denial. The base command had the same check, and no test covers a non-executable file.",
+        "evidence_class": "inferential",
+        "causal_disposition": "pre-existing",
+        "proof_refs": [
+          "engine/settings/plugin_hooks.go:55"
+        ]
+      },
+      {
+        "id": "F4",
+        "severity": "SUGGESTION",
+        "location": "engine/cmd/plugin_builder_guard_hook_test.go:121",
+        "claim": "Parallel subtests write an executable script with os.WriteFile and execute it right away while sibling subtests fork processes. A concurrent fork can briefly inherit the write descriptor, so the exec fails with ETXTBSY (Go issue 22315). Cases that assert a specific status (\"failed with exit status 1\", \"failed with exit status 137\") would then fail intermittently.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/cmd/plugin_builder_guard_hook_test.go:100",
+          "engine/cmd/plugin_builder_guard_hook_test.go:121",
+          "engine/cmd/plugin_builder_guard_hook_test.go:141"
+        ]
+      },
+      {
+        "id": "F5",
+        "severity": "SUGGESTION",
+        "location": "engine/cmd/plugin_builder_guard_hook_test.go:144-146",
+        "claim": "The wall-clock assertion allows 7s, but the TERM-ignoring case needs at least 6s by design (5s limit plus the 1s kill delay). That leaves about 1s for shell startup and scheduling while 16 subtests run in parallel, so a loaded CI machine can fail this test with a correct hook.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/cmd/plugin_builder_guard_hook_test.go:64",
+          "engine/cmd/plugin_builder_guard_hook_test.go:144-146",
+          "engine/settings/plugin_hooks.go:57"
+        ]
+      }
+    ],
+    "evidence": [
+      "Traced the generated command through success with empty output, success with a deny reply, exit 1, SIGKILL (137), timeout (124) and a TERM-ignoring engine (137), for both the builder and other agents.",
+      "Checked that the hooks.json command matches what pluginBuilderGuardCommand builds: placeholder, timeout arguments, grep pattern and reply format.",
+      "Checked that the grep pattern needs unescaped quotes, so the same text quoted inside a JSON-escaped prompt does not classify another agent as trysm:builder.",
+      "Checked the new docs assertions against the added docs/reference.md text.",
+      "No commands or tests were executed; the findings come from reading the diff."
+    ]
+  }
+}

@@ -63,8 +63,8 @@ func waysToRunTheScript(t *testing.T) []aWayToRun {
 	if err != nil {
 		t.Fatal(err)
 	}
-	absolute := symlinkTo(t, filepath.Join(elsewhere, "abs"), "labdrian", real)
-	relative := symlinkTo(t, filepath.Join(elsewhere, "rel"), "labdrian", relativeTarget)
+	absolute := symlinkTo(t, filepath.Join(elsewhere, "abs"), "trysm", real)
+	relative := symlinkTo(t, filepath.Join(elsewhere, "rel"), "trysm", relativeTarget)
 	symlinkTo(t, filepath.Join(elsewhere, "chain"), "second", real)
 	first := symlinkTo(t, filepath.Join(elsewhere, "chain"), "first", "second")
 
@@ -148,11 +148,11 @@ func TestInstallAliasLinksTheRealScriptWhateverItWasRunThrough(t *testing.T) {
 func TestSourcingTheScriptDefinesItsFunctionsAndPrintsNothingWhateverItIsSourcedThrough(t *testing.T) {
 	overlaytest.RequireBash(t)
 	script := overlaytest.Script(t)
-	link := symlinkTo(t, filepath.Join(t.TempDir(), "elsewhere"), "labdrian-overlay", script)
+	link := symlinkTo(t, filepath.Join(t.TempDir(), "elsewhere"), "trysm", script)
 	// One function of each concern the script is made of: the helpers, the targets, the engine, the manifest,
 	// the state, the release, the usage and one command of each kind.
 	const snippet = `for f in path_clean resolve_targets ensure_engine_binary manifest_routes_load compute_target_digest ` +
-		`resolve_latest_release_tag usage cmd_apply cmd_doctor cmd_longterm_mem cmd_self_update; do ` +
+		`resolve_latest_release_tag usage cmd_apply cmd_doctor cmd_retire_longterm_mem cmd_self_update; do ` +
 		`declare -F "$f" >/dev/null || echo "missing function $f"; done; echo "$OVERLAY_DIR"`
 
 	for _, through := range []struct{ name, path string }{{"its path", script}, {"a symlink to it", link}} {

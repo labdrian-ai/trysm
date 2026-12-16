@@ -85,7 +85,7 @@ func (s Service) Verify(dir, feature, stored string, reply []byte) (Verified, er
 	if decision.Outcome == reviewverdict.Blocks {
 		unlock, err := s.results.Lock(repo.Root, feature)
 		if err != nil {
-			return Verified{}, fmt.Errorf("lock %s/%s: %w", review.ResultsDir, feature, err)
+			return Verified{}, fmt.Errorf("lock %s: %w", review.FeatureFolders(feature), err)
 		}
 		defer unlock()
 		spentBy, err := s.spentRound(repo.Root, feature, stored, binding)
@@ -115,7 +115,7 @@ func (s Service) Verify(dir, feature, stored string, reply []byte) (Verified, er
 	}
 	verdictPath := s.results.Path(repo.Root, feature, verdictName)
 	sum := sha256hex.Sum(file)
-	handoff := review.VerifiedHandoff(binding, review.FileRef{Ref: resultPath, SHA256: sha256hex.Sum(resultFile)}, review.FileRef{Ref: verdictPath, SHA256: sum}, decision.Outcome)
+	handoff := review.VerifiedHandoff(binding, review.FileRef{Ref: resultPath, SHA256: sha256hex.Sum(resultFile)}, review.FileRef{Ref: verdictPath, SHA256: sum}, decision)
 	return Verified{Path: verdictPath, SHA256: sum, Decision: decision, Handoff: handoff, NotFlushed: notFlushed}, nil
 }
 
@@ -127,7 +127,7 @@ func (s Service) Verify(dir, feature, stored string, reply []byte) (Verified, er
 func (s Service) spentRound(root, feature, stored string, binding reviewresult.Binding) (string, error) {
 	names, err := s.results.Names(root, feature)
 	if err != nil {
-		return "", fmt.Errorf("list %s/%s: %w", review.ResultsDir, feature, err)
+		return "", fmt.Errorf("list %s: %w", review.FeatureFolders(feature), err)
 	}
 	for _, name := range names {
 		result, isVerdict := review.ResultOfVerdict(name)

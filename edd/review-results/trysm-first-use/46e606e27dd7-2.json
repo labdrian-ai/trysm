@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "2dd2558bb8bd78281c566707b6043387c7e1478a",
+    "head": "46e606e27dd7eccb6ededea29e972bd099c5f78d",
+    "diff_sha256": "1bc266b030a2e88cc52c0717ba65e556b9ad0a1c781cb6247b1078dc32acc311",
+    "paths": [
+      "README.md",
+      "docs/playbook/product.md",
+      "docs/reference.md",
+      "engine/cmd/plugin_ask_first_docs_test.go",
+      "engine/plugingen/plugingen.go",
+      "engine/plugingen/plugingen_test.go",
+      "engine/settings/plugin_hooks.go",
+      "engine/settings/plugin_hooks_test.go",
+      "plugins/trysm/hooks/builder-mode.md",
+      "plugins/trysm/hooks/hooks.json"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "2dd2558bb8bd78281c566707b6043387c7e1478a",
+      "head": "46e606e27dd7eccb6ededea29e972bd099c5f78d",
+      "diff_sha256": "1bc266b030a2e88cc52c0717ba65e556b9ad0a1c781cb6247b1078dc32acc311"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "README.md",
+        "docs/playbook/product.md",
+        "docs/reference.md",
+        "engine/cmd/plugin_ask_first_docs_test.go",
+        "engine/plugingen/plugingen.go",
+        "engine/plugingen/plugingen_test.go",
+        "engine/settings/plugin_hooks.go",
+        "engine/settings/plugin_hooks_test.go",
+        "plugins/trysm/hooks/builder-mode.md",
+        "plugins/trysm/hooks/hooks.json"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "engine/settings/plugin_hooks.go:84",
+        "claim": "The hook prints the line when either file holds `Build mode: builder`, even when the other file sets a different mode. The comment at lines 78-81 says the local file wins. So a session whose global CLAUDE.md says `Build mode: builder` and whose project CLAUDE.local.md says `Build mode: main` is effectively in mode main, yet it still gets the line. S1 says that in any other mode nothing is printed. The conditional wording of the line hands the decision to the model instead of the hook. Failure: a project overriding to main still receives an instruction to launch trysm:builder.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks.go:78-84",
+          "engine/plugingen/plugingen.go:120-122"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "SUGGESTION",
+        "location": "engine/settings/plugin_hooks_test.go:403-410",
+        "claim": "The table has no case for the home holding `Build mode: builder` and the project CLAUDE.local.md holding `Build mode: main`. That is the override case F1 concerns. The current behavior for it (printed) is neither pinned nor rejected by a test.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks_test.go:403-410"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "WARNING",
+        "location": "engine/settings/plugin_hooks.go:84",
+        "claim": "The grep pattern is an unanchored substring match, so it gives false positives. It prints the line for `Build mode: builders`, for `Build mode: builder-lite`, and for prose that only mentions the phrase in a file whose actual mode is main. Examples are `switch to Build mode: builder when ...` or a list of options such as `Build mode: builder | main`. The pattern is also exact-case and exact-format, so it gives false negatives. It misses markdown-formatted settings such as `**Build mode:** builder`, `Build mode: `builder`` or a doubled space. In those builder-mode sessions the friction stays.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks.go:84",
+          "plugins/trysm/hooks/hooks.json:128"
+        ]
+      },
+      {
+        "id": "F4",
+        "severity": "SUGGESTION",
+        "location": "engine/settings/plugin_hooks.go:84",
+        "claim": "The hook reads only the CLAUDE.md of the Claude directory and the project's CLAUDE.local.md. A build mode set in the project's CLAUDE.md or in .claude/CLAUDE.md, which the session also reads, is ignored, and those sessions get no line. This matches the letter of S1 but may miss real configurations.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks.go:84"
+        ]
+      },
+      {
+        "id": "F5",
+        "severity": "SUGGESTION",
+        "location": "plugins/trysm/hooks/builder-mode.md:1",
+        "claim": "The constant line asserts specific guard behavior: denying a launch whose prompt lacks a `Spec:` line citing a row of the `## Units` table. The guard is not in the diff, so this cannot be verified here. No test ties this wording to the guard, so the line can drift from what the guard actually enforces (S4 forbids changing the guard).",
+        "evidence_class": "inferential",
+        "causal_disposition": "unknown",
+        "proof_refs": [
+          "engine/plugingen/plugingen.go:122",
+          "plugins/trysm/hooks/builder-mode.md:1"
+        ]
+      },
+      {
+        "id": "F6",
+        "severity": "SUGGESTION",
+        "location": "engine/settings/plugin_hooks.go:84",
+        "claim": "`cat ... || true` hides a missing or unreadable builder-mode.md. In builder mode the hook then succeeds and prints nothing, with no diagnostic. This is the same silent degradation as the ask-first hook.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks.go:84"
+        ]
+      },
+      {
+        "id": "F7",
+        "severity": "SUGGESTION",
+        "location": "README.md:23",
+        "claim": "The README says that without the engine the hooks `do nothing but add those two lines`. The builder-mode line is conditional on the mode, so in mode main only one line is added. The wording is slightly inaccurate.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "README.md:23"
+        ]
+      }
+    ],
+    "evidence": [
+      "engine/settings/plugin_hooks.go:84 runs `grep -qs 'Build mode: builder' <config CLAUDE.md> <project CLAUDE.local.md> && cat ... || true`. The pattern is unanchored and plain, and a match in either file is enough.",
+      "engine/settings/plugin_hooks.go:78-81 comment states the local file wins and that the line is worded for the case where both files speak.",
+      "engine/settings/plugin_hooks_test.go:403-410 test cases cover: no file; main; builder in home, in config dir and in local; config main with home builder; local main only. There is no home-builder plus local-main case.",
+      "GNU grep with -q exits 0 on a match even if another file is missing, so the missing-file cases do not fail the hook.",
+      "plugins/trysm/hooks/hooks.json:124-131 adds the generated SessionStart entry, matching wantBuilderMode in the test constants.",
+      "docs/reference.md:755-757 and engine/cmd/plugin_ask_first_docs_test.go assert the documented sentence, which addresses S3."
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 // Package workspec is the vocabulary of the builder guard: what a prompt cites as the unit to build, what a
 // work spec says about that unit, and the pure rule that decides whether the builder may be launched on it.
 // A work is planned in docs/playbook/works/<work>/spec.md, whose "## Units" table has one row per unit
-// ("| U<n> | ..."); the guard refuses a builder launch whose prompt does not cite a unit of such a table
+// ("| <unit> | ..."); the guard refuses a builder launch whose prompt does not cite a unit of such a table
 // (playbook-v5-convergence-27).
 //
 // The package reads no file and runs no command: the caller hands it the prompt and the text of the
@@ -31,16 +31,19 @@ type Citation struct {
 
 const specPrefix = "Spec: "
 
+// unitPattern is a unit id: a word of letters, digits, dots, hyphens and underscores that starts with a letter
+// or a digit and holds at least one digit (trysm-first-use-4).
+const unitPattern = `([0-9][A-Za-z0-9._-]*|[A-Za-z][A-Za-z._-]*[0-9][A-Za-z0-9._-]*)`
+
 var (
-	unitID      = regexp.MustCompile(`^U[0-9]+[a-z0-9]*$`)
+	unitID      = regexp.MustCompile(`^` + unitPattern + `$`)
 	featureName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 )
 
 // ParseCitation reads the "Spec:" line of a prompt: exactly one line that, after its leading white
 // space and a trailing carriage return are dropped, starts "Spec: " and reads
 // "Spec: <path>, <unit>[, <unit>...]". The path, cleaned, ends in docs/playbook/works/<work>/spec.md; a unit
-// is U<digits> followed by lowercase letters and digits, and at least one is cited. The Reason is empty when
-// the prompt cites units.
+// is an id as unitPattern says, and at least one is cited. The Reason is empty when the prompt cites units.
 func ParseCitation(prompt string) (Citation, Reason) {
 	var line string
 	found := 0
@@ -94,13 +97,19 @@ type Document struct {
 	units map[string][]string
 }
 
-var unitRow = regexp.MustCompile(`^\| (U[0-9]+[a-z0-9]*) \|`)
+var (
+	unitRow = regexp.MustCompile(`^\| ` + unitPattern + ` \|`)
+	// uForm is the id form that counts in any table of the section.
+	uForm = regexp.MustCompile(`^U[0-9]+[a-z0-9]*$`)
+)
 
 // ParseDocument reads the text of a work spec. The ## Units section runs from the line "## Units" to the
 // next line that starts "## ". A "## " line inside a fenced code block (a quoted Markdown file) is quoted
 // text, not a heading. A fence still
 // open at the end of the document is taken for a stray line, and the document is read without fences, as
 // it was before they counted, so one stray fence never hides the headings after it.
+// An id of the form U1 counts in any table of the section, and any other id only in its first one, so the
+// numbered rows of a later table, such as checks or dates, are no units (trysm-first-use-5).
 func ParseDocument(text string) Document {
 	if d, closed := parseDocument(text, true); closed {
 		return d
@@ -114,7 +123,8 @@ func ParseDocument(text string) Document {
 func parseDocument(text string, fences bool) (d Document, closed bool) {
 	d = Document{units: map[string][]string{}}
 	section := ""
-	var fence string // the run of ` or ~ that opened the fenced block the line is in, "" outside one
+	var fence string            // the run of ` or ~ that opened the fenced block the line is in, "" outside one
+	tables, inTable := 0, false // the tables of the section seen so far, and whether the last line was in one
 	for _, line := range strings.Split(text, "\n") {
 		line = strings.TrimSuffix(line, "\r")
 		if run, info := fenceRun(line); fences && run != "" {
@@ -128,10 +138,16 @@ func parseDocument(text string, fences bool) (d Document, closed bool) {
 			section = line
 			continue
 		}
-		if section == "## Units" && fence == "" {
-			if m := unitRow.FindStringSubmatch(line); m != nil {
-				d.units[m[1]] = append(d.units[m[1]], line)
-			}
+		if section != "## Units" || fence != "" {
+			continue
+		}
+		starts := strings.HasPrefix(line, "|")
+		if starts && !inTable {
+			tables++
+		}
+		inTable = starts
+		if m := unitRow.FindStringSubmatch(line); m != nil && (tables == 1 || uForm.MatchString(m[1])) {
+			d.units[m[1]] = append(d.units[m[1]], line)
 		}
 	}
 	return d, fence == ""

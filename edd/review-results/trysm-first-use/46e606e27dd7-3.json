@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "2dd2558bb8bd78281c566707b6043387c7e1478a",
+    "head": "46e606e27dd7eccb6ededea29e972bd099c5f78d",
+    "diff_sha256": "1bc266b030a2e88cc52c0717ba65e556b9ad0a1c781cb6247b1078dc32acc311",
+    "paths": [
+      "README.md",
+      "docs/playbook/product.md",
+      "docs/reference.md",
+      "engine/cmd/plugin_ask_first_docs_test.go",
+      "engine/plugingen/plugingen.go",
+      "engine/plugingen/plugingen_test.go",
+      "engine/settings/plugin_hooks.go",
+      "engine/settings/plugin_hooks_test.go",
+      "plugins/trysm/hooks/builder-mode.md",
+      "plugins/trysm/hooks/hooks.json"
+    ]
+  },
+  "rows": [
+    "risk-line"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "2dd2558bb8bd78281c566707b6043387c7e1478a",
+      "head": "46e606e27dd7eccb6ededea29e972bd099c5f78d",
+      "diff_sha256": "1bc266b030a2e88cc52c0717ba65e556b9ad0a1c781cb6247b1078dc32acc311"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "README.md",
+        "docs/playbook/product.md",
+        "docs/reference.md",
+        "engine/cmd/plugin_ask_first_docs_test.go",
+        "engine/plugingen/plugingen.go",
+        "engine/plugingen/plugingen_test.go",
+        "engine/settings/plugin_hooks.go",
+        "engine/settings/plugin_hooks_test.go",
+        "plugins/trysm/hooks/builder-mode.md",
+        "plugins/trysm/hooks/hooks.json"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "engine/settings/plugin_hooks.go:84",
+        "claim": "A single grep over both files prints the line when either one holds `Build mode: builder`. The code comment itself says the local file wins. If the Claude directory's CLAUDE.md says builder and the project's CLAUDE.local.md says `Build mode: main`, the effective mode is main but the line is still printed. That contradicts S1 ('in any other mode ... nothing is printed'). The wording 'When the build mode is builder' softens the effect but does not stop the extra line in main mode. The test table has no case for global builder with local main.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks.go:84",
+          "engine/settings/plugin_hooks.go:78-81"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "SUGGESTION",
+        "location": "engine/settings/plugin_hooks.go:84",
+        "claim": "The pattern `Build mode: builder` is an unanchored substring match. It also matches `Build mode: builders` or `Build mode: builder-x`, and it matches the text inside prose, comments or examples. S1 asks for a line `Build mode: builder`. The hook can therefore print in a session that is not in builder mode.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks.go:84"
+        ]
+      }
+    ],
+    "evidence": [
+      "The hook command is `grep -qs 'Build mode: builder' CONFIG/CLAUDE.md PROJECT/CLAUDE.local.md && cat file || true`. grep -q exits 0 when any listed file matches, so there is no per-file precedence.",
+      "The generated hooks.json matches the command constant in the test, and the plugin file is added to Files, so S2 and the generation check look consistent.",
+      "The docs and the docs test strings agree with the README and reference text changes.",
+      "The `|| true` keeps the hook from failing when no file exists."
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+{"version":1,"binding":{"paths":["secret/bound.go"]},"rows":[],"reply":{"candidate":{},"findings":[{"id":"F3","severity":"CRITICAL","location":"secret/path/3.go:10","claim":"SECRET-CLAIM-TEXT-3","evidence_class":"inferential","causal_disposition":"worsened","proof_refs":["SECRET-PROOF"]}]}}

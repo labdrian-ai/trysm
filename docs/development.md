@@ -59,23 +59,23 @@ The `agent` route (see [Tracked files](#tracked-files-overlaymanifest)) addition
 
 ## Tracked files (overlay.manifest)
 
-`overlay.manifest` lists every tracked file, one per row: 123 rows today, 47 `managed` and 76 `custom`. They cover skills, the shared contracts, the agents of Claude Code (`agent` route, 4 rows: the four roles), the `longterm-mem` MCP entry (`mcp` route) and engine source files. Read the file itself for the current list; the engine's `manifest routes` verb (see the [CLI reference](reference.md)) decides the route of each row.
+`overlay.manifest` lists every tracked file, one per row: 116 rows today, 45 `managed` and 71 `custom`. They cover skills, the shared contracts, the agents of Claude Code (`agent` route, 5 rows: the four roles and `Explore`) and engine source files. Read the file itself for the current list; the engine's `manifest routes` verb (see the [CLI reference](reference.md)) decides the route of each row.
 
 **managed**: tracked on both `upstream` and `main`. Gets merged when upstream updates.
 **custom**: only on `main`. Never on upstream. Added as a customization with no vendor counterpart.
 **external**: `source.type: external` — records provenance metadata only (`repo` = origin URL, `ref` = vendored commit/ref). The overlay **never fetches, clones, or executes any remote resource**. Vendoring is a human responsibility; `--repo`/`--ref` are inert labels for a file you have already reviewed and committed locally.
 
-**`route` column (optional third column):** each manifest row may end with `skill` or `agent` (default: `skill` when omitted). Bare two-column rows are unchanged. The `agent` route tells the installer to source from `agents/<path>` and deploy to `~/.claude/agents` instead of any skills directory. The `output-style` route sources from `output-styles/<path>` and deploys to `~/.claude/output-styles` (claude target only; it is the directory beside `~/.claude/agents`, derived from it), so `output-styles/trysm.md` is the row `trysm.md`. Non-deployable rows (engine source files, root-level files) are recognized by the installer and skipped silently. The route of every row is decided by the engine, not by the script: `apply`, `status`, `sync-check`, `capture`, `restore` and `bootstrap` ask `engine manifest routes` (see the [CLI reference](reference.md)) for it, and the script builds the engine binary on first use when it is missing or older than its source (Go is already a prerequisite). A manifest with a `longterm-mem/` row that has no route, or one outside `skill`, `agent` and `mcp`, is refused whole before any row is copied, said or restored.
+**`route` column (optional third column):** each manifest row may end with `skill` or `agent` (default: `skill` when omitted). Bare two-column rows are unchanged. The `agent` route tells the installer to source from `agents/<path>` and deploy to `~/.claude/agents` instead of any skills directory. The `output-style` route sources from `output-styles/<path>` and deploys to `~/.claude/output-styles` (claude target only; it is the directory beside `~/.claude/agents`, derived from it), so `output-styles/trysm.md` is the row `trysm.md`. Non-deployable rows (engine source files, root-level files) are recognized by the installer and skipped silently. The route of every row is decided by the engine, not by the script: `apply`, `status`, `sync-check`, `capture`, `restore` and `bootstrap` ask `engine manifest routes` (see the [CLI reference](reference.md)) for it, and the script builds the engine binary on first use when it is missing or older than its source (Go is already a prerequisite). A manifest the engine refuses (it cannot be read, or a row cannot be placed) stops the command before any row is copied, said or restored.
 
 ## Usage
 
-`trysm` is the command: the script `bin/trysm`, linked into `~/.local/bin` by `bin/trysm install-alias`. All commands below work as `trysm <command>` or `bin/trysm <command>` from the repo root. The command was called `labdrian`: for one version that name keeps working as an alias of the same script, both the link an earlier `install-alias` made and the path `bin/labdrian-overlay`, which is a link to `bin/trysm`, and both give the same output. (The pristine `bin/overlay` is a vendored copy of gentle-ai upstream — trysm never edits it, so it never conflicts on sync.)
+`trysm` is the command: the script `bin/trysm`, linked into `~/.local/bin` by `bin/trysm install-alias`. All commands below work as `trysm <command>` or `bin/trysm <command>` from the repo root. (The pristine `bin/overlay` is a vendored copy of gentle-ai upstream — trysm never edits it, so it never conflicts on sync.)
 
 **The engine binary changed name too.** It is `~/.claude/bin/trysm` (it was `~/.claude/bin/gentle-ai-overlay`). The first command that needs the engine builds it under the new name and leaves the old path linked to it for one version, so the hooks already in `settings.json` keep working; `trysm install-hooks` rewrites them to the new path. Where the new engine cannot be built (no Go, or a failed build), the commands keep running the one under the former name and say so on stderr.
 
-**The directories under your home changed name too.** The data directory is `~/.trysm` (it was `~/.labdrian-overlay`) and the directory under the state home is `$XDG_STATE_HOME/trysm`, default `~/.local/state/trysm` (it was `labdrian` there). The first command after the update moves each of them, once, and says so on stderr; asking for the usage moves nothing. For one version the old path stays as a link to the new directory, so what has it written, such as the longterm-mem MCP entry, keeps working. The engine does the move (`engine migrate-home`, which every engine subcommand, hooks included, also does before it runs), and the script asks it to before any command of its own. When a directory exists under both names, neither is touched and a warning says so; when a move fails, the script stops without running the command, and a hook says so and runs. Run `trysm longterm-mem install` to write the new path into the MCP entry.
+An installation that still has longterm-mem is taken off it with `trysm retire-longterm-mem` ([reference](reference.md)).
 
-`bin/trysm` is an entry point and the code is in the modules of `bin/lib/`, one concern each (`targets.sh`, `manifest_routes.sh`, `deploy_state.sh`, `apply.sh`, `longterm_mem.sh`, `doctor.sh`, ...). The entry point finds its own real location (a symlink, such as the one `install-alias` makes, or another directory changes nothing), sources the modules in the order of its `_modules` list, which is an order of dependency, and dispatches the command. The script is the entry point and `bin/lib/` together: copy or package them together, and a clone that is missing a module stops with an error that names it. They ship as git ships the rest of the clone, so `self-update` and `apply` bring them.
+`bin/trysm` is an entry point and the code is in the modules of `bin/lib/`, one concern each (`targets.sh`, `manifest_routes.sh`, `deploy_state.sh`, `apply.sh`, `doctor.sh`, ...). The entry point finds its own real location (a symlink, such as the one `install-alias` makes, or another directory changes nothing), sources the modules in the order of its `_modules` list, which is an order of dependency, and dispatches the command. The script is the entry point and `bin/lib/` together: copy or package them together, and a clone that is missing a module stops with an error that names it. They ship as git ships the rest of the clone, so `self-update` and `apply` bring them.
 
 ### Launch
 
@@ -119,7 +119,7 @@ backups the backend cannot confirm is not offered a restore.
 | `targets` | read-only | Print the target catalog, one target per line as `<name><TAB><kind>` (`copy` or `package`), in the order `--target all` expands to. The TUI reads it instead of keeping its own list. |
 | `version [--fetch]` (also: `--version`) | read-only | Print this clone's current release version and each target's recorded deployed version, from the tags already in the clone; `--fetch` refreshes them from origin first. |
 | `install-hooks` | **modifies** | Build the Go engine binary + wire `UserPromptSubmit`/`PreToolUse`/`Agent` hooks, including the workflow projection family, the skills approve guard, the review stop-hook on `Stop`, the builder guard on the `Agent` tool, the registry refresh on `UserPromptSubmit` (runs `registry refresh` so the skills table of the project's registry is current when a prompt is sent; its exit is forced to 0 and it skips a registry whose lock is taken) into `~/.claude/settings.json` (backs up to `.bak` first). It writes no `"agent"` key and no `"outputStyle"` key: the playbook plugin owns the main-session behaviour and the output style. It changes an `"outputStyle"` key that holds `"labdrian"`, the style an older install wrote, to `"trysm"` once `~/.claude/output-styles/trysm.md` is deployed, so run `apply` first; any other value is yours and stays. A `UserPromptSubmit` hook whose command is exactly `codegraph prompt-hook` (written by the codegraph installer) is replaced, in place, by a wrapper that skips task notifications and runs codegraph unchanged for every other prompt (a bare entry beside a wrapper is removed, the other fields of the entry are kept, and the install prints a notice on stderr); a codegraph reinstall writes the bare command back, so re-run `install-hooks`. Run once to activate scoping; re-run it after an upgrade that adds a hook family, then restart Claude Code to load the hooks. |
-| `uninstall-hooks` | **modifies** | Remove the overlay hook entries (the minimalism and design pairs, the SessionEnd sync-trigger, the review-receipt and shaper guard entries, the workflow projection hooks, the approve guard entries, the review stop-hook, the builder guard, and the registry refresh, and the `"agent"` and `"outputStyle"` keys an older install wrote, only while they hold exactly `foreman`, and `trysm` or its former name `labdrian`) from `~/.claude/settings.json`, including entries left by contracts retired in earlier versions. The wrapped codegraph prompt hook is written back as the bare `codegraph prompt-hook` command, in place. Foreign entries and keys are preserved. |
+| `uninstall-hooks` | **modifies** | Remove the overlay hook entries (the minimalism and design pairs, the SessionEnd sync-trigger entry an older install wrote, the review-receipt and shaper guard entries, the workflow projection hooks, the approve guard entries, the review stop-hook, the builder guard, and the registry refresh, and the `"agent"` and `"outputStyle"` keys an older install wrote, only while they hold exactly `foreman`, and `trysm` or its former name `labdrian`) from `~/.claude/settings.json`, including entries left by contracts retired in earlier versions. The wrapped codegraph prompt hook is written back as the bare `codegraph prompt-hook` command, in place. Foreign entries and keys are preserved. |
 | `status-hooks` | read-only | Check engine binary, hooks wired, contracts readable. A missing or drifted review stop-hook, builder guard or registry refresh is a warning, and so is a codegraph prompt hook that is back to the bare `codegraph prompt-hook` command (wrapped, or no such entry, is ok) until `install-hooks` is re-run or the key is fixed. Exit 0 healthy, 1 failed, 2 warnings alone. |
 | `doctor [--fix]` | read-only | Host-toolchain preflight: go, gentle-ai (optional: INFO when absent), discovery tools (bat/rg/fd/sd/eza), engine binary, the skill registry of the project (judged by the engine, with the check `status` makes: absent is fine, empty or unreadable fails, one without a scoped block warns) — plus a per-target version/digest consistency row (WARN only, never fails the exit code). `--fix` best-effort installs missing discovery tools via Homebrew. |
 | `validate-entry-contract --schema PATH --instance PATH` | read-only | Validate a pre-SDD entry candidate against the version-matched schema and deterministic cross-field rules. |
@@ -146,9 +146,11 @@ trysm apply                              # redeploy to all targets
 trysm sync-check                         # confirm in-sync
 ```
 
+Where `~/.claude/settings.json` enables the plugin `trysm@trysm`, `apply` and `sync-check` leave out what the plugin carries (its skills, `_shared`, agents and output style): a change to one of those reaches your sessions with the next release and `claude plugin update`, not with `apply` (trysm-launch-39).
+
 The pre-SDD bundle is tracked as three assets: `_shared/pre-sdd-contracts.md`, `_shared/entry-contract.schema.json`, and `_shared/actuals-record.schema.json`. The skill that wrote the entry contract is retired, so version `2.1.0` covers the contract assets only, and the isolated validator in `tools/entry-contract-validator` (its dependency is intentionally not added to `engine/go.mod`) checks the archived contracts. The version is a compatibility set, not an exact-match lock: `2.1.0` still validates contracts written by the `2.0.0` bundle.
 
-`trysm apply` propagates all tracked assets to Claude Code. Restart any already-running client after deployment so it reloads the updated skill and shared contracts. Validate a candidate without deploying anything:
+`trysm apply` propagates the tracked assets to Claude Code, leaving out what the plugin carries where it is enabled. Restart any already-running client after deployment so it reloads the updated skill and shared contracts. Validate a candidate without deploying anything:
 
 ```bash
 trysm validate-entry-contract \
@@ -176,7 +178,7 @@ Each VERDICT line also carries `REPO_BEHIND_ORIGIN`, `REPO_BEHIND_RELEASE`, `REC
 
 ```
 VERDICT:claude:UPSTREAM_CHANGED=5 OVERLAY_NOT_DEPLOYED=0 REPO_BEHIND_ORIGIN=0 REPO_BEHIND_RELEASE=0 RECORDED_VERSION=v3.14.1 DIGEST_MATCH=no
-ACTION:claude: gentle-ai sync detected: run 'overlay capture --target claude' then 'overlay apply'
+ACTION:claude: gentle-ai sync detected: run 'trysm capture --target claude' then 'trysm apply'
 ```
 
 > **Convention:** commands that **read only** are always safe to run. Commands marked **modifies** show a confirmation first and, for hook operations, write a `.bak` backup before touching `~/.claude/settings.json`.
@@ -191,22 +193,25 @@ To try the publication without releasing, push a tag `release-test-<n>`: the sam
 
 | Command | What it tells you |
 |---------|--------------------|
-| `overlay version [--fetch]` (or `--version`) | This clone's release version — what `apply` would deploy right now — plus each target's recorded deployed version. It reads the tags already in the clone and waits for no network; `--fetch` refreshes the release tags from origin first |
-| `overlay update` | Read-only: the latest **published** release vs. each target's recorded status (up-to-date / behind / never deployed) |
-| `overlay self-update` | Converges local `main` to the latest **published release tag** — not raw `origin/main` HEAD |
+| `trysm version [--fetch]` (or `--version`) | This clone's release version — what `apply` would deploy right now — plus each target's recorded deployed version. It reads the tags already in the clone and waits for no network; `--fetch` refreshes the release tags from origin first |
+| `trysm update` | Read-only: the latest **published** release vs. each target's recorded status (up-to-date / behind / never deployed) |
+| `trysm self-update` | Converges local `main` to the latest **published release tag** — not raw `origin/main` HEAD |
 
-Every `overlay apply` automatically backs up each target's currently-deployed managed files before overwriting them (retains the last 3 per target, auto-pruning older ones). `overlay restore --target claude [--list] [--backup TIMESTAMP]` rolls that target back to one of them.
+Every `trysm apply` automatically backs up each target's currently-deployed managed files before overwriting them (retains the last 3 per target, auto-pruning older ones). `trysm restore --target claude [--list] [--backup TIMESTAMP]` rolls that target back to one of them.
 
 ## Acceptance check
 
-`.github/scripts/acceptance.sh` does, on the releases already published, what the [README](../README.md) tells a user to do: install from GitHub and uninstall; then install the release before the newest one, update, roll back and uninstall, with a local mirror standing in for GitHub so that `stable` can be moved. It counts, for each version it installs, that every skill and agent of the plugin is listed in a session, that no hook fails and that the engine is the one the version carries; and after an uninstall, that no setting, marketplace, hook or data of trysm is left. It needs no login, and `claude` cannot use SSH in it, since whoever installs may have no key. CI runs it on Linux after each release, and on a pull request that changes it or the marketplace (`.github/workflows/acceptance.yml`); `ACCEPT_REF=<branch>` takes the marketplace from that branch.
+`.github/scripts/acceptance.sh` does, on the releases already published, what the [README](../README.md) tells a user to do: install from GitHub and uninstall; then install the release before the newest one, update, roll back and uninstall, with a local mirror standing in for GitHub so that `stable` can be moved. It counts, for each version it installs, that every skill and agent of the plugin is listed in a session, that no hook fails and that the engine is the one the version carries; and after an uninstall, that no setting, marketplace, hook or data of trysm is left (the state of its commands, `$XDG_STATE_HOME/trysm`, is not counted: an uninstall leaves it). It needs no login, and `claude` cannot use SSH in it, since whoever installs may have no key. CI runs it on Linux after each release, and on a pull request that changes it or the marketplace (`.github/workflows/acceptance.yml`); `ACCEPT_REF=<branch>` takes the marketplace from that branch.
 
 By hand, on Linux, from a clone:
 
 ```bash
 .github/scripts/acceptance.sh            # the same as CI
 .github/scripts/acceptance.sh --cycle    # also one define, build and close on the newest release, in a session where you log in
+.github/scripts/acceptance.sh --cycle-builder  # the same in `Build mode: builder`, built with /trysm:role-chain; needs jq
 ```
+
+`--cycle-builder` counts, after the session: the runs of the agent `trysm:builder` in its transcripts (at least one), each of whose returns (its last `SubagentHandback` message, or else its last text) holds the words RED and GREEN; and the first commit after the sample's first one that changes `greet.sh`, which must have a `Risk:` trailer.
 
 It writes only under a new temporary directory, which it removes when it passes. Where `claude` on `PATH` is a wrapper that looks under `HOME`, set `CLAUDE_BIN` to the executable itself.
 
@@ -216,21 +221,21 @@ After every `gentle-ai sync` or `gentle-ai upgrade`:
 
 ```bash
 # 1. Refresh upstream with new vendor files
-overlay capture --from-backup ~/.gentle-ai/backups/<new-backup>/snapshot.tar.gz
-# (or: overlay capture --target claude   — to pull from ~/.claude/skills/ directly)
+trysm capture --from-backup ~/.gentle-ai/backups/<new-backup>/snapshot.tar.gz
+# (or: trysm capture --target claude   — to pull from ~/.claude/skills/ directly)
 
 # 2. Merge upstream into main and deploy to all targets
-overlay apply
+trysm apply
 
 # 3. Check the approvals of the global skills the merge may have changed
-overlay skills validate
+trysm skills validate
 
 # 4. Check drift at any time
-overlay status
-overlay status --target claude
+trysm status
+trysm status --target claude
 ```
 
-If there are merge conflicts, `overlay apply` exits 1 and tells you exactly which files to resolve.
+If there are merge conflicts, `trysm apply` exits 1 and tells you exactly which files to resolve.
 
 **After the merge, review the skills it changed (step 3).** A global skill's approval record binds the exact bytes of every file of the skill (`SKILL.md` and whatever sits beside it, scripts and references at any depth included) and whether each is executable by its owner, so a merge that changes, adds or removes any of those files, or sets or clears that bit (core skills included), makes `skills validate` exit 1 and report `APPROVAL_STALE` (the skill has a record that no longer matches) or `APPROVAL_MISSING` (it has none). For every global skill it reports, review the change (for example `git diff` of `skills/<id>/`), and only then run, in a terminal:
 
@@ -245,12 +250,12 @@ An agent may do this for you, after reading every file of the skill, only with a
 `sync-check` compares three things per target:
 
 - **UPSTREAM_CHANGED**: the live file at the target differs from the upstream (vendor) baseline. This means gentle-ai updated the file but your overlay has not been re-captured/re-applied yet.
-- **OVERLAY_NOT_DEPLOYED**: the repo's `main` version of the file differs from (or is missing at) the live target. This means `overlay apply` hasn't been run for this target.
+- **OVERLAY_NOT_DEPLOYED**: the repo's `main` version of the file differs from (or is missing at) the live target. This means `trysm apply` hasn't been run for this target.
 
 ```bash
-overlay sync-check                    # check every target
-overlay sync-check --target claude    # check only ~/.claude/skills
-overlay sync-check --check-origin     # also fetch origin for a live REPO_BEHIND_ORIGIN/REPO_BEHIND_RELEASE count
+trysm sync-check                      # check every target
+trysm sync-check --target claude      # check only ~/.claude/skills
+trysm sync-check --check-origin       # also fetch origin for a live REPO_BEHIND_ORIGIN/REPO_BEHIND_RELEASE count
 ```
 
 Each target section ends with a `VERDICT` line and an `ACTION` recommendation. The VERDICT line also
@@ -259,7 +264,7 @@ reports `REPO_BEHIND_ORIGIN`, `REPO_BEHIND_RELEASE`, `RECORDED_VERSION`, and `DI
 
 ```
 VERDICT:claude:UPSTREAM_CHANGED=5 OVERLAY_NOT_DEPLOYED=0 REPO_BEHIND_ORIGIN=0 REPO_BEHIND_RELEASE=0 RECORDED_VERSION=v3.14.1 DIGEST_MATCH=no
-ACTION:claude: gentle-ai sync detected: run 'overlay capture --target claude' then 'overlay apply'
+ACTION:claude: gentle-ai sync detected: run 'trysm capture --target claude' then 'trysm apply'
 ```
 
 ## One-time bootstrap
@@ -283,18 +288,18 @@ Bootstrap will:
 1. Add a line to `overlay.manifest`:
    - `<relative-path> managed` — if it has a vendor counterpart
    - `<relative-path> custom` — if it's purely your own addition
-2. If managed: run `overlay capture --from-backup <tarball>` so upstream gets the vendor copy
+2. If managed: run `trysm capture --from-backup <tarball>` so upstream gets the vendor copy
 3. Copy your customized version into `skills/<path>` and commit on `main`
-4. Run `overlay apply` to deploy to all targets (or `--target <name>` for one)
+4. Run `trysm apply` to deploy to all targets (or `--target <name>` for one)
 
-**To add an agent instead**: place the file under `agents/`, add a manifest row `agents/<NAME>.md  custom  agent`, and run `overlay apply`. The agent deploys to `~/.claude/agents` only (Claude Code); no skill path is touched.
+**To add an agent instead**: place the file under `agents/`, add a manifest row `agents/<NAME>.md  custom  agent`, and run `trysm apply`. The agent deploys to `~/.claude/agents` only (Claude Code); no skill path is touched.
 
 ## Role agents — one source, Claude Code
 
-Each of the four roles (builder, sweeper, reviewer, verifier) has one source, `roles/<role>/body.md`: the core prefix every role starts with and a delta of a few lines. `engine/agentgen` holds one table of what differs between the roles (the tools, the model tier and the description of each role) and writes the file of each role from the source and the table. `overlay gadu-generate [--check]` runs it, forwarding to the engine with `OVERLAY_DIR` set to the repository root (the verb keeps the name it had when the same run also wrote the GADU operator, which these agents replaced). It writes `agents/<role>.md` (deployed to `~/.claude/agents`): `name`, `description`, `model`, `tools`.
+Each of the four roles (builder, sweeper, reviewer, verifier) has one source, `roles/<role>/body.md`: the core prefix every role starts with and a delta of a few lines. `engine/agentgen` holds one table of what differs between the roles (the tools, the model tier and the description of each role) and writes the file of each role from the source and the table. `trysm gadu-generate [--check]` runs it, forwarding to the engine with `OVERLAY_DIR` set to the repository root (the verb keeps the name it had when the same run also wrote the GADU operator, which these agents replaced). It writes `agents/<role>.md` (deployed to `~/.claude/agents`): `name`, `description`, `model`, `tools`, and `skills` for the builder, which preloads `test-first` because it is told to follow that skill and has no tool to load one.
 
 The model of a role comes from one of three tiers. Frontier + medium is comprehension and high-complexity work: reviewer and verifier (Claude alias `opus`). Mid + medium is development and sweeps: builder and sweeper (Claude `sonnet`). The parent that launches the roles is frontier at medium effort and is not one of these files (`skills/role-chain`). Pass medium for the parent only when that spawn already accepts an effort flag; `review launch` passes `--model` and no effort flag.
 
-`apply` deploys them through the `agent` rows of `overlay.manifest` to `~/.claude/agents` (tagged `custom`, like every agent file this overlay writes itself, so a `capture` never reads them back from a deployed copy).
+`apply` deploys them through the `agent` rows of `overlay.manifest` to `~/.claude/agents`, except where the plugin is enabled, which carries them as `trysm:<role>` (tagged `custom`, like every agent file this overlay writes itself, so a `capture` never reads them back from a deployed copy).
 
 A role with no memorycard tool in its Claude list (today the reviewer) loses the one line of the core prefix that sends a role to memorycard topics. The role file never carries a generated header: its edit surface is the source, and `gadu-generate --check` fails (locally and in the engine job of CI) when a committed file differs from what the generator writes, or a role source is missing or cannot be projected. Edit `roles/<role>/body.md` or the table in `engine/agentgen/roles.go`, then regenerate.

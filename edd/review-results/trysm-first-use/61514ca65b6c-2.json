@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "545a22785decf522fa6b967a2f4764299e4b1033",
+    "head": "61514ca65b6cc28993dd6071d9068d35ea640341",
+    "diff_sha256": "3929312c4144a7b31fed4028effc5da127aa0ef16ab9d0b67c070a53b1ace2f7",
+    "paths": [
+      "engine/settings/plugin_hooks.go",
+      "engine/settings/plugin_hooks_test.go",
+      "plugins/trysm/hooks/hooks.json"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "545a22785decf522fa6b967a2f4764299e4b1033",
+      "head": "61514ca65b6cc28993dd6071d9068d35ea640341",
+      "diff_sha256": "3929312c4144a7b31fed4028effc5da127aa0ef16ab9d0b67c070a53b1ace2f7"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "engine/settings/plugin_hooks.go",
+        "engine/settings/plugin_hooks_test.go",
+        "plugins/trysm/hooks/hooks.json"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "SUGGESTION",
+        "location": "engine/settings/plugin_hooks.go:85",
+        "claim": "An ordered-list marker written with a closing parenthesis is still not a marker. CommonMark accepts `1)` as well as `1.`, but the pattern only allows `[0-9]+\\.`. So a local CLAUDE.local.md line `1) Build mode: main` does not override a home CLAUDE.md that says `- Build mode: builder`, and the builder line still prints. This is the same class of failure as 13b644384825-2/F1 for a less common marker. Concrete failure: the home file has `- Build mode: builder` and the local file has `1) Build mode: main`; the hook prints the builder-mode.md content instead of nothing. The stated fix only names `-`, `*`, `+` or a number and a dot, so this is outside the requested scope.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "pre-existing",
+        "proof_refs": [
+          "engine/settings/plugin_hooks.go:85"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "SUGGESTION",
+        "location": "engine/settings/plugin_hooks_test.go:424-429",
+        "claim": "The override tests only cover `*` and a numbered marker in the local file overriding a builder home. No case shows a `+` marker in the local file overriding the home, and no case checks that a marker without a following space (`*Build mode: builder`, `1.Build mode: builder`) is rejected. If the `[[:space:]]+` after the marker were weakened to `*`, these tests would not fail. Emphasis-like lines such as `*Build mode: builder` could then be read as mode lines without any test noticing.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks_test.go:424-429"
+        ]
+      }
+    ],
+    "evidence": [
+      "The new ERE `^[[:space:]]*(([-*+]|[0-9]+\\.)[[:space:]]+)?Build mode: ([a-z]+)[[:space:]]*$` puts the mode word in group 3 (group 1 is the outer marker group, group 2 the inner alternation), and the replacement correctly changed from \\2 to \\3 (plugin_hooks.go:85, plugin_hooks_test.go wantBuilderMode, hooks.json:127).",
+      "In the bracket `[-*+]` the leading `-` is literal, and `*` and `+` are literal inside a bracket expression in GNU sed -E. `\\.` in ERE is a literal dot. Everything sits inside single quotes in sh, so the shell does not expand `*` or `+`.",
+      "The JSON string in hooks.json decodes `\\\\.` to `\\.` and `\\\\3` to `\\3`, so it is byte-identical to the Go raw-string command and to the test constant wantBuilderMode.",
+      "The fix closes 13b644384825-2/F1: `* Build mode: main` and `12. Build mode: main` in CLAUDE.local.md (read after the home file, last line wins through tail -n 1) now produce `main`, so the hook prints nothing. New test cases at plugin_hooks_test.go:425 and :429 assert this.",
+      "No regression on previously valid input: lines with no marker or with a `-` marker still match the same way, and the old negative cases (prose, `- Build mode: builder | main`) still fail the anchored pattern. Exit status stays 0 through `|| true`, and missing files are still silenced by 2>/dev/null."
+    ]
+  }
+}

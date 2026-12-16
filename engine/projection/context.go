@@ -103,10 +103,10 @@ type InstructionsResult struct {
 // running or paused workflow of ours, nothing without a binding, and otherwise
 // the warning Project gives for the same input, or the note of a closed
 // workflow, which no longer has a plan to follow. It never asks for an unbind:
-// only the prompt hook removes the binding of a closed workflow. engramName is
-// the caller's Engram naming rule, as for the gate, and probe (C23 M8) the session-time probe of the
+// only the prompt hook removes the binding of a closed workflow. memoryProjectName is
+// the caller's project naming rule, as for the gate, and probe (C23 M8) the session-time probe of the
 // plan's sources, nil for a caller that has none. It is pure: the probe is the caller's.
-func Instructions(in ProjectionInput, engramName func(identity string) string, probe SourceProber) InstructionsResult {
+func Instructions(in ProjectionInput, memoryProjectName func(identity string) string, probe SourceProber) InstructionsResult {
 	switch in.Binding.Classification {
 	case ClassificationAbsent:
 		return InstructionsResult{}
@@ -122,7 +122,7 @@ func Instructions(in ProjectionInput, engramName func(identity string) string, p
 	case workflow.StatusClosed:
 		return InstructionsResult{Warning: closedNote(b, w.State)}
 	case workflow.StatusCreated, workflow.StatusRunning, workflow.StatusPaused:
-		return InstructionsResult{Block: InstructionsBlock(b, w.State, engramName, probe)}
+		return InstructionsResult{Block: InstructionsBlock(b, w.State, memoryProjectName, probe)}
 	default:
 		return InstructionsResult{Warning: statusWarning(b, w.State.Status)}
 	}
@@ -145,9 +145,10 @@ func builtInWorkflowProfile(state workflow.State) (workflowprofile.WorkflowProfi
 //
 // The plan's project is the shared identity the workflow recorded at create
 // (C23 M2: a declared name, a normalized origin remote or the main checkout's
-// name), the name longterm-mem gives the project; projectID, the slug that keys
-// the workflow's directory, stands in only for a workflow created before it,
-// whose identity is unknown (and whose queries the gate does not check).
+// name), from which the stores derive the name they know the project by;
+// projectID, the slug that keys the workflow's directory, stands in only for a
+// workflow created before it, whose identity is unknown (and whose reads the
+// gate does not check).
 func resolvePlan(state workflow.State, projectID string) (memoryscope.Plan, error) {
 	profile, err := builtInWorkflowProfile(state)
 	if err != nil {

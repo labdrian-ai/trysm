@@ -81,7 +81,7 @@ func TestVerifyStoresTheVerdictBesideTheResultAndDecides(t *testing.T) {
 
 	wantFile, _ := review.EncodeVerdict(reply)
 	wantDecision := reviewverdict.Decision{Outcome: reviewverdict.Blocks, Blocking: []string{"F1"}, Fix: []string{"F2"}}
-	wantHandoff := review.VerifiedHandoff(candidateOf(t, g).Binding(), review.FileRef{Ref: wantFirstPath, SHA256: sha256Of(resultFile)}, review.FileRef{Ref: wantVerdict, SHA256: sha256Of(wantFile)}, reviewverdict.Blocks)
+	wantHandoff := review.VerifiedHandoff(candidateOf(t, g).Binding(), review.FileRef{Ref: wantFirstPath, SHA256: sha256Of(resultFile)}, review.FileRef{Ref: wantVerdict, SHA256: sha256Of(wantFile)}, reviewverdict.Decision{Outcome: reviewverdict.Blocks})
 	if err != nil || got.Path != wantVerdict || got.SHA256 != sha256Of(wantFile) {
 		t.Fatalf("Verify() = %q, %q, %v; want the verdict stored at %s with the digest of its bytes %s", got.Path, got.SHA256, err, wantVerdict, sha256Of(wantFile))
 	}
@@ -350,6 +350,9 @@ func TestVerifyHoldsTheLockOfTheFeatureFromTheRoundCheckToTheStore(t *testing.T)
 
 		if !errors.Is(err, boom) || !reflect.DeepEqual(steps(store), []string{"Lock"}) {
 			t.Errorf("Verify() error = %v after %q, want one that wraps %v and nothing asked after the lock", err, steps(store), boom)
+		}
+		if want := "lock edd/review-results/own-rdd and odd/review-results/own-rdd: "; err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("Verify() error = %v, want it to say %q", err, want)
 		}
 	})
 }

@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "d5a0c8d8ad948e2fd194996363bb6338e6eca3f7",
+    "head": "bf28f7eeb2634267642914210e1a85fb4736b976",
+    "diff_sha256": "0599c6140fa2a4831cd2798ff8bdfc25a82130746d0b399939f8ea311a5a66c9",
+    "paths": [
+      "docs/reference.md",
+      "engine/cmd/plugin_builder_guard_hook_test.go",
+      "engine/settings/plugin_hooks.go",
+      "plugins/trysm/hooks/hooks.json"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "d5a0c8d8ad948e2fd194996363bb6338e6eca3f7",
+      "head": "bf28f7eeb2634267642914210e1a85fb4736b976",
+      "diff_sha256": "0599c6140fa2a4831cd2798ff8bdfc25a82130746d0b399939f8ea311a5a66c9"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/reference.md",
+        "engine/cmd/plugin_builder_guard_hook_test.go",
+        "engine/settings/plugin_hooks.go",
+        "plugins/trysm/hooks/hooks.json"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "engine/settings/plugin_hooks.go:59-60",
+        "claim": "Where the probe `timeout -k 1 5 true` fails, `$t` is empty and the engine runs with no time limit. An engine that hangs then never produces status 124 and never reaches the deny branch. The hook blocks until Claude Code's own hook timeout fires. That outcome is decided outside the guard and is likely to let trysm:builder launch, or to stall the launch. Before the change, the same machine denied every builder launch. After it, a hanging engine on that machine may fail open. This is a deliberate, documented trade-off. Still, the guard no longer guarantees 'does not answer in 5 seconds -> deny' on those machines. The diff does not show that the hook entry in hooks.json sets a `timeout` field to bound this.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks.go:59",
+          "engine/settings/plugin_hooks.go:60",
+          "plugins/trysm/hooks/hooks.json:99",
+          "docs/reference.md:1170"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "SUGGESTION",
+        "location": "docs/reference.md:1170",
+        "claim": "The doc says the no-limit fallback applies 'on a machine with no `timeout` command'. The code also falls back when a `timeout` exists but rejects `-k`, for example an old BusyBox build or Windows timeout.exe under MSYS, or fails the probe for any other reason. The documented condition is narrower than the real one.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks.go:48",
+          "engine/settings/plugin_hooks.go:59"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "SUGGESTION",
+        "location": "engine/cmd/plugin_builder_guard_hook_test.go:98-99",
+        "claim": "The new cases only cover a healthy engine with no `timeout` on PATH. Three things are not covered. (a) A `timeout` that exists but rejects `-k`: a stub script exiting 1 would exercise the probe's negative branch. This is the second half of the original finding. (b) A failing engine (exits1, killed) without timeout: it should still deny trysm:builder and allow Explore/other agents. (c) That the probe does not leak output into the hook's stdout. A regression in the `! ... || t=` logic, for example an inverted condition that skips the limit where timeout works, would only be caught indirectly by the 'hangs' case.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/cmd/plugin_builder_guard_hook_test.go:130-142",
+          "engine/settings/plugin_hooks.go:59"
+        ]
+      },
+      {
+        "id": "F4",
+        "severity": "SUGGESTION",
+        "location": "engine/cmd/plugin_builder_guard_hook_test.go:130-142",
+        "claim": "In the noTimeout case, PATH is reduced to cat and grep. That removes far more than `timeout`, including any tool the real engine itself may spawn, such as git, which the GIT_SSH_COMMAND setting hints at. The case therefore does not model 'a machine with no timeout', despite the comment saying the PATH 'holds what it uses'. If the engine later shells out, these cases break or pass for the wrong reason. A narrower setup would shadow `timeout` with a non-executable or failing stub ahead of the normal PATH.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/cmd/plugin_builder_guard_hook_test.go:79-80",
+          "engine/cmd/plugin_builder_guard_hook_test.go:149"
+        ]
+      }
+    ],
+    "evidence": [
+      "Head command line 59: `t=; ! timeout -k 1 5 true 2>/dev/null || t='timeout -k 1 5'`. If the probe exits 0, `!` makes the list false and t is set. If timeout is missing (127) or rejects -k (non-zero), t stays empty. The logic is correct in POSIX sh/dash.",
+      "Line 60 expands `$t` unquoted. An empty t yields no words, so the engine runs directly. A set t splits into `timeout -k 1 5` with no glob characters. The engine path stays quoted. A healthy engine without timeout therefore answers as before, which closes the original 127-deny finding.",
+      "Where `timeout -k` works, t is set and the pipeline is identical to base, so statuses 1, 137 and 124 and the deny-builder-only grep on line 63 are unchanged. The existing cases on lines 82-97 still assert this.",
+      "hooks.json line 99 matches the Go generator: the same probe string and the same `$t` placement.",
+      "The probe runs after `in=$(cat)` has consumed stdin, so it cannot steal hook input. Its stderr goes to /dev/null and `true` writes nothing to stdout."
+    ]
+  }
+}

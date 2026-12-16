@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "f8449d58dcbee7958130f46a87a253d19d798c3f",
+    "head": "1bef702506deab9ff244cc701048de55af4d2093",
+    "diff_sha256": "565108e54fd070b050a3154ed937ea12a1f3905401f81057411252ef60c3a433",
+    "paths": [
+      "docs/playbook/works/trysm-first-use/decisions.md",
+      "docs/reference.md",
+      "engine/cmd/roles_builder_guard_docs_test.go",
+      "engine/cmd/roles_builder_guard_test.go",
+      "engine/workspec/workspec.go",
+      "engine/workspec/workspec_test.go"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "f8449d58dcbee7958130f46a87a253d19d798c3f",
+      "head": "1bef702506deab9ff244cc701048de55af4d2093",
+      "diff_sha256": "565108e54fd070b050a3154ed937ea12a1f3905401f81057411252ef60c3a433"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/playbook/works/trysm-first-use/decisions.md",
+        "docs/reference.md",
+        "engine/cmd/roles_builder_guard_docs_test.go",
+        "engine/cmd/roles_builder_guard_test.go",
+        "engine/workspec/workspec.go",
+        "engine/workspec/workspec_test.go"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "engine/workspec/workspec.go:103",
+        "claim": "uForm `^U[0-9]+[a-z0-9]*$` rejects U-prefixed ids that the docs list as valid unit ids, such as `U5.1`, `U1-a`, `U1_x` or `U1B`. A row like `| U5.1 |` in any table after the first is no longer a unit, although it counted before this change. Citing it now gets a denial. This regresses input that was valid before, and it is not what the decision text says (\"an id of the form U1 counts in any table\") if dotted sub-units are read as of that form. No local spec is shown to trigger it.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/workspec/workspec.go:103",
+          "engine/workspec/workspec.go:149",
+          "docs/reference.md:1146-1148"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "WARNING",
+        "location": "engine/workspec/workspec.go:141-148",
+        "claim": "`inTable` is updated only on lines that reach line 144. Section-heading lines and fenced lines exit earlier with `continue`. If the fence opener or closer line also exits early in the fenceRun branch, which the diff does not show, then a table directly followed by a fence and then another table never sets `inTable=false`. The later table is then read as table 1, and its numbered rows (`| 2 |`, dates) count as units again, which is the original finding. The new test case \"a fenced block\" covers this only if the fence line falls through. Whether it does cannot be verified from the diff.",
+        "evidence_class": "inferential",
+        "causal_disposition": "unknown",
+        "proof_refs": [
+          "engine/workspec/workspec.go:141-148",
+          "engine/workspec/workspec_test.go:159"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "WARNING",
+        "location": "engine/workspec/workspec.go:127",
+        "claim": "`tables` and `inTable` are declared once per parse and never reset when the section changes. In a spec with more than one `## Units` heading, or one that re-enters the section, the first table of the later section counts as table 2 or higher. Its non-U ids (`1`, `A3`, `1b`) then stop being units, although they were accepted before the change, and the builder launch is denied.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/workspec/workspec.go:127",
+          "engine/workspec/workspec.go:137-148"
+        ]
+      },
+      {
+        "id": "F4",
+        "severity": "WARNING",
+        "location": "engine/workspec/workspec.go:145-149",
+        "claim": "The rule assumes the first table of the section is the units table. If a spec puts any other table first (a legend or a key), the real units table becomes table 2. Every non-U id in it (`1`, `A3`, `gate-validation-U1`) is then refused, and that table's own numbered rows count as units instead. Such specs were accepted before the change.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/workspec/workspec.go:145-149"
+        ]
+      },
+      {
+        "id": "F5",
+        "severity": "SUGGESTION",
+        "location": "engine/workspec/workspec.go:149",
+        "claim": "The finding is closed only for ids that do not match U1. A later table in the section whose first column holds U-form ids (for example a dependency or check table keyed `| U2 |`) still makes those rows count as units, so a launch can cite a unit that is not in the units table.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "pre-existing",
+        "proof_refs": [
+          "engine/workspec/workspec.go:149"
+        ]
+      },
+      {
+        "id": "F6",
+        "severity": "SUGGESTION",
+        "location": "engine/cmd/roles_builder_guard_test.go:110-119",
+        "claim": "The new hook test only checks that ids of other forms are accepted in the first table. No hook-level test checks that a numbered row in a second table of `## Units` is denied, so the guard behavior this fix is about is covered only by the workspec unit test. The cmd test comment cites trysm-first-use-4, not -5.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/cmd/roles_builder_guard_test.go:110-119",
+          "engine/workspec/workspec_test.go:151-172"
+        ]
+      },
+      {
+        "id": "F7",
+        "severity": "SUGGESTION",
+        "location": "engine/workspec/workspec_test.go:156-170",
+        "claim": "The workspec test does not cover a U-form id with `.`, `-` or `_` in a later table (F1), a second `## Units` section (F3), or a non-unit table placed first (F4), so the regressions above go untested.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/workspec/workspec_test.go:156-170"
+        ]
+      }
+    ],
+    "evidence": [
+      "workspec.go:103 uForm allows only U, digits, then [a-z0-9]*, so `U5.1` (listed as a valid id in docs/reference.md) does not match.",
+      "workspec.go:149 admits a row only if tables==1 or uForm matches the id.",
+      "workspec.go:127 declares tables/inTable once per parse; lines 137-140 change section without resetting them.",
+      "workspec.go:141-148: lines that are skipped (fenced, outside section, heading) never update inTable; the fenceRun branch body is not in the diff.",
+      "workspec_test.go:159 places a fence directly after the first table and expects id `2` from the second table to be refused."
+    ]
+  }
+}

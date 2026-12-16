@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/brand"
@@ -13,7 +14,8 @@ import (
 // The hooks of a plugin install: hooks.json of the plugin holds the entries an install puts in
 // settings.json, built by the same families, so the two cannot drift apart. What differs is where
 // things are: Claude Code expands CLAUDE_PLUGIN_DATA, where the engine is kept, and
-// CLAUDE_PLUGIN_ROOT, where the plugin's skills are.
+// CLAUDE_PLUGIN_ROOT, where the plugin's skills are. The builder guard differs in its command too
+// (pluginBuilderGuardCommand).
 
 const (
 	// pluginPlaceholder stands for the engine while the families build their entries: every one of
@@ -22,6 +24,48 @@ const (
 	pluginEngine      = `"${CLAUDE_PLUGIN_DATA}/bin/` + brand.EngineBinaryName + `"`
 	pluginRoot        = "${CLAUDE_PLUGIN_ROOT}"
 )
+
+// PluginHookFlag tells a hook that judges an Agent call by its agent that it is the plugin's: it then
+// judges only the plugin's own agents, named <plugin>:<role> (trysm-launch-48).
+const PluginHookFlag = "--plugin"
+
+// agentVerbs are the engine's verbs that judge an Agent call by its agent and keep the command of an
+// install, plus PluginHookFlag.
+var agentVerbs = []string{" gate-task"}
+
+// pluginBuilderGuardSeconds is how long the plugin's builder guard waits for the engine, which answers in
+// hundredths of a second when it works.
+const pluginBuilderGuardSeconds = 5
+
+// pluginBuilderGuardCommand is the command of the plugin's builder guard. With no engine it does nothing, as the
+// install's; when the engine is there and fails, is killed or does not answer in time, it denies a launch of the
+// plugin's builder, which the engine would otherwise have judged (builder-guard-fail-closed-2). The hook runs on
+// every Agent call, so the denial is decided here and not by Claude Code, and every other agent launches.
+//
+// The agent is read from the raw hook input only after the engine failed. The pattern holds unescaped quotes,
+// which a prompt that quotes the same text cannot: JSON escapes them. A status of 124 is timeout's for an engine
+// it stopped; one that ignores TERM is killed a second later and reads as status 137. Where there is no timeout
+// that takes -k, the engine runs with no limit, so that a healthy engine still answers.
+func pluginBuilderGuardCommand() string {
+	seconds := strconv.Itoa(pluginBuilderGuardSeconds)
+	limit := `timeout -k 1 ` + seconds
+	builder := brand.Name + ":" + "builder"
+	reply := `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"` +
+		brand.Name + ` builder guard: the guard could not run, because the ` + brand.Name + ` engine %s, so ` + builder +
+		` was not launched. This is not a problem with the spec: tell the user, and launch it again when the engine works."}}\n`
+	return strings.Join([]string{
+		`command -v ` + pluginEngine + ` >/dev/null 2>&1 || exit 0`,
+		`in=$(cat)`,
+		`t=; ! ` + limit + ` true 2>/dev/null || t='` + limit + `'`,
+		`out=$(printf '%s' "$in" | $t ` + pluginEngine + ` ` + BuilderGuardIdentity + ` ` + PluginHookFlag + `)`,
+		`rc=$?`,
+		`if [ "$rc" = 0 ]; then [ -z "$out" ] || printf '%s\n' "$out"; exit 0; fi`,
+		`printf '%s' "$in" | grep -q '"subagent_type"[[:space:]]*:[[:space:]]*"` + builder + `"' || exit 0`,
+		`why="failed with exit status $rc"`,
+		`[ "$rc" != 124 ] || why="did not answer in ` + seconds + ` seconds"`,
+		`printf '` + reply + `' "$why"`,
+	}, "; ")
+}
 
 // PluginDownloadScript is the path, under the plugin's root, of the script that downloads the engine,
 // which the plugin carries and an install does not need. Its hook runs it at the start of a session. The
@@ -40,34 +84,92 @@ func pluginDownloadEntry() map[string]interface{} {
 	}}}
 }
 
+// PluginAskFirstFile is the path, under the plugin's root, of the one rule the plugin adds to a session
+// (trysm-ask-first-3). Its hook prints it with no engine, so that it reaches the session that downloads
+// the engine too; what a SessionStart hook prints is added to the session.
+const PluginAskFirstFile = "hooks/ask-first.md"
+
+// pluginAskFirstCommand prints the rule unless the CLAUDE.md of the Claude directory the session reads holds
+// it already, as the owner rules block of `trysm apply` does: an installation with both gets the line once
+// (U4 of trysm-cleanup). The file is the pattern, so a block that words the line otherwise, or no CLAUDE.md,
+// leaves the rule printed. Claude Code reads CLAUDE_CONFIG_DIR, else ~/.claude. The file is the pattern, so it
+// holds exactly one line and no blank one, which would match any CLAUDE.md: the generator writes it from one
+// line, and `plugin-generate --check` refuses a file that is not what it wrote.
+func pluginAskFirstCommand() string {
+	file := `"` + pluginRoot + "/" + PluginAskFirstFile + `"`
+	return `grep -qsF -f ` + file + ` "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md" || cat ` + file
+}
+
+func pluginAskFirstEntry() map[string]interface{} {
+	return map[string]interface{}{"hooks": []interface{}{map[string]interface{}{
+		"type":    "command",
+		"command": pluginAskFirstCommand(),
+	}}}
+}
+
+// PluginBuilderModeFile is the path, under the plugin's root, of the line that tells a session with the build
+// mode `builder` which builder to launch (trysm-first-use-1). With playbook installed too, the name `builder`
+// is that of `playbook:builder`, which the guard does not judge (trysm-cleanup-10).
+const PluginBuilderModeFile = "hooks/builder-mode.md"
+
+// pluginBuilderModeCommand prints the line only in the build mode `builder`. A mode is a line that holds nothing
+// but `Build mode: <word>`, with or without a list marker; the last such line of the CLAUDE.md of the Claude
+// directory and then of the CLAUDE.local.md of the project decides, so the local file wins, and a session
+// with no such line, or in another mode, gets nothing. It runs no engine, as the ask-first hook, so it reaches
+// the session that downloads the engine too.
+func pluginBuilderModeCommand() string {
+	file := `"` + pluginRoot + "/" + PluginBuilderModeFile + `"`
+	return `[ "$(sed -n -E 's/^[[:space:]]*(([-*+]|[0-9]+\.)[[:space:]]+)?Build mode: ([a-z]+)[[:space:]]*$/\3/p' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md" "${CLAUDE_PROJECT_DIR:-.}/CLAUDE.local.md" 2>/dev/null | tail -n 1)" = builder ] && cat ` + file + ` || true`
+}
+
+func pluginBuilderModeEntry() map[string]interface{} {
+	return map[string]interface{}{"hooks": []interface{}{map[string]interface{}{
+		"type":    "command",
+		"command": pluginBuilderModeCommand(),
+	}}}
+}
+
 // homeContract finds a shared contract an entry names under the home, quoted after $HOME or bare
 // after a tilde.
 var homeContract = regexp.MustCompile(`"?(?:\$HOME|~)/\.claude/(skills/_shared/[A-Za-z0-9._-]+)"?`)
 
-// pluginFamilies are the installed families a plugin carries: all of them but the SessionEnd sync of
-// longterm-mem, which the plugin does not carry (trysm-launch-11).
-func pluginFamilies() []hookFamily {
-	var out []hookFamily
-	for _, family := range installedFamilies {
-		if family.identity != syncTriggerFamily.identity {
-			out = append(out, family)
-		}
+// propagatedFile and propagatedEmbedded find the contract a propagate command writes into the registry: the
+// file it reads, or the one the engine carries.
+var (
+	propagatedFile     = regexp.MustCompile(`--contract-file ("[^"]+")`)
+	propagatedEmbedded = regexp.MustCompile(`--embedded-contract ([A-Za-z0-9-]+)`)
+)
+
+// pluginPropagate makes a propagate command name the plugin's copy of its contract in the row it writes. The
+// row of a command that names none is the default path, skills/_shared/<contract>.md, which a project of a
+// plugin install does not hold; the install's own command leaves it, since the contract is where the install
+// puts it. The gate-task commands already name the plugin's copy.
+func pluginPropagate(command string) string {
+	if !strings.Contains(command, " propagate ") || strings.Contains(command, "--contract-path") {
+		return command
 	}
-	return out
+	if propagatedFile.MatchString(command) {
+		return propagatedFile.ReplaceAllString(command, `--contract-file $1 --contract-path $1`)
+	}
+	return propagatedEmbedded.ReplaceAllString(command, `--embedded-contract $1 --contract-path "`+strings.ReplaceAll(pluginRoot, "$", "$$")+`/skills/_shared/$1.md"`)
 }
 
 // pluginCommand is command as the plugin writes it. The redirection "&>" is spelled the POSIX way,
 // because a plain sh reads "&>" as running the command in the background.
 func pluginCommand(command string) string {
+	for _, verb := range agentVerbs {
+		command = strings.ReplaceAll(command, pluginPlaceholder+verb, pluginPlaceholder+verb+" "+PluginHookFlag)
+	}
 	command = strings.ReplaceAll(command, pluginPlaceholder, pluginEngine)
 	command = homeContract.ReplaceAllString(command, `"`+strings.ReplaceAll(pluginRoot, "$", "$$")+`/$1"`)
+	command = pluginPropagate(command)
 	return strings.ReplaceAll(command, "&>/dev/null", ">/dev/null 2>&1")
 }
 
 // PluginHooks is the content of the plugin's hooks/hooks.json.
 func PluginHooks() ([]byte, error) {
-	hooks := map[string][]interface{}{"SessionStart": {pluginDownloadEntry()}}
-	for _, family := range pluginFamilies() {
+	hooks := map[string][]interface{}{"SessionStart": {pluginDownloadEntry(), pluginAskFirstEntry(), pluginBuilderModeEntry()}}
+	for _, family := range installedFamilies {
 		for _, spec := range family.specs {
 			entry := family.build(pluginPlaceholder, spec)
 			inner, ok := entry["hooks"].([]interface{})
@@ -79,7 +181,11 @@ func PluginHooks() ([]byte, error) {
 				if !ok {
 					return nil, fmt.Errorf("settings: a hook of %s is not an object", family.label(spec))
 				}
-				hook["command"] = pluginCommand(commandOf(hook))
+				if family.identity == BuilderGuardIdentity {
+					hook["command"] = pluginBuilderGuardCommand()
+				} else {
+					hook["command"] = pluginCommand(commandOf(hook))
+				}
 			}
 			hooks[spec.event] = append(hooks[spec.event], entry)
 		}

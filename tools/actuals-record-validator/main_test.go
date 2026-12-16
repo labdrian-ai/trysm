@@ -115,7 +115,7 @@ func newRepo(t *testing.T) string {
 	return repo
 }
 
-// storeResults stores in repo, as `labdrian review record` does, one result of the change for each launch given: a
+// storeResults stores in repo, as `trysm review record` does, one result of the change for each launch given: a
 // launch is the rows it was sent. It returns repo.
 func storeResults(t *testing.T, repo, change string, launches ...[]string) string {
 	t.Helper()
@@ -783,6 +783,37 @@ func TestResultsInTheLegacyFolderAreCountedWithThoseOfEdd(t *testing.T) {
 	}
 }
 
+// A refusal about the count names both results folders of the change, since the results it counted, or did not find,
+// may be in either: a repository with only the legacy one is not told to look in a folder it does not have
+// (edd-rename-11).
+func TestLensCountRefusalsNameBothResultsFolders(t *testing.T) {
+	legacyOnly := storeResults(t, newRepo(t), "sample-change", []string{"default", "readability"})
+	if err := os.MkdirAll(filepath.Join(legacyOnly, "odd"), 0o755); err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+	if err := os.Rename(filepath.Join(legacyOnly, "edd", "review-results"), filepath.Join(legacyOnly, "odd", "review-results")); err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+	cases := map[string]struct {
+		claimed any
+		repo    string
+	}{
+		"a different count":             {5, legacyOnly},
+		"an omitted count":              {nil, legacyOnly},
+		"a count with no stored result": {4, newRepo(t)},
+	}
+	const want = "edd/review-results/sample-change and odd/review-results/sample-change"
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			code, output := validateRecordIn(t, lensRecord(c.claimed), c.repo)
+
+			if code != exitSemanticValidation || !strings.Contains(output, want) {
+				t.Errorf("exit code = %d, output = %q; want %d and %q", code, output, exitSemanticValidation, want)
+			}
+		})
+	}
+}
+
 // A file named like a stored result that is not one cannot be counted, and the count is refused whether the record
 // claims a number or omits it: the check runs either way.
 func TestStoredResultThatIsNotAResultExitsSevenNamingTheFile(t *testing.T) {
@@ -805,32 +836,18 @@ func TestStoredResultThatIsNotAResultExitsSevenNamingTheFile(t *testing.T) {
 	}
 }
 
-// TestSpecZeroCaseScenarioWordingIsAccepted pins the rule to the SCENARIO that
-// documents it. The zero case is the one where a writer has nothing to itemize,
-// and openspec/specs/actuals-instrumentation/spec.md spells out what the record
-// must then say. The half-disclosure guard requires BOTH stems, so a scenario
-// whose own words name only the durable half describes a record the validator
-// hard-stops at exit 6 — the spec and the rule disagreeing about the same
-// sentence, which is the defect class this instrument exists to remove.
-// Feeding the scenario's own words through the validator is the only check that
-// cannot drift from it.
-func TestSpecZeroCaseScenarioWordingIsAccepted(t *testing.T) {
-	specPath := filepath.Join(repoRoot(t), filepath.FromSlash("openspec/specs/actuals-instrumentation/spec.md"))
-	body, err := os.ReadFile(specPath)
-	if err != nil {
-		t.Fatalf("read spec: %v", err)
-	}
-	const marker = "explicitly states that all counted checkpoints"
-	var scenario string
-	for _, line := range strings.Split(string(body), "\n") {
-		if strings.Contains(line, marker) {
-			scenario = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "- THEN"))
-			break
-		}
-	}
-	if scenario == "" {
-		t.Fatalf("spec.md no longer carries the zero-case scenario (%q)", marker)
-	}
+// TestZeroCaseScenarioWordingIsAccepted pins the rule to the wording of the
+// scenario that documented it. The zero case is the one where a writer has
+// nothing to itemize, and the spec of the capability (openspec/specs/
+// actuals-instrumentation/spec.md, deleted at the tag archive/pre-cleanup-history)
+// spelled out what the record must then say. The half-disclosure guard requires
+// BOTH stems, so a scenario whose own words name only the durable half describes
+// a record the validator hard-stops at exit 6 — the spec and the rule
+// disagreeing about the same sentence, which is the defect class this
+// instrument exists to remove. Feeding the scenario's own words through the
+// validator is the only check that cannot drift from it, so they are kept here.
+func TestZeroCaseScenarioWordingIsAccepted(t *testing.T) {
+	const scenario = "`variance_vs_plan` explicitly states that all counted checkpoints were durably observed and that zero were reconstructed from the closure narrative, not silently omitting comment — the zero case names BOTH halves of the split, because the half-disclosure rule rejects prose that names only one"
 	record := validRecord()
 	record["checkpoint_count"] = 1
 	record["variance_vs_plan"] = scenario

@@ -16,7 +16,8 @@ Parent: the main session, frontier, medium effort. Tiers: `references/models.md`
 
 - `trysm roles append --project P --goal G --chain C --stdin`; `payload_kind`: `progress`, `review-report`, `verify-report`, `close-report`.
 - `partial` or `blocked`: record `interrupted` with `resume_reason`.
-- Before the builder: its prompt holds one line `Spec: docs/playbook/works/<work>/spec.md, U<n>`; the builder guard refuses a launch that cites no unit of that spec's table.
+- Fields: `references/record.json`, a first record. Later: `prev_sha256` is the SHA-256 of the file the last append printed.
+- Before the builder: its prompt holds one line `Spec: docs/playbook/works/<work>/spec.md, <unit>`; the builder guard refuses a launch that cites no unit of that spec's table.
 
 ## Triggers
 
@@ -29,9 +30,10 @@ Parent: the main session, frontier, medium effort. Tiers: `references/models.md`
 
 ## Binding
 
-- `trysm review bind --base B --head H` prints `base`, `head` (full SHAs), `diff_sha256`, `paths`, `worktree`. Send `reviewer` the diff (up to 150 KB, else one launch per commit; never truncated), those, the S# criteria and the row sentences copied verbatim from `roles/reviewer/rows.json` (`recall` always).
+- `trysm review bind --base B --head H` prints `base`, `head` (full SHAs), `diff_sha256`, `paths`, `worktree`. Send `reviewer` the diff (up to 150 KB, else one launch per commit; never truncated), those, the S# criteria and the row sentences copied verbatim from `references/reviewer-rows.json` (`recall` always).
 - `trysm review record --feature F --base B --head H` (stdin; `--rows R`) stores `edd/review-results/<feature>/<head12>-<n>.json`; evidence: `review-diff`, `review-result`, `verifier-report`. Exit 2 (the reviewer's contract breaks; which checks: `references/review-record.md`): record `interrupted`, `resume_reason: review not run: <reason>`; retry once with another `model`. `review check` recomputes `diff_sha256` and trusts the record only on equality.
-- A severe finding blocks only if introduced, activated or worsened and reproduced (`unknown`: on `base` first) by `verifier` or you within 3 calls: `reviewer → builder` (rework), the file as ledger. WARNING: fix before delivery; SUGGESTION: carry. Else `reviewer → verifier`.
+- A severe finding blocks only if introduced, activated or worsened and reproduced (`unknown`: on `base` first) by `verifier` or you within 3 calls: `reviewer → builder` (rework), the file as ledger. WARNING: fix before delivery, by `reviewer → builder`, a fix round; SUGGESTION: carry. Else, and for a warning left unfixed, `reviewer → verifier`: the chain ends and `verifier` appends no record.
+- Commit what is stored under `edd/`, with `Risk: none`.
 - Clear review and a next subtask of the workflow's task: `reviewer → builder`, `payload_kind` `review-report` with that review's evidence, the subtask in the summary.
 
 ## Persistence

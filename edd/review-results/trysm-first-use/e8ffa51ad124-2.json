@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "3f5cb3b8244947395faed0192b4f4c3396f6a3ff",
+    "head": "e8ffa51ad124a0498486f10f3c82d1986a1f3c74",
+    "diff_sha256": "4fba65eaac4567ab75543b86c6349536dbb6821676e2a6e5e38d66269ddb631e",
+    "paths": [
+      "bin/lib/usage.sh",
+      "docs/reference.md",
+      "edd/review-results/README.md",
+      "engine/cmd/review.go",
+      "engine/cmd/review_record_role_test.go",
+      "engine/cmd/review_sweep.go",
+      "engine/cmd/review_test.go",
+      "engine/cmd/usage.go",
+      "engine/review/app/verify.go",
+      "engine/review/app/verify_test.go",
+      "engine/review/evidence_test.go",
+      "engine/review/handoff.go",
+      "engine/review/verdict_test.go",
+      "engine/skills/role_chain_artifact_test.go",
+      "engine/skills/role_chain_record_example_test.go",
+      "overlay.manifest",
+      "plugins/trysm/skills/role-chain/SKILL.md",
+      "plugins/trysm/skills/role-chain/references/record.json",
+      "skills/role-chain/.approval.json",
+      "skills/role-chain/SKILL.md",
+      "skills/role-chain/references/record.json"
+    ]
+  },
+  "rows": [
+    "risk-line"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "3f5cb3b8244947395faed0192b4f4c3396f6a3ff",
+      "head": "e8ffa51ad124a0498486f10f3c82d1986a1f3c74",
+      "diff_sha256": "4fba65eaac4567ab75543b86c6349536dbb6821676e2a6e5e38d66269ddb631e"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "bin/lib/usage.sh",
+        "docs/reference.md",
+        "edd/review-results/README.md",
+        "engine/cmd/review.go",
+        "engine/cmd/review_record_role_test.go",
+        "engine/cmd/review_sweep.go",
+        "engine/cmd/review_test.go",
+        "engine/cmd/usage.go",
+        "engine/review/app/verify.go",
+        "engine/review/app/verify_test.go",
+        "engine/review/evidence_test.go",
+        "engine/review/handoff.go",
+        "engine/review/verdict_test.go",
+        "engine/skills/role_chain_artifact_test.go",
+        "engine/skills/role_chain_record_example_test.go",
+        "overlay.manifest",
+        "plugins/trysm/skills/role-chain/SKILL.md",
+        "plugins/trysm/skills/role-chain/references/record.json",
+        "skills/role-chain/.approval.json",
+        "skills/role-chain/SKILL.md",
+        "skills/role-chain/references/record.json"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "SUGGESTION",
+        "location": "engine/cmd/review.go:330-332",
+        "claim": "The new commit reminder is printed only by the two `review record` paths. `review verify` also stores a file under edd/review-results (<head12>-<n>.verifier.json), but the diff adds no reminder to it. A parent that commits the result when `record` says to, then runs `verify`, can leave the verdict untracked unless it also follows the SKILL.md line about committing everything under edd/. S4 asks only for `record`, so this is an improvement, not a criterion violation.",
+        "evidence_class": "inferential",
+        "causal_disposition": "unknown",
+        "proof_refs": [
+          "engine/cmd/review.go:330-332",
+          "engine/cmd/review_sweep.go:159",
+          "skills/role-chain/SKILL.md:36"
+        ]
+      }
+    ],
+    "evidence": [
+      "S1: VerifiedHandoff sets builder when the outcome is Blocks, verifier when it is Clear with an empty Fix list, and leaves to_role empty otherwise. The caller in engine/review/app/verify.go now passes the whole decision.",
+      "S2: the new test TestVerifyOfAWarningNamesNobodyAndTheChainAcceptsAFixRound builds builder->reviewer and then reviewer->builder and checks it with roles.VerifyChain. This was read, not run.",
+      "S3: references/record.json was read as a first builder->reviewer record with a zero prev_sha256, and a test parses and chain-verifies it. The test was not run.",
+      "S4: commitStoredRecord is printed to stderr in both reportRecorded and runReviewRecordRole.",
+      "S5: the changed text in docs/reference.md, the README, SKILL.md, usage.go and usage.sh was compared with the VerifiedHandoff logic, and no contradiction was found within what the diff shows.",
+      "Risk item 3 (contracts others consume): the to_role change in the verify skeleton and the signature change of VerifiedHandoff were inspected. Only the diff was available, so consumers outside it could not be checked."
+    ]
+  }
+}

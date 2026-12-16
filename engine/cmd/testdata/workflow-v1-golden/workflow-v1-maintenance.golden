@@ -126,11 +126,11 @@ the log, line by line (version, seq, kind, payload, observations, SHA-256 of the
   v1 1 started [memory:engram=unavailable memory:longterm-mem=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] 5a767cb9f502176b63a71b23fdfa9fc651ef911870c03ff39d0f76435c1dbeda
   v1 2 stage_recorded stage="inspect" [memory:engram=unavailable memory:longterm-mem=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] feab14c749946a649fa441963ac6348f09243ce5735b8a6216669d295c45273f
   v1 3 stage_recorded stage="isolate-smallest-change" [memory:engram=unavailable memory:longterm-mem=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] 06b6b7b8ff33184cf30b9e9c19df799679943a432e9b9251aa4b85009f485d01
-  v1 4 stage_recorded stage="repair" [memory:engram=unavailable memory:longterm-mem=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] 020549b04ea005ec8fc19428cf0b8d8e4d9711a00b225b2800e9705b3381cd74
-  v1 5 stage_recorded stage="validate" [memory:engram=unavailable memory:longterm-mem=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] 4985754df719622caf7594ec9578657b885924f59792105fac5e9cb590ed312b
-  v1 6 stage_recorded stage="report" [memory:engram=unavailable memory:longterm-mem=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] fa21054e71d283d8647505b83b86f3107bc5ef7b9756c77c21a9b2e536d9cfb5
-  v1 7 verified checked.profile="maintenance" [memory:engram=unavailable memory:longterm-mem=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] 00610c1c3a4242461d114da3c87a4a08d4031ebf872b67167374ce4ca4140a83
-  v1 8 closed outcome="completed" [memory:engram=unavailable memory:longterm-mem=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] bd14dc82debd3d4a2770a918b80cbbab2be397aa1256bd16c4843a0c0cbf85c7
+  v1 4 stage_recorded stage="repair" [memory:memorycard=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] c98341b8fbe3da52a479d47dfa07fac8ca0bc6d3abcfbcd70caf39810368f967
+  v1 5 stage_recorded stage="validate" [memory:memorycard=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] 5abadbacac354edf5ada7a0d0755bf1675001827ea7f6c07b653b9e3554430c6
+  v1 6 stage_recorded stage="report" [memory:memorycard=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] de2c0aecc0a32e39f0f447e831c715faa0729a5f38257477f66cc96c8f42f4e0
+  v1 7 verified checked.profile="maintenance" [memory:memorycard=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] 374ee9d9b812166bdfa66b9bd5551e9eef364629a81b80ba8fedc4daa09b47c9
+  v1 8 closed outcome="completed" [memory:memorycard=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] deb85185bb686b1dd5f60459b5ec9ad03949ccd29cc613a3ddc99436cd76393d
 
 == maintenance, from its created log ==
 
@@ -250,10 +250,10 @@ exit: 0
 
 the log, line by line (version, seq, kind, payload, observations, SHA-256 of the line with the timestamp and chain digests masked):
   v1 0 created [memory:engram=unavailable memory:longterm-mem=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] 2dddcb2c967021cffe95854290abaf2b954085f88896025a557e8409fdf04462
-  v1 1 started [memory:engram=unavailable memory:longterm-mem=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] bdf6c83b9af792a6288809802f0e19280e5d49e0157e449d28addaaab8379e9e
-  v1 2 paused [memory:engram=unavailable memory:longterm-mem=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] 2c2c5bab60b21df392a9afe78a73915a2b8e78098d96029b5c78b6d400df2dce
-  v1 3 resumed [memory:engram=unavailable memory:longterm-mem=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] 86d0a0d1e5fca49c0a34e2784da64fac05ae378bda030212bdedbaee73a4df8d
-  v1 4 stage_recorded stage="inspect" [memory:engram=unavailable memory:longterm-mem=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] 49fd4a14debc67cd0b9def54556f1c07fcc2795ed8fdcd7af61724d0d38e0ee1
-  v1 5 verified checked.profile="maintenance" [memory:engram=unavailable memory:longterm-mem=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] 70705d7830a254352e9f8115e23f6c75d5bfec129599521eb8d5b036e411edcb
-  v1 6 closed outcome="abandoned" reason="no longer needed" [memory:engram=unavailable memory:longterm-mem=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] 170c21ebbb2a39eff61331cafb25f95cf61a5548f77244ec89251901ed2cff2f
+  v1 1 started [memory:memorycard=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] 41e7e4c873ca5c12b71e6229ba5e1be94a16bf4c3e3b871d9b672d43797e2eb3
+  v1 2 paused [memory:memorycard=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] bab2b32f581241df0f26789ec72ae57d1bc277d304ea6e61b8fd4d9d2bccf36a
+  v1 3 resumed [memory:memorycard=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] af8a856a5df468e7632485619d2e9ab929297f98883a0c42b1d8fb28b749eeff
+  v1 4 stage_recorded stage="inspect" [memory:memorycard=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] 9d7332871ad52d873d7deead5c71119c415c239d5954a3db7eda4ae87a66aa46
+  v1 5 verified checked.profile="maintenance" [memory:memorycard=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] b67cf2e5247648ac81b3f906caac1632a7e41508c0e407e06bdcfa39391cdaa7
+  v1 6 closed outcome="abandoned" reason="no longer needed" [memory:memorycard=unavailable memory:procedural-skills=unavailable gentle-ai-review=unavailable] b48a438665b6ca09a5781b27ce021d77740cc063a763ed635ea1a96abdc860a0
 

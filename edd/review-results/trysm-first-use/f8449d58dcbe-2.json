@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "6df9cf7c83291e2211d4eea856c656d6b3343e24",
+    "head": "f8449d58dcbee7958130f46a87a253d19d798c3f",
+    "diff_sha256": "c9e892462eece30f736cfea8a0e276cc3b6a00c44eb7c974f80ee34dc2af77ae",
+    "paths": [
+      "bin/lib/usage.sh",
+      "docs/playbook/works/trysm-first-use/decisions.md",
+      "docs/playbook/works/trysm-first-use/spec.md",
+      "docs/reference.md",
+      "engine/cmd/roles_builder_guard_docs_test.go",
+      "engine/cmd/roles_builder_guard_test.go",
+      "engine/cmd/usage.go",
+      "engine/skills/role_chain_artifact_test.go",
+      "engine/workspec/reason.go",
+      "engine/workspec/workspec.go",
+      "engine/workspec/workspec_test.go",
+      "plugins/trysm/skills/role-chain/SKILL.md",
+      "skills/role-chain/.approval.json",
+      "skills/role-chain/SKILL.md"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "6df9cf7c83291e2211d4eea856c656d6b3343e24",
+      "head": "f8449d58dcbee7958130f46a87a253d19d798c3f",
+      "diff_sha256": "c9e892462eece30f736cfea8a0e276cc3b6a00c44eb7c974f80ee34dc2af77ae"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "bin/lib/usage.sh",
+        "docs/playbook/works/trysm-first-use/decisions.md",
+        "docs/playbook/works/trysm-first-use/spec.md",
+        "docs/reference.md",
+        "engine/cmd/roles_builder_guard_docs_test.go",
+        "engine/cmd/roles_builder_guard_test.go",
+        "engine/cmd/usage.go",
+        "engine/skills/role_chain_artifact_test.go",
+        "engine/workspec/reason.go",
+        "engine/workspec/workspec.go",
+        "engine/workspec/workspec_test.go",
+        "plugins/trysm/skills/role-chain/SKILL.md",
+        "skills/role-chain/.approval.json",
+        "skills/role-chain/SKILL.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "engine/workspec/workspec.go:100",
+        "claim": "unitRow now treats any line in the ## Units section that starts '| <word with a digit> |' as a unit row. Before, only 'U<n>' rows counted. The section is bounded only by headings, so a second table inside it also counts, for example numbered checks or criteria with a row '| 1 | ...' or a dated row '| 2026-12-15 | ...'. A launch citing '1' would then be allowed even though '1' is not a row of the units table. This weakens S3 for specs whose Units section holds more than one table. No test covers a Units section with a second table.",
+        "evidence_class": "inferential",
+        "causal_disposition": "behavior-activated",
+        "proof_refs": [
+          "engine/workspec/workspec.go:36",
+          "engine/workspec/workspec.go:100"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "WARNING",
+        "location": "docs/playbook/works/trysm-first-use/spec.md:13",
+        "claim": "S2 says no text outside the history still says a unit id is U<n>, and the U1 check names `git grep 'U<n>'`. The changed spec.md still contains the literal 'U<n>' on lines 13 and 29. Unless the work spec counts as history, that grep still finds hits. The diff also does not change the README, while engine/cmd/roles_builder_guard_docs_test.go reads a README section about the builder guard. Whether the README still says 'U<n>' cannot be seen from the diff.",
+        "evidence_class": "inferential",
+        "causal_disposition": "unknown",
+        "proof_refs": [
+          "docs/playbook/works/trysm-first-use/spec.md:13",
+          "docs/playbook/works/trysm-first-use/spec.md:29"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "SUGGESTION",
+        "location": "engine/workspec/workspec.go:36",
+        "claim": "The pattern lets an id end in '.', '-' or '_'. A citation with ordinary trailing punctuation, such as 'Spec: ..., U1.', used to be refused as a bad citation. It is now parsed as the unit 'U1.' and denied with 'unit U1. is not a row', which is misleading for a typo. No test covers trailing punctuation.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/workspec/workspec.go:36"
+        ]
+      },
+      {
+        "id": "F4",
+        "severity": "SUGGESTION",
+        "location": "engine/cmd/roles_builder_guard_test.go:338-345",
+        "claim": "The new id forms (1, A3, U5.1, gate-validation-U1) are tested only at the workspec package level. No end-to-end builder-guard hook test shows such a launch allowed through the command, the cheapest observable level for S1.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/workspec/workspec_test.go:115-147"
+        ]
+      }
+    ],
+    "evidence": [
+      "unitPattern = ([0-9][A-Za-z0-9._-]*|[A-Za-z][A-Za-z._-]*[0-9][A-Za-z0-9._-]*) is anchored with ^...$ for citations. This accepts 1, 1b, A3, U5.1, gate-validation-U1 and U1, and rejects all, U, -1, .1 and 'U1:'. That matches S1.",
+      "unitRow keeps one capture group, so submatch index 1 is unchanged. The header 'Unit' and the separator '---' have no digit and do not match.",
+      "ParseDocument's doc comment says the Units section runs to the next '## ' line, so every table row in that span is a candidate unit row.",
+      "The old U<n> wording is replaced in usage.sh, usage.go, reason.go, reference.md and both role-chain SKILL.md copies. The skill approval hash is refreshed."
+    ]
+  }
+}

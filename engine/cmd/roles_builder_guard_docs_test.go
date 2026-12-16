@@ -24,11 +24,13 @@ func TestUsageDocumentsTheBuilderGuardAsInstalled(t *testing.T) {
 	for _, want := range []string{
 		"internal Claude Code PreToolUse hook command for the Agent tool (install-hooks installs it",
 		"re-run install-hooks and restart Claude Code",
-		"Spec: docs/playbook/works/<work>/spec.md, U<n>",
+		"Spec: docs/playbook/works/<work>/spec.md, <unit>",
 		"define the work and its units first",
+		"cites unit ids, words with a digit,",
 		"4194304 bytes",
 		"speed bump against building what nobody defined, not a security boundary",
 		"exit 0 always, 1 usage error",
+		"--plugin is how the plugin's hook runs it",
 	} {
 		if !strings.Contains(block, want) {
 			t.Errorf("the engine usage of the builder guard lacks %q", want)
@@ -50,7 +52,7 @@ func TestDocsDescribeTheUnitTheBuilderGuardRequires(t *testing.T) {
 	for _, doc := range []struct{ name, text, want string }{
 		{"the engine usage of the builder guard", docSection(t, engine, "engine roles builder-guard", "engine memory plan --profile"), "The launch is not held to a workflow."},
 		{"the README section of the builder guard", docSection(t, readme, "engine roles builder-guard", "overlay --help"), "The launch is not held to a workflow."},
-		{"the wrapper help", wrapper, "Spec: docs/playbook/works/<work>/spec.md, U<n>"},
+		{"the wrapper help", wrapper, "Spec: docs/playbook/works/<work>/spec.md, <unit>"},
 	} {
 		if !strings.Contains(doc.text, doc.want) {
 			t.Errorf("%s does not say %q", doc.name, doc.want)
@@ -73,9 +75,12 @@ func TestDocsDescribeTheBuilderGuard(t *testing.T) {
 		"PreToolUse",
 		"Agent",
 		"denies launching the builder",
-		"Spec: docs/playbook/works/<work>/spec.md, U<n>[, U<n>...]",
+		"Spec: docs/playbook/works/<work>/spec.md, <unit>[, <unit>...]",
 		"## Units",
 		"define the work first",
+		"A unit id is a word of letters, digits",
+		"holds at least one digit",
+		"any other id counts only in its first table",
 		"speed bump",
 		"not a security boundary",
 		"4 MiB",
@@ -83,6 +88,11 @@ func TestDocsDescribeTheBuilderGuard(t *testing.T) {
 		"re-run install-hooks",
 		"restart Claude Code",
 		"status-hooks",
+		"with --plugin: they then judge only the plugin's own",
+		"with an engine that fails the launch goes through",
+		"With no engine it does nothing.",
+		"does not answer in 5 seconds, it denies a launch of trysm:builder",
+		"lets every other agent launch",
 	} {
 		if !strings.Contains(section, want) {
 			t.Errorf("the README section of the builder guard does not say %q", want)
@@ -108,9 +118,9 @@ func TestInstallHooksSummariesNameTheBuilderGuard(t *testing.T) {
 	table := readRepositoryFile(t, "docs/development.md")
 	overlay := overlaytest.ScriptText(t)
 	sections := map[string]string{
-		"README install-hooks":         docSection(t, readme, "overlay install-hooks\n", "overlay uninstall-hooks\n"),
-		"README uninstall-hooks":       docSection(t, readme, "overlay uninstall-hooks\n", "overlay status-hooks\n"),
-		"README status-hooks":          docSection(t, readme, "overlay status-hooks\n", "overlay doctor"),
+		"README install-hooks":         docSection(t, readme, "trysm install-hooks\n", "trysm uninstall-hooks\n"),
+		"README uninstall-hooks":       docSection(t, readme, "trysm uninstall-hooks\n", "trysm status-hooks\n"),
+		"README status-hooks":          docSection(t, readme, "trysm status-hooks\n", "trysm doctor"),
 		"README table install-hooks":   docSection(t, table, "| `install-hooks` |", "| `uninstall-hooks` |"),
 		"README table uninstall-hooks": docSection(t, table, "| `uninstall-hooks` |", "| `status-hooks` |"),
 		"README table status-hooks":    docSection(t, table, "| `status-hooks` |", "| `doctor [--fix]` |"),
@@ -131,7 +141,7 @@ func TestInstallHooksSummariesNameTheBuilderGuard(t *testing.T) {
 		}
 	}
 	for name, text := range map[string]string{
-		"README roles verbs": docSection(t, readme, "overlay roles <verb>\n", "overlay review <verb>\n"),
+		"README roles verbs": docSection(t, readme, "trysm roles <verb>\n", "trysm review <verb>\n"),
 		"--help for roles":   docSection(t, overlay, "  roles <verb>                     Forward reusable-role", "  review <verb> "),
 	} {
 		if !strings.Contains(text, "builder-guard") {

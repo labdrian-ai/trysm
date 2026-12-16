@@ -42,14 +42,14 @@ cmd_install_hooks() {
   echo "  binary  : $ENGINE_BINARY"
   echo "  settings: $settings_path (backup at ${settings_path}.bak)"
   if plugin_enabled "$settings_path"; then
-    echo "  hooks   : the plugin $PLUGIN_ID runs them; settings.json keeps the SessionEnd longterm-mem sync and the codegraph wrapper"
+    echo "  hooks   : the plugin $PLUGIN_ID runs them; settings.json keeps the codegraph wrapper"
   else
-    echo "  hooks   : the overlay hook families, wired into SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, SessionEnd, and Stop:"
+    echo "  hooks   : the overlay hook families, wired into SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, and Stop:"
     echo "            deterministic scoping (minimalism-contract and anti-generic-design),"
-    echo "            the SessionEnd longterm-mem sync, the review-receipt guard,"
+    echo "            the review-receipt guard,"
     echo "            the workflow projection hooks (with the PostToolUse memory-read evidence),"
     echo "            the skills approve guard"
-    echo "            (denies the agent running 'skills approve'; a speed bump, not a security boundary),"
+    echo "            (denies the agent running 'skills approve' unless its label starts with 'agent:'; a speed bump, not a security boundary),"
     echo "            the review stop-hook"
     echo "            (on Stop, asks the agent for each thing the first commit with unfinished review steps misses, once for each session and commit),"
     echo "            the builder guard"
@@ -141,7 +141,7 @@ cmd_uninstall_hooks() {
 
   echo ""
   echo "uninstall-hooks complete."
-  echo "  Every overlay hook entry (scoping, the SessionEnd sync, the review-receipt guard,"
+  echo "  Every overlay hook entry (scoping, the review-receipt guard,"
   echo "  the workflow projection hooks, the skills approve guard, the review stop-hook, and the builder guard) has been removed from $settings_path"
   echo "  (backup at ${settings_path}.bak if the file was modified)"
   echo ""

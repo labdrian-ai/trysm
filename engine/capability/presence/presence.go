@@ -9,7 +9,6 @@ import (
 	"runtime"
 	"strconv"
 
-	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/brand"
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/capability"
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/workflow"
 )
@@ -23,8 +22,7 @@ import (
 // They are the names of what is probed, not of what a runtime can do, so they
 // belong to the prober and not to engine/capability's vocabulary.
 const (
-	CapabilityMemoryEngram      = "memory:engram"
-	CapabilityMemoryLongtermMem = "memory:longterm-mem"
+	CapabilityMemoryMemorycard  = "memory:memorycard"
 	CapabilityMemoryProcedural  = "memory:procedural-skills"
 	CapabilityGentleAIReview    = "gentle-ai-review"
 	CapabilityCredentialsClaude = "credentials:claude-code"
@@ -119,15 +117,10 @@ type presenceCheck struct {
 
 // fileChecks are the per-user file signals, keyed by capability name.
 var fileChecks = map[string]presenceCheck{
-	CapabilityMemoryEngram: {
-		rel:     []string{".engram", "engram.db"},
-		subject: "the Engram database file",
+	CapabilityMemoryMemorycard: {
+		rel:     []string{".memorycard", "memory.db"},
+		subject: "the memorycard store file",
 		limit:   "not opened, so its contents and health are unverified",
-	},
-	CapabilityMemoryLongtermMem: {
-		rel:     []string{brand.DataDirName, "longterm-mem-registration.json"},
-		subject: "the longterm-mem registration record",
-		limit:   "not opened; whether a runtime has the MCP server loaded is unverified",
 	},
 	CapabilityCredentialsClaude: {
 		rel:     []string{".claude", ".credentials.json"},

@@ -1,23 +1,23 @@
 # trysm CLI reference
 
 ```
-overlay bootstrap
+trysm bootstrap
     One-time setup: init repo, seed upstream, create main. Needs gentle-ai on PATH:
     without it, it stops with exit 1 before it writes anything.
 
-overlay capture [--target claude] [--from-backup <tarball>]
+trysm capture [--target claude] [--from-backup <tarball>]
     Refresh upstream from target (default: claude).
     --from-backup reads from a specific backup tarball instead of live files.
     Needs gentle-ai on PATH: without it, it stops with exit 1 and says so.
 
-overlay apply [--target claude|all]
+trysm apply [--target claude|all]
     Merge upstream into main and deploy to target(s) (default: all). Backs up each
     target's currently-deployed managed files first (retains last 3, auto-pruned),
     then records the deployed release version + content digest per target.
     Where ~/.claude/settings.json enables the plugin trysm@trysm, the skills, agents and output style the
     plugin carries are not copied (see migrate-to-plugin), and apply says so.
 
-overlay self-update
+trysm self-update
     Fast-forward ONLY local main (never the current branch), then return to the
     branch you were on. Converges to the latest published release tag (never past
     it, even when origin/main carries untagged commits beyond that tag); before the
@@ -25,12 +25,12 @@ overlay self-update
     Refuses (exit 1) on a dirty tracked tree, a local main ahead of origin/main, or
     no 'origin' remote. Untracked files never block it.
 
-overlay update
+trysm update
     Read-only: report the latest published release and each target's recorded
     version (up-to-date/behind/never deployed). Refreshes only cached tags/remote
     refs -- never a branch head, the working tree, target files, or state.
 
-overlay restore --target claude [--list] [--backup TIMESTAMP]
+trysm restore --target claude [--list] [--backup TIMESTAMP]
     DESTRUCTIVE: rolls a single target back from one of its retained backups (up to
     3, auto-pruned; default: most recent). Refuses --target all. --list shows
     retained backups (timestamp, version) without changing anything. Where the plugin is enabled, what it
@@ -38,25 +38,25 @@ overlay restore --target claude [--list] [--backup TIMESTAMP]
     TIMESTAMP picks a specific one. Exits non-zero without touching any file when
     the target has no backups. Performs zero git operations.
 
-overlay targets
+trysm targets
     Read-only: print the target catalog, one target per line as <name><TAB><kind>
     (kind: copy or package), in the order --target all expands to. Takes no
     arguments. Front-ends read this list instead of keeping their own, so they
     never act on a target they did not show.
 
-overlay version [--fetch] (also: --version)
+trysm version [--fetch] (also: --version)
     Read-only: print this clone's current release version (from local main) and
     each target's recorded deployed version, naming any that are behind. It uses
     the tags already in the clone and does not touch the network; --fetch
     fetches the release tags from origin first.
     Never-deployed targets are reported honestly, never fabricated.
 
-overlay status [--target claude|all] [--full]
+trysm status [--target claude|all] [--full]
     Show branch, a summary of upstream..main with its file list cut to 50 lines
     (--full: no cut), and per-file drift per target (default: all). Each error names
     the usage or command that recovers from it.
 
-overlay sync-check [--target claude|all] [--check-origin|--fetch]
+trysm sync-check [--target claude|all] [--check-origin|--fetch]
     Without gentle-ai on PATH there is no sync to validate: it prints that it does not
     apply, with no VERDICT line, and exits 0. With it:
     Validate gentle-ai sync state: UPSTREAM_CHANGED and OVERLAY_NOT_DEPLOYED per
@@ -65,13 +65,15 @@ overlay sync-check [--target claude|all] [--check-origin|--fetch]
     cached-ref comparison (no network call); --check-origin (alias --fetch) runs
     'git fetch origin' first for a live count.
 
-overlay install-hooks
+trysm install-hooks
     Build the Go engine binary and wire the overlay's hook families into
     ~/.claude/settings.json: the deterministic-scoping pairs (minimalism-contract and
-    anti-generic-design), a SessionEnd entry that fires a non-blocking longterm-mem
-    sync at session close, the review-receipt guard, the workflow
+    anti-generic-design), the review-receipt guard, the workflow
     projection hooks, the skills approve guard, the review stop-hook on Stop, and the
-    builder guard on the Agent tool (each described below). It writes no "agent" key and no
+    builder guard on the Agent tool (each described below). It writes no SessionEnd entry. An install
+    made before this one holds a SessionEnd entry that runs sync-trigger, a verb that is gone: install-hooks
+    removes the SessionEnd entry that an older version wrote to run sync-trigger, and no other SessionEnd entry is
+    touched. It writes no "agent" key and no
     "outputStyle" key: the playbook plugin owns them. It does change an "outputStyle" key that holds
     "labdrian", the style an older install wrote, to "trysm", once ~/.claude/output-styles/trysm.md is deployed
     (run apply first); any other value is the owner's and stays. Backs up settings.json to
@@ -84,10 +86,10 @@ overlay install-hooks
     field of the entry is kept, and the install prints a notice on stderr when it replaced one. A codegraph
     reinstall writes the bare command back: run install-hooks again.
     Where settings.json enables the plugin trysm@trysm, the plugin runs the hooks: install-hooks removes
-    the entries the plugin runs too, keeps the SessionEnd longterm-mem sync and the codegraph wrapper, and
-    sets an "outputStyle" of ours to "trysm:trysm".
+    the entries the plugin runs too, keeps the codegraph wrapper, and
+    sets an "outputStyle" of ours to "trysm:trysm"; it writes no hooks of its own there, since the plugin carries them all.
 
-overlay migrate-to-plugin
+trysm migrate-to-plugin
     Turn an installation made by apply and install-hooks into one of the plugin, in the Claude Code home of
     CLAUDE_CONFIG_DIR (default ~/.claude). It installs the plugin with the claude CLI (adding the
     marketplaces the home does not declare), and only when settings.json then enables it: runs the merge of
@@ -95,24 +97,57 @@ overlay migrate-to-plugin
     and output style) and the engine under its former name once no settings.json names it. A file is
     removed only when a commit of main, local or of origin, holds it byte for byte at the same path (of what is
     checked out, where there is no main), so an edited file, and one reached through a link, stays and is named. What the plugin does not carry stays: its
-    other skills and agents, the owner rules, longterm-mem and the data. settings.json as it was and every
+    other skills and agents, the owner rules and the data. settings.json as it was and every
     removed file are copied under ~/.trysm/backups/plugin-migration/; a run that removes no file and leaves
     settings.json as it was keeps no backup, as running it again does.
     Other Claude Code homes are not touched: run it again with CLAUDE_CONFIG_DIR set for each. To go back,
     `claude plugin uninstall trysm@trysm`, then apply and install-hooks, and set "outputStyle" back by hand.
 
-overlay uninstall-hooks
+trysm retire-longterm-mem [--dry-run]
+    Take longterm-mem off an installation that has it (remove-longterm-mem-6). It runs `engine retire-longterm-mem`
+    with the settings.json of CLAUDE_CONFIG_DIR (default ~/.claude) and the data directory ~/.trysm, in this order, and
+    stops at the first step that fails, which leaves an installation that still works: it archives each vault of
+    ~/.trysm/vaults.json as a tar.gz under ~/.trysm/archive/longterm-mem/vaults/ and leaves the vault where it is (a link
+    inside a vault is stored as a link, never followed; a vault whose directory is missing is said, not a failure; an
+    archive that is there already is read back against the sha256 of ~/.trysm/archive/longterm-mem/MANIFEST.json and
+    never written over, and one the manifest has no entry for, which a run that stopped between the archive and the
+    manifest leaves, is not read as the archive: the verb sets an archive the manifest has no entry for aside as
+    <name>.unrecorded-<n> and archives the vault again); it moves vaults.json, ~/.trysm/longterm-mem/ (the install
+    state, the record of the runtimes it was installed for), ~/.trysm/longterm-mem-registration.json and the lock file
+    ~/.trysm/.installed-targets.flock under ~/.trysm/archive/longterm-mem/state/, and refuses to write over a file that is
+    there; it removes the longterm-mem entry of ~/.claude.json only when it is exactly the one this product registered
+    (type stdio, args mcp, command the binary under ~/.trysm or under the directory it was called before the rename;
+    any other entry of that name stays, with its reason, and a mcpServers that is not an object is said and left as it
+    is), the entry being the one in the ~/.claude.json of the home directory, where longterm-mem registered it, whatever
+    CLAUDE_CONFIG_DIR says; a mcpServers key, or a longterm-mem key inside it, written twice in ~/.claude.json stops the
+    run, and a ~/.claude.json that is not the same when it is read again just before its replacement is not written
+    over (a change in the instant between that read and the replacement is not seen, so close Claude Code first). It removes the SessionEnd hook command that runs sync-trigger from settings.json (a hook
+    item that is not an object stays), each file copied first under ~/.trysm/archive/longterm-mem/backups/; and it
+    removes the binary ~/.trysm/bin/longterm-mem, and the one of the former directory, but it keeps the file that the command
+    of an entry named longterm-mem which stays reaches, whatever way it spells the path; a command named longterm-mem
+    that is not an absolute path keeps the binary too, and the report says so. Last, it moves
+    skills/knowledge-ingestion/SKILL.md and skills/_shared/ingested-observation-contract.md of the Claude Code home into
+    ~/.trysm/archive/longterm-mem/skills/: `apply` copies files and never removes one, so an older install keeps them.
+    A file of one of those names that does not name longterm-mem stays, and so does one that is a link or is reached
+    through a linked directory under the Claude Code home (the report says why, and the file is the owner's to move); anything at the archive's name
+    but the same bytes stops the run, and the directory of the skill goes only when it is empty. A Claude Code home
+    other than the one of CLAUDE_CONFIG_DIR keeps its copies until the verb is run with it. Nothing is deleted but the
+    binary, which is a build product, and that empty directory: the only way back is the archive. --dry-run says each step it would take and changes nothing. A second run finds nothing to do and says so.
+    Close Claude Code first: it rewrites ~/.claude.json while it runs. No other command runs it.
+
+trysm uninstall-hooks
     Remove every overlay hook entry (each family install-hooks wires, projection, approve
     guard, review stop-hook and builder guard included, and the "agent" and "outputStyle" keys
     an older install wrote, only while they hold exactly "foreman", and "trysm" or its former name "labdrian") from
     ~/.claude/settings.json, including entries left
-    by contracts retired in earlier versions, leaving all other keys and hooks intact (on Stop,
+    by contracts retired in earlier versions and the SessionEnd entry that an older version wrote to run sync-trigger,
+    leaving all other keys and hooks intact (a SessionEnd entry that is not that one stays; on Stop,
     only the review stop-hook entry is removed). The wrapped codegraph prompt hook is written back as the bare
     "codegraph prompt-hook" command, in place.
 
-overlay status-hooks
+trysm status-hooks
     Check overlay installation health: binary present, hooks wired, contracts readable.
-    If the engine binary is missing, exits non-zero and directs users to run `overlay install-hooks`.
+    If the engine binary is missing, exits non-zero and directs users to run `trysm install-hooks`.
     Where settings.json enables the plugin trysm@trysm, the hooks and the contract the plugin carries are not
     looked for: one check says so, and warns while settings.json still holds a hook the plugin runs too.
     On a machine that holds the engine only under its former name (gentle-ai-overlay) it runs that one,
@@ -123,8 +158,11 @@ overlay status-hooks
     The builder guard is checked the same way, and even installed it is a speed bump.
     The codegraph prompt hook is checked too: a warning when the bare "codegraph prompt-hook" command is back
     (install-hooks wraps it again); wrapped, or no such entry, is ok.
+    It looks for no SessionEnd entry, since none is installed; it reports the SessionEnd entry that an older
+    version wrote to run sync-trigger as one more line, a warning that says to run install-hooks, which takes
+    the entry out, and says nothing when there is none.
 
-overlay doctor [--fix]
+trysm doctor [--fix]
     Read-only host-toolchain preflight: checks go (required), gentle-ai (optional: PASS when
     it is on PATH, INFO when it is not, never WARN or FAIL), bat/rg/fd/sd/eza,
     the engine binary, the skill registry of the project (judged by the engine, the check
@@ -137,20 +175,20 @@ overlay doctor [--fix]
     (bat rg fd sd eza) via Homebrew (best-effort, non-fatal), then re-check and
     report the result.
 
-overlay tui
+trysm tui
     Launch the Go/Bubbletea TUI front-end (target selection + gentle-ai sync dashboard).
 
-overlay install-alias [name]
+trysm install-alias [name]
     Symlink a `trysm` command into ~/.local/bin (run once per machine), then `trysm tui`.
 
-overlay gadu-generate [--check]
+trysm gadu-generate [--check]
     Forward to the engine `gadu-generate` command with OVERLAY_DIR set to this repo root.
     Regenerates (or checks), for each of the eight roles
     - agents/<role>.md
     from roles/<role>/body.md and the table of engine/agentgen/roles.go.
     The verb keeps the name it had when the same run also wrote the GADU operator.
 
-overlay validate-entry-contract --schema PATH --instance PATH [--exists-root PATH]
+trysm validate-entry-contract --schema PATH --instance PATH [--exists-root PATH]
     Build and run the isolated v2 entry-contract validator from a temporary binary.
     Relative paths resolve from the caller's working directory. Exit codes 2-7 are
     preserved; no installed skill root is modified. Exit 7 means the instance
@@ -159,7 +197,25 @@ overlay validate-entry-contract --schema PATH --instance PATH [--exists-root PAT
     declared openspec_path under that root; it is off by default and is an
     inception-time check for a live change directory, never for archived history.
 
-overlay skills <verb>
+trysm deterministic-checks <normalize|check> [--top-n N] [--out-dir DIR]
+    Build tools/deterministic-check-runner and run it from a temporary binary, in the caller's directory, on the Go
+    modules under it. The set is fixed: gofmt, go vet, staticcheck and deadcode, and deadcode does not block.
+    `check` changes nothing in the repository: it prints one row per check, with at most --top-n finding excerpts
+    (default 5), and writes the full logs to --out-dir (default the system's temporary directory), which must be
+    outside the repository. `normalize` applies the fixers (gofmt -w) and is the only subcommand that changes files.
+    Exit 0 passed, 1 verification failed, 2 invalid usage, 3 the tooling failed or could not be built.
+
+trysm archive-reconcile [--repo PATH] [--known-gaps PATH]
+    Build tools/archive-reconcile and run it from a temporary binary. It reads openspec/changes/ of --repo (default
+    the caller's directory) and reports each change whose tasks.md checkboxes are all checked and that was never
+    archived, saying whether its delta capabilities were promoted into openspec/specs/. A change with no checkbox to
+    read is reported as undetermined, never skipped. --known-gaps names a ledger, one change directory name per line
+    ('#' starts a comment): a listed change that is stranded or undetermined does not fail the run, and a listed
+    change that is neither fails it as a stale waiver.
+    Exit 0 no unwaived stranded change, 1 at least one, 2 invalid usage, 3 no complete verdict, a stale waiver, or
+    the guard could not be built.
+
+trysm skills <verb>
     Manage the skills registry (skills.registry.yaml) and overlay.manifest.
     list         [--registry <path>]                                               print sorted registry entries (id, source type, update strategy, targets)
     status       [--registry <path>]                                               print count summary (total / core / custom)
@@ -261,7 +317,7 @@ overlay skills <verb>
     reverse, so install and adopt can wait up to twice the lock bound (2 seconds each) when both are busy. project-status
     takes a shared lock on the project, so it never reports a project between a writer's renames.
 
-overlay roles <verb>
+trysm roles <verb>
     Forward reusable-role handoff verbs to the engine unchanged. Roles are data only: a closed
     vocabulary (builder, sweeper, reviewer, verifier, with the sweeper optional and the verifier terminal) and a typed RoleHandoff record chained by SHA-256 to
     the previous record. A v2 record may carry an optional `memory_directive` (a MemoryDirective
@@ -284,7 +340,7 @@ overlay roles <verb>
                                                                                   `engine roles builder-guard`). It denies launching the builder
                                                                                   when its prompt cites no unit of a work spec. Exit 0 always, 1 usage error
 
-overlay review <verb>
+trysm review <verb>
     Forward review binding, storage, exemption, delivery-check and launch verbs to the engine unchanged. `launch` is the one
     verb that starts a reviewer, on Claude Code with no tool; no other verb launches an agent or dispatches work: a reviewer's or a
     verifier's reply is a file somebody else produced. What is stored
@@ -308,7 +364,7 @@ overlay review <verb>
         inspection that is not completed, paths that differ, a finding id that is missing or repeats, a
         severity, evidence class or disposition outside its enumeration, a BLOCKER or CRITICAL with no proof
         reference, a finding location that is not `path:line` or `path:start-end`, a reply above 1 MiB), and store it with the binding and the lens rows the reviewer was
-        sent (--rows, required: the ids of the rows of roles/reviewer/rows.json, default, readability,
+        sent (--rows, required: the ids of the rows of skills/role-chain/references/reviewer-rows.json, default, readability,
         risk-line, hunt and recall, separated by commas with no space and none written twice; the lens count of a change is the
         number of rows its stored results record) as
         edd/review-results/<feature>/<head12>-<n>.json. <feature> is one safe path segment, <n> one more than
@@ -316,11 +372,14 @@ overlay review <verb>
         and no input leads outside edd/review-results/ (a symbolic link on the way is refused). The engine still
         reads the legacy odd/review-results/ and writes nothing there: the records of a feature are the union of
         the names of both folders (so <n> counts both), and a name in both folders is read only when the two files
-        hold the same bytes. stdout is the
+        hold the same bytes. A name the legacy folder takes while a record is being written (an
+        installation from before the rename does not know edd) fails the verb, naming both files, and the
+        head stays refused until a person removes one. stdout is the
         RoleHandoff skeleton for `roles append --stdin` (payload_kind review-report, payload_sha256 of the
         stored file, evidence review-diff and review-result); stderr says where the result is stored. The
         parent of the chain fills project_id, goal_id, chain_id, seq, prev_sha256, to_role and
-        context.summary, and `roles validate` refuses the skeleton until it does. A reply that breaks a rule
+        context.summary, and `roles validate` refuses the skeleton until it does. stderr also says to commit the
+        stored file with the trailer 'Risk: none', for this role and for the sweeper. A reply that breaks a rule
         writes nothing and the error names the rule. Exit 0 stored, 2 reply refused, 1 usage error, rows
         that are not rows of the canonical file or any other failure.
     verify --feature <name> --stored <result> [--verdicts <file>|-] [--cwd <repo>]
@@ -334,7 +393,9 @@ overlay review <verb>
         store the reply beside the result as edd/review-results/<feature>/<head12>-<n>.verifier.json (also for the
         verdict of a result of the legacy folder), never over an existing file. The candidate is the one stored with the result. stdout is the skeleton of
         `record` for the same result with the evidence verifier-report added and to_role filled (builder
-        when the review blocks, verifier when it is clear, none when a check did not run); stderr says
+        when the review blocks, verifier when it is clear and no warning is left to fix, else none: the parent
+        fills it, builder for a fix round, verifier for a warning left unfixed, since the verifier ends the chain,
+        or once a check that did not run has run); stderr says
         where the verdict is stored and what was decided. A candidate is corrected at most once: a verdict
         that blocks another head of a base whose review a stored verdict already blocked is refused and
         stores nothing. A reply that breaks a rule writes nothing and the error names the rule. Exit 0
@@ -453,9 +514,8 @@ overlay review <verb>
         `{"feature", "outcome": clear or refused, "reason"}`, `[]` for `no-feature`). Every refusal and any failure of
         git or of the store is one line `error: review anchor: <reason>` on stderr and nothing on stdout. Nothing is
         stored. The job refuses a merge only once the owner marks it a required check in the branch protection of the
-        repository, and a pull request whose commits were reviewed only by gentle-ai receipts is refused. The gate
-        for openspec archives (`tools/archive-anchor-gate`) is not changed. Exit 0 verified or no-feature, 1 usage
-        error, refusal or any other failure.
+        repository, and a pull request whose commits were reviewed only by gentle-ai receipts is refused. Exit 0
+        verified or no-feature, 1 usage error, refusal or any other failure.
     launch --runtime claude --feature <name> --base <rev> --head <rev> --rows <id,id> --model <model> [--cwd <repo>]
         This is the one verb that starts a reviewer, on Claude Code with no tool. It reads the brief on stdin, binds the candidate as
         `bind` does (making or reusing the detached worktree) and runs one tool-free `claude --print
@@ -466,7 +526,7 @@ overlay review <verb>
         diff --no-renames -U3` in one fenced block, refused with the brief when both are over the reply
         limit. Its stdout is the reply; one with nothing but white space is no answer. `--runtime` takes `claude` alone:
         --runtime must be claude. `--model` is
-        required and passed through, with no default. Refused before the reviewer starts, as exit 1: an unsafe feature, rows that are not rows of `roles/reviewer/rows.json`,
+        required and passed through, with no default. Refused before the reviewer starts, as exit 1: an unsafe feature, rows that are not rows of `skills/role-chain/references/reviewer-rows.json`,
         a model that is empty, starts with `-` or holds a control character, a candidate over the 150000-byte limit of
         one launch (split it into one launch per commit), and a brief that is empty, not UTF-8, over the reply limit or
         that does not name the full base, the full head, the diff_sha256 and the worktree path of the binding. A claude
@@ -523,7 +583,7 @@ overlay review <verb>
         review steps misses, each thing once for each session and commit. Exit 0 always, 1
         usage error.
 
-overlay memory <verb>
+trysm memory <verb>
     Forward memory-directive verbs to the engine unchanged. Read-only: it only plans what memory
     a caller may read (scope, sources, and identifying filters) and never queries or writes
     memory itself; executing a plan is a runtime adapter's responsibility outside this overlay
@@ -541,6 +601,13 @@ overlay memory <verb>
         from that Goal. Exit 0 on a resolved
         plan, 2 on a refused or invalid input, 1 on a usage error or a failed write of the plan.
         This form tries a directive before a workflow records it.
+        The source of memorycard is named `memorycard`. A directive, a Goal, a handoff or a workflow log
+        written while the plan named it `engram` is read as `memorycard`, and nothing is rewritten:
+        its bytes stay as they were, because the digest of a profile snapshot and the chain of a log are
+        over them, and what a verb appends after them names `memorycard`: the dependencies
+        (`memory:memorycard`) and the directives of a Goal or a role handoff that `create` and `narrow`
+        copy into the event, which are written under `memorycard` while the Goal and the handoff stay as
+        they are. A directive that lists both names lists the source twice and is refused.
     plan --project <id> --workflow <id>
         Print the plan the memory gate applies to the workflow, computed from its log alone, in
         the same JSON: the profile's ceiling (from the profile snapshot the log carries) narrowed
@@ -555,10 +622,9 @@ overlay memory <verb>
     plan --instructions [--project <id> --workflow <id>]
         Print that plan as the memory instructions an agent follows (C23 M6), the same block the
         SessionStart hook puts into a session and gate-task appends to a sub-agent's prompt:
-        the sources to read from, the project each source is read with (Engram by the name it
-        gives the workflow's identity, longterm-mem by the plan's project), under scope goal the
-        goal to pass to every longterm-mem query and the `goal:<id>/` topic_key prefix of a goal's
-        Engram records, and that writes are not limited;
+        the sources to read from, the project each source is read with (memorycard by the name it
+        gives the workflow's identity), under scope goal the `goal:<id>/` topic_key prefix of a
+        goal's memorycard records, and that writes are not limited;
         under scope none it says to read no memory. With --project and --workflow it is that
         workflow's; without them, `trysm memory plan --instructions` reads the binding of the
         repository of the working directory, and when no workflow is bound it prints that no
@@ -566,19 +632,18 @@ overlay memory <verb>
         followed, or a closed one, is refused with the hook's own warning (exit 2). It does not
         combine with --profile, --goal, --goal-directive or --handoff-directive (exit 1).
 
-overlay workflow <verb>
+trysm workflow <verb>
     Forward standalone workflow lifecycle verbs (Phase 6) to the engine unchanged: create,
     start, pause, resume, narrow, stage, verify, close, and status, plus the session-binding verbs bind,
-    unbind, and binding (Phase 7, described after status), and open, which opens the workflow of one
-    task of an ODD feature (described after binding). A workflow is its own append-only,
+    unbind, and binding (Phase 7, described after status). A workflow is its own append-only,
     hash-chained event log stored outside the repository at
     $XDG_STATE_HOME/trysm/workflows/<project_id>/<workflow_id>.jsonl (or
     $HOME/.local/state/... when XDG_STATE_HOME is unset), keyed by project_id so every git
     worktree of a project observes the same workflow. Lifecycle operations never need Gentle AI,
     a runtime, memory, or auth to be present: a declared dependency that is
     unavailable is recorded as an "unavailable" observation on the event, never hidden; a
-    dependency is recorded "available" only when its file or binary is seen by stat (the Engram
-    database, the longterm-mem registration record, gentle-ai on PATH), never opened, run, or
+    dependency is recorded "available" only when its file or binary is seen by stat (the memorycard
+    store, gentle-ai on PATH), never opened, run, or
     trusted, and the detail says what presence does not prove. No verb here executes a workflow step or check; that is a runtime adapter's
     responsibility outside this overlay (Phase 7).
     create --project <id> --workflow <id> --goal <path> --profile <name> [--role-chain <id>]
@@ -589,7 +654,7 @@ overlay workflow <verb>
         memory_directive of a Goal v3, the directive of the role chain's head record (a role
         handoff v2 that carries one). A directive that widens the plan
         (a scope above the running one, or a source not in it) is refused with its name, for
-        example "the role handoff memory directive widens the plan: adds source longterm-mem not
+        example "the role handoff memory directive widens the plan: adds source procedural-skills not
         present in the current scope", and nothing is written.
     start | pause | resume --project <id> --workflow <id>
         Advance the workflow's status (created -> running -> paused -> running -> ...).
@@ -664,22 +729,33 @@ overlay workflow <verb>
 engine <verb>
     The sections that follow are verbs of the installed engine binary, ~/.claude/bin/trysm, which was
     ~/.claude/bin/gentle-ai-overlay. It has the command's name but not all its verbs: `engine status` checks the
-    installed hooks, and `overlay status` the deployed targets. After an update, `overlay install-hooks` builds the
+    installed hooks, and `trysm status` the deployed targets. After an update, `trysm install-hooks` builds the
     binary under the new name and makes the hooks run it. Wherever the script builds the binary and the old path is
     still there, the old path becomes a link to the new one, so a hook that has not been installed again keeps working.
 
 engine plugin-generate [--check]
     Engine verb, for who builds trysm: run it from a checkout as `OVERLAY_DIR=<repo-root> go run ./cmd/ plugin-generate`
     in `engine/`. It writes plugins/trysm/, the root of the Claude Code plugin, from the shipped skills and agents, the
-    output style, LICENSE, NOTICE, LICENSES/, the hooks and the command `trysm` of a plugin install. Every file there but
+    output style, LICENSE, NOTICE, LICENSES/, the ask-first line of the owner rules, the builder-mode line, the hooks and the command `trysm` of a plugin install. Every file there but
     .claude-plugin/ is the generator's: it removes what it did not write. --check writes nothing and names each file that
     is missing, differs or is not part of the plugin (exit 1). Any other argument is a usage error.
     The plugin it writes downloads its engine: `hooks/fetch-engine.sh`, the first SessionStart hook, puts the binary of
     this machine (Linux only, amd64 or arm64) in the plugin's data folder, after it checks the sha256 that comes
     with the plugin, and downloads only when the engine there does not have that sha256, as after an update or a rollback. In a checkout, which is of no release, it does nothing. When it cannot (no
     network, a wrong checksum, another platform) it says why to the user, keeps the engine that was there and exits 2;
-    the session goes on, and without an engine the plugin's hooks do nothing. The hooks of one event run at once, so in the
-    first session after an install the plugin's other SessionStart hook finds no engine; those of later events do.
+    the session goes on, and without an engine the plugin's hooks that run it do nothing. The hooks of one event run at once,
+    so in the first session after an install the SessionStart hook that runs the engine finds none; those of later events do.
+    Another SessionStart hook runs no engine: it prints `hooks/ask-first.md`, which Claude Code adds to the session when it
+    starts, resumes, is cleared or is compacted. The file is the ask-first line of instructions/owner-rules.md; the
+    generator fails unless that file holds exactly one such line. The hook prints nothing when the `CLAUDE.md` of the Claude
+    directory (`CLAUDE_CONFIG_DIR`, else `~/.claude`) already holds that line, as the owner rules block of `trysm apply`
+    does, so a machine with both gets it once.
+    A third SessionStart hook runs no engine either: when the build mode is `builder`, it prints `hooks/builder-mode.md`, one line that says
+    to launch `trysm:builder`, not `playbook:builder`, with the `Spec:` line the guard asks for; in any other mode it prints nothing. The mode
+    is the last line that holds nothing but `Build mode: <word>` (a list marker may come first) in the `CLAUDE.local.md` of the project, else in
+    the `CLAUDE.md` of the Claude directory, so the local file wins. The line is a constant of the generator (trysm-first-use-1, -7).
+    The two `propagate` hooks name the plugin's copy of their contract (`--contract-path`), so the row they write in
+    `.atl/skill-registry.md` points at a file that exists: a project of a plugin install holds no `skills/_shared/`.
 
 engine plugin-release --version <version> --assets-url <https url> --checksums <file>
     Engine verb, for the release workflow, which runs it as `OVERLAY_DIR=<repo-root> go run ./cmd/ plugin-release` on
@@ -695,29 +771,27 @@ engine manifest routes --overlay-root <dir> --target <name> --skills-root <dir> 
     destination, so apply, status, the backups and the digest leave it out; --all-destinations keeps it (capture and
     bootstrap read what is deployed), and --carried tells those rows alone, with their destinations (the migration).
     A settings.json that cannot be read is said on stderr and counts as one without the plugin.
-    Engine verb (Phase 9, B1): there is no `overlay manifest` wrapper, so run it on the installed engine binary,
+    Engine verb (Phase 9, B1): there is no `trysm manifest` wrapper, so run it on the installed engine binary,
     ~/.claude/bin/trysm. It decides where each row of overlay.manifest goes, and is what `apply`, `status`,
     `sync-check`, `capture`, `restore` and `bootstrap` ask. Read-only: it prints one line per
-    row, in the order of the manifest, in five columns separated by a tab: the row's path; its route (`skill`, `claude-skill` (Claude Code only), `agent`, `output-style`, `mcp`,
+    row, in the order of the manifest, in five columns separated by a tab: the row's path; its route (`skill`, `claude-skill` (Claude Code only), `agent`, `output-style`,
     `non-deployable`, or the third column when it is none of these, which takes the skill route under its own name);
     where its file is in the overlay repository (`skills/<path>` for a skill, `agents/<path>`, the path itself for the
     others); the absolute path the overlay copies it from (empty for a row that is never deployed); and the absolute
-    path it is copied to for --target (empty when the row goes nowhere for it: an mcp row, a row that is
+    path it is copied to for --target (empty when the row goes nowhere for it, such as a row that is
     never deployed). A column with nothing to
     say is empty, and an empty column is never followed by one that is not. --managed keeps the rows whose second column
     is `managed`. The script owns the directories of its targets and hands them over: --skills-root is where --target
     keeps its skills, --agents-root where it keeps its native agents (needed when the manifest routes an agent or an output style to claude; an output style
     goes to the output-styles directory beside it); --manifest defaults to <overlay-root>/overlay.manifest. A manifest is read as the script
     always read it: a line is blank or a comment when only white space comes before its end or a `#`, and columns are
-    separated by spaces and tabs alone. A path named twice takes the route of the first row that names it. A row under
-    longterm-mem/ with no route, or one outside skill, agent and mcp, is refused ("route_resolve:
-    longterm-mem row '<path>' declares ..." on stderr), so are an unknown --target and a manifest that is there and
-    cannot be read; a manifest that is not there has no row, and a warning on stderr says so (as the script always
+    separated by spaces and tabs alone. A path named twice takes the route of the first row that names it. An unknown
+    --target and a manifest that is there and cannot be read are refused; a manifest that is not there has no row, and a warning on stderr says so (as the script always
     read it). Exit 0 on success; 1 on a usage error (including an unknown flag) or a refusal, with nothing on stdout,
     so a caller never acts on part of a manifest.
 
 engine registry refresh --cwd <dir> [--force] [--quiet] [--skip-if-busy]
-    Engine verb (T30, S17): there is no `overlay registry` wrapper, so run it on the installed
+    Engine verb (T30, S17): there is no `trysm registry` wrapper, so run it on the installed
     engine binary, ~/.claude/bin/trysm. It writes the table of skills that `gentle-ai skill-registry refresh` used
     to write into `<dir>/.atl/skill-registry.md`, so that trysm does not need the gentle-ai binary to keep it current. The
     skills are listed in this order of sources: the directories of the project (`skills` and `.claude/skills`), then the
@@ -729,9 +803,9 @@ engine registry refresh --cwd <dir> [--force] [--quiet] [--skip-if-busy]
     differences from gentle-ai: it kept the first line of a value of several lines, where a quoted description written over several
     lines is read whole here; and it scanned the skill directories of twenty and more agents, where only Claude's are scanned here. The rows were checked against what gentle-ai 4.2.0 wrote in a sandbox. Every line of the registry that
     is not the generated head (title, the comment that names this command, `Last updated:`, `## Sources scanned`, `## Contract`)
-    or a row stays as it was, byte for byte: a Hermes section, the loading
+    or a row stays as it was, byte for byte: a section another tool owns, the loading
     protocol and the blocks `propagate` writes. The executor repair is gone, so a refresh drops what it wrote: every row with the
-    scope executor in the table block (never inside a Hermes section or below a heading) and the note "`sdd-*` phase skills are
+    scope executor in the table block (never inside another tool's section or below a heading) and the note "`sdd-*` phase skills are
     executor contracts." with the one blank line after it; a second refresh changes nothing. A project with no registry gets one, loading protocol included. It takes the lock
     `propagate` takes (`<registry>.lock`, waiting up to 2 seconds) and writes the registry whole through a temporary file and a
     rename (mode 0644). It writes nothing when only the `Last updated:` day (UTC) would change, unless --force, and it never edits
@@ -744,46 +818,12 @@ engine registry refresh --cwd <dir> [--force] [--quiet] [--skip-if-busy]
     runs with it) tries the lock once: a registry whose lock another process holds is left alone at once, silently, with exit 0,
     instead of waiting up to 2 seconds and failing. A cache-hit run takes a few milliseconds.
 
-engine installed-targets record|release --state-dir <dir> --target <name>
-engine installed-targets list --state-dir <dir>
-engine installed-targets assess --state-dir <dir> [--purge] [--unregister-failed]
-engine installed-targets retire --state-dir <dir> --binary <path> [--purge]
-    Engine verbs (Phase 9, B3): there is no `overlay installed-targets` wrapper, so run them on the installed engine binary,
-    ~/.claude/bin/trysm. They are what `overlay longterm-mem install` and `uninstall` ask. longterm-mem is one
-    binary, deployed once at `<state dir>/bin/longterm-mem` and shared by every runtime it is registered with, and the overlay
-    keeps a record of the runtimes it registered it with: the file `<dir>/longterm-mem/installed-targets`, one name a line. It
-    is the only thing that says whether a runtime still depends on the binary, and the binary goes when it is empty and not
-    before. `record` adds `--target` to it, once, after longterm-mem has registered that runtime (a name this build cannot
-    install for is refused), and appends it after whatever the file held, in one write (a write that stops short leaves a partial last line, which the reader drops). `release` takes it out, after longterm-mem has
-    removed that runtime's entry, rewriting the record from the names it vouches for, through a temporary file and a rename
-    (mode 0600), and a sync of the directory after it so that a crash cannot bring the old record back (a directory that cannot
-    be synced is exit 1, with the record already the new one): garbage is compacted away, a name only a newer build knows stays, and the last name leaves an empty record,
-    which is not an absent one. `list` prints the names, one a line. A name is a bare word of at most 64 bytes that begins with a
-    letter or a digit and goes on with letters, digits, dots, underscores and dashes; a NUL byte, a blank or padded line, a
-    carriage return and a line the file ends in the middle of are not names and are dropped when the record is read. A
-    record that is there and cannot be read is never appended to or rewritten, and `list` fails on it: "I could not look" is
-    not "there is nothing". `assess` says what an uninstall comes to once its targets are dealt with, from the record as it is
-    and without the lock: exit 0 and nothing said when the registration record and the shared binary may go (the record is
-    there and holds nothing, or `--purge`), exit 3 and the reason when they are kept (`--unregister-failed` says that a
-    target was not unregistered; the record cannot be read; there is no record, which means that what is installed is not
-    known and never that nothing is; or a target is still installed, and the names are printed). `retire` removes the binary
-    at `--binary` and then the record, and says which (`==> longterm-mem binary removed: <path>` or `already absent`), when the
-    record read again under the lock says that nothing depends on the binary or `--purge` forces it: a target recorded since
-    `assess` keeps the binary, and a record that cannot be read does too. `--binary` is the path the overlay deployed the binary
-    to and wrote into every runtime's entry; the engine does not derive it. Every read-modify-write (`record`, `release`,
-    `retire`) is one critical section under an advisory lock on `<dir>/.installed-targets.flock`, a file of its own beside
-    the directory of the record, waiting up to 2 seconds for a holder; the kernel lets it go when the process ends, so there
-    is no abandoned lock to break (the script's lock was a directory, `.installed-targets.lock`, and one a killed run left
-    behind is ignored). The words are the script's (`ERROR: longterm-mem: ...`, `WARN: longterm-mem: ...`). Exit 0 on success;
-    1 on a usage error (including an unknown flag), a lock that stays taken, or a file that cannot be read or written, with the
-    record as it was; and 3 from `assess` when the registration record and the binary are kept.
-
 engine plugin-enabled --settings <path>
     Engine verb: exit 0 when the settings enable the plugin trysm@trysm, 1 when they do not (a file that is not there
     included), 2 on a usage error or a file that cannot be read. It writes nothing on stdout. The script asks it.
 
 engine status [--only registry] [--cwd <dir>]
-    Engine verb: `overlay status-hooks` runs it on the installed engine binary, ~/.claude/bin/trysm. It is the doctor
+    Engine verb: `trysm status-hooks` runs it on the installed engine binary, ~/.claude/bin/trysm. It is the doctor
     of an installation: one line per check -- the binary, the hook families and guards in Claude Code's settings.json, the
     minimalism contract and the skill registry of the project -- as `[OK  ]`, `[WARN]` or `[FAIL]` with the words that say why.
     Exit 0 when every check is OK, 1 when one failed, 2 when none failed and one warns. `--cwd` names the directory whose
@@ -791,7 +831,7 @@ engine status [--only registry] [--cwd <dir>]
     the one line the full report would give, and exits with the code of that one check: a registry that is not there is OK (a
     project that does not use the overlay is no problem), one that is empty or white space only or cannot be read fails, one
     that lacks a scoped block (`minimalism-contract-scope`, `anti-generic-design-scope`) warns, and one that has both is OK. It
-    is how `overlay doctor` judges the registry of a project, so the two never judge it differently. The arguments are read
+    is how `trysm doctor` judges the registry of a project, so the two never judge it differently. The arguments are read
     strictly, left to right. A flag takes its value as the next argument or after an equals sign in its own (`--cwd=<dir>`,
     `--only=registry`); the second is how a directory whose name starts with two dashes is given (`--cwd=--odd`), since a
     flag is never taken for the value of another. Any other argument, a flag without its value (missing, empty, or another
@@ -806,7 +846,7 @@ engine runtime install|update|uninstall|status --target claude
     `<!-- trysm:owner-rules -->` and `<!-- /trysm:owner-rules -->`. A block an earlier install wrote between the
     `labdrian:owner-rules` lines is the same block: `install` and `update` rewrite it between the new lines, in its
     place, `status` calls it stale, and `uninstall` removes it. The rules are read from the overlay checkout
-    in `TRYSM_OVERLAY_DIR`, or its alias `LABDRIAN_OVERLAY_DIR` (the first wins when both are set), else the nearest one
+    in `TRYSM_OVERLAY_DIR`, else the nearest one
     above the working directory. `install` and `update` append the block after one blank line when it is absent (a missing file is created with the block alone) and replace it in place when
     it is there; every byte outside the two lines stays as it was, the `gentle-ai:` blocks and `user:memorycard-store`
     included; the file keeps its line ending (CRLF too) and a missing final newline. `uninstall` removes the block and
@@ -839,7 +879,7 @@ engine runtime install|update|uninstall|status --target claude
     the file is gone.
 
 engine runtime capabilities [--target claude|all]
-    Engine verb (Phase 7): there is no `overlay runtime` wrapper, so run it on the installed engine
+    Engine verb (Phase 7): there is no `trysm runtime` wrapper, so run it on the installed engine
     binary, ~/.claude/bin/trysm. Read-only and declarative: it prints, as JSON, what
     each runtime adapter declares it supports (default --target all; a single target prints one
     declaration). A declaration has one claim per capability -- installation, projection, dispatch,
@@ -852,8 +892,8 @@ engine runtime capabilities [--target claude|all]
     unsupported, with the limit written. It reads no configuration, HOME, or file and starts no
     session. Exit 0 on success, 2 on an unknown --target value, 1 on a usage error (including an unknown flag).
     Claude Code memory-enforcement is partial: the PreToolUse gate denies a memory read of a source the plan
-    excludes (Engram reads, longterm-mem query and get, a procedural skill of the project lock), and every read
-    with no project; queries and Engram searches must name the plan's project, goal-scoped queries its goal. Not
+    excludes (memorycard reads, a procedural skill of the project lock), and every read
+    with no project; memorycard searches must name the plan's project. Not
     enforced: a skill file read through Bash, and the project of a read by id. Writes are never blocked.
     The skills claim (Phase 8) says what carrying the overlay's governed skills into a runtime's skill
     directories is proven to do, and it is partial. The project tier -- skills install
@@ -861,8 +901,8 @@ engine runtime capabilities [--target claude|all]
     project-retire -- is proven by engine tests: ownership by hash, foreign files kept, locks, the approval
     record that skills add needs for a global skill. The global tier is deployed by `trysm apply` (the
     overlay script), not by the engine, and there is no standalone global installer: its tests run the script
-    on a fixture overlay and a sandbox home, never the real skills tree. Unused-skill detection is report-only
-    and exists for the project tier only (longterm-mem's skillstale check); a global skill is retired by hand.
+    on a fixture overlay and a sandbox home, never the real skills tree. Nothing detects an unused skill:
+    retirement is an explicit decision, `skills project-retire` for the project tier and by hand for a global skill.
     No test observes a runtime loading a skill. A bound Claude Code
     session's projected context lists every capability that is not supported, so it now lists skills=partial
     with the others.
@@ -871,8 +911,8 @@ engine runtime probe [--target claude|all]
     Engine verb (Phase 7), run on the installed engine binary like runtime capabilities. Read-only: it
     prints, as JSON ({"version":1,"observations":[...]}), one observation per signal, from the
     real HOME and PATH: whether each selected runtime's credentials file is present (credentials:claude-code;
-    default --target all) and, on every run, whether the Engram database
-    (memory:engram), the longterm-mem registration record (memory:longterm-mem), and the gentle-ai binary on
+    default --target all) and, on every run, whether the memorycard store
+    (memory:memorycard, `~/.memorycard/memory.db`) and the gentle-ai binary on
     PATH (gentle-ai-review) are present, stat only; and whether the project's procedural skills lock can be read
     (memory:procedural-skills), the one file it reads, through the same reader session start uses, so a lock that
     is present but invalid is unavailable with the reason. It never opens, reads, hashes, or prints the contents
@@ -880,29 +920,35 @@ engine runtime probe [--target claude|all]
     names a path in its output, so "available" says a file or binary is present and nothing else: a present
     credentials file is not proof that the runtime is authenticated, a present database is not a healthy one, and
     a binary on PATH has not been run (each detail says so, and a test parses the prober's source to forbid opening
-    files). The workflow verbs record the same observations on their events. The longterm-mem record is looked for
-    at the default state directory only (~/.trysm), not under a custom --state-dir. Exit 0 on success,
+    files). The workflow verbs record the same observations on their events. The probe asks nothing of longterm-mem,
+    which is no memory source any more (remove-longterm-mem-5): a workflow log that recorded memory:longterm-mem
+    still reads, and the observation it holds stays what it was. Exit 0 on success,
     2 on an unknown --target value, 1 on a usage error (including an unknown flag).
 
 engine projection hook --event UserPromptSubmit|PreToolUse|SessionStart|PostToolUse
     Internal hook command (Phase 7): Claude Code is meant to run it before each prompt (UserPromptSubmit),
     before each tool call (PreToolUse), when a session starts (SessionStart) and after a memory read has run (PostToolUse); a person does
-    not. There is no `overlay projection` wrapper, so it runs on the installed engine binary,
+    not. There is no `trysm projection` wrapper, so it runs on the installed engine binary,
     ~/.claude/bin/trysm. `install-hooks` installs it into Claude Code settings.json
-    (one UserPromptSubmit entry and five PreToolUse entries: the file-edit tools, the longterm-mem query tool, the
-    longterm-mem get tool, the Engram reads mem_search, mem_context, mem_get_observation and mem_timeline, and
-    the Skill and Read tools; plus one SessionStart entry, and four PostToolUse entries with the same memory-read
-    matchers: the longterm-mem query, the longterm-mem get, the Engram reads, and Skill and Read); removing the hooks removes all of them;
+    (one UserPromptSubmit entry and three PreToolUse entries: the file-edit tools, the Skill and Read tools,
+    and the memorycard reads mem_search, mem_context and mem_get; plus one SessionStart entry, and two
+    PostToolUse entries with the same memory-read matchers: Skill and Read, and the memorycard reads);
+    removing the hooks removes all of them;
     on an existing install, re-run `install-hooks` and restart Claude Code to load it, because Claude Code reads
-    hooks only at start and `status-hooks` reports degraded until the entries are in place. Its tests feed it hook JSON.
+    hooks only at start and `status-hooks` reports degraded until the entries are in place. An install made
+    before longterm-mem was taken out holds two more PreToolUse entries and two more PostToolUse entries, for
+    its query and get tools: nothing runs them now, so `status-hooks` reports them as drifted entries,
+    and `install-hooks` removes them. An install made before the gate stopped checking Engram holds one more
+    PreToolUse entry and one more PostToolUse entry, for the Engram reads: they are drifted in the same way,
+    reported by `status-hooks` and removed by `install-hooks` and by the removal of the hooks, and an entry of
+    another program that shares their matcher is left as it is. Its tests feed it hook JSON.
     UserPromptSubmit, PreToolUse, SessionStart and PostToolUse are the events supported.
     PostToolUse (C23 M7, docs/architecture/adr-c23-m7-read-evidence.md): after a memory read the PreToolUse
-    gate checks has run (an Engram mem_search, mem_context, mem_get_observation or mem_timeline; a longterm-mem
-    query or get; the Skill tool for a procedural skill of the lock, or a Read of its SKILL.md), while an open
+    gate checks has run (a memorycard mem_search, mem_context or mem_get; the Skill tool for a procedural skill of the lock, or a Read of its SKILL.md), while an open
     workflow is bound, append one line to `<state home>/trysm/workflows/<project>/<workflow>.memory.jsonl`
     (0600, its own lock; the workflow log is never touched): the tool, the source, the project and goal or
     the id or skill the call named, the call and session ids, and the SHA-256 and length of tool_response,
-    never the response itself. Its input may be up to 64 MiB. Writes and promote are not recorded. Silent,
+    never the response itself. Its input may be up to 64 MiB. Writes are not recorded. Silent,
     or, when the line cannot be written, one
     {"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"..."}} telling the agent the
     evidence of that read was not recorded and why.
@@ -911,17 +957,18 @@ engine projection hook --event UserPromptSubmit|PreToolUse|SessionStart|PostTool
     {"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"..."}}: the block
     `trysm memory plan --instructions` prints, plus (C23 M8) one line for each source of the plan that
     the hook found it cannot read, "memorycard has no store yet (<reason>): memorycard creates it when it
-    first opens it, so its reads find nothing until a record is saved." for engram when memorycard's store
+    first opens it, so its reads find nothing until a record is saved." for memorycard when its store
     does not exist or is empty, "Do not call the memorycard tools: memorycard is unavailable in this
-    session (<reason>), though the plan allows its reads and does not limit its writes." for engram
-    otherwise and "Do not read <source>: it is unavailable in this session (<reason>)." for longterm-mem
-    and procedural-skills, without " (<reason>)" when the probe gives no reason: for engram it checks that
-    memorycard's store (`MEMORYCARD_DB`, else `~/.memorycard/memory.db`) is a regular file that is not
+    session (<reason>), though the plan allows its reads and does not limit its writes." for memorycard
+    otherwise and "Do not read <source>: it is unavailable in this session (<reason>)." for
+    procedural-skills, without " (<reason>)" when the probe gives no reason: for memorycard it checks that
+    its store (`MEMORYCARD_DB`, else `~/.memorycard/memory.db`) is a regular file that is not
     empty and only then runs `memorycard list`, so it runs nothing on a missing or empty store and never
     runs `engram` (best-effort: a store removed between the check and the run is created by memorycard);
-    it runs the longterm-mem binary and looks for a longterm-mem MCP entry in any
-    runtime and for the project's procedural skills lock, each with a three-second deadline, all at once. The line
-    only informs; the gate is unchanged. Silent when no workflow is bound, and for a binding or
+    for procedural-skills it reads the project's procedural skills lock, with a three-second deadline. A source
+    the probe has no check for, such as longterm-mem in a plan recorded before it was taken out, gets the same
+    "Do not read <source>" line with the reason that no availability check exists for it, and nothing is run for it.
+    The line only informs; the gate is unchanged. Silent when no workflow is bound, and for a binding or
     workflow it cannot follow, a closed one, a store it cannot read, or input it cannot use (the next
     prompt warns about those); it never removes a binding. When the input names a session it also
     records that the session's context was cut, so the next UserPromptSubmit of the session adds its block
@@ -972,22 +1019,20 @@ engine projection hook --event UserPromptSubmit|PreToolUse|SessionStart|PostTool
         reliably), a read, or any other tool.
       - Memory gate, for a created, running, or paused workflow, against the workflow's memory plan (the
         plan the context states: the profile ceiling narrowed by the directives the log stored). It checks
-        the memory reads: the longterm-mem `query` and `get` tools, and the Engram `mem_search`,
-        `mem_context`, `mem_get_observation` and `mem_timeline` tools, each by its MCP name, bare
-        (mcp__longterm-mem__query, mcp__engram__mem_search) or plugin-prefixed
-        (mcp__<plugin>_longterm-mem__query, mcp__plugin_engram_engram__mem_search); a lookalike server
-        name (mcp__engramx__mem_search) is not one. A plan with no project (scope none, the
+        the memory reads: the memorycard `mem_search`, `mem_context` and `mem_get` tools (all of source
+        memorycard), each by its MCP name, bare (mcp__memorycard__mem_search) or
+        plugin-prefixed (mcp__plugin_memorycard_memorycard__mem_search); a lookalike server
+        name (mcp__memorycardx__mem_search) is not one. No tool of longterm-mem is a memory read, whatever
+        project it names (remove-longterm-mem-5). No tool of Engram is a memory read either (S15 of
+        phase 9): an Engram read passes whatever it names. A plan with no project (scope none, the
         standalone-minimal profile) permits no read at all, and a read of a source the plan does not
-        include is denied (the sdd profile's plan holds engram alone, so a longterm-mem query or get is
-        denied; the reason names the source and the profile and says to unbind). Then a `query` is
-        denied when its `project` argument is missing, not a string, empty, or different from the plan's
-        project (the reason names both projects and says to query the plan's project or unbind), or,
-        under scope goal, when its `goal` argument is missing, not a string, empty, or different from
-        the plan's goal (the reason names the plan's goal and says to query the plan's goal or unbind), and a
+        include is denied (a Goal that narrows a plan to procedural-skills alone leaves out memorycard, so a
+        memory read is denied; the reason names the source and the profile and says to unbind). Then a
         `mem_search` or `mem_context` is denied when its `project` is missing, not a string, empty, or
-        other than the name Engram gives the workflow's identity (its last path segment:
-        github.com/acme/proj-1 is proj-1), or when it sets `all_projects` to true. A read by id (`get`,
-        `mem_get_observation`, `mem_timeline`) passes once its source is in the plan. A workflow that
+        other than the name memorycard gives the workflow's identity (its last path segment:
+        github.com/acme/proj-1 is proj-1), or when it sets `all_projects` to true; under scope goal it
+        checks no goal, since no tool of a plan names one. A read by id (a memorycard `mem_get`)
+        passes once its source is in the plan. A workflow that
         recorded no project identity (created before workflows recorded one) has its project checks
         skipped with one warning. The project's procedural skills are of source `procedural-skills`: the
         Skill tool for a skill the project's procedural skills lock records
@@ -998,7 +1043,7 @@ engine projection hook --event UserPromptSubmit|PreToolUse|SessionStart|PostTool
         other file is not looked at: the hook decides that from the path before it reads the binding,
         the workflow, or the lock. No lock means no procedural skill. A lock that cannot be read allows,
         with one warning, when the plan would have denied a procedural skill.
-        It never denies `promote`, an Engram write, or any other write.
+        It never denies a write of any memory store.
       - Everything else is allowed: no binding, a binding or workflow it cannot follow (foreign, malformed,
         drifted, unavailable, gone), a closed workflow, an unrecognized status, a plan that cannot be
         computed, or input it cannot use. It never blocks on an unknown state.
@@ -1006,7 +1051,7 @@ engine projection hook --event UserPromptSubmit|PreToolUse|SessionStart|PostTool
     {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"..."}},
     with exit 0 (the JSON decides; exit 2 is never used). An allow prints nothing, or only a
     {"systemMessage":"..."} warning when the gate had something to check and could not (a memory plan it
-    cannot compute, a query or Engram read whose input is not an object, a procedural skills lock it cannot read, a recovered internal error, which also goes to
+    cannot compute, a memorycard read whose input is not an object, a procedural skills lock it cannot read, a recovered internal error, which also goes to
     stderr in full); it never prints permissionDecision "allow", which would bypass Claude Code's normal
     permission flow. It stays silent for a binding or workflow it cannot follow, because it runs on every
     tool call and UserPromptSubmit already warns once per prompt. An in-flight tool call cannot be
@@ -1020,13 +1065,13 @@ engine skills guard-hook
     on an existing install, re-run `install-hooks` and restart Claude Code to load it, because Claude Code reads
     hooks only at start and `status-hooks` reports degraded until the entries are in place.
     It denies the agent running `skills approve` unless the approver label starts with `agent:` (`--approver agent:claude` or
-    `--approver=agent:claude`, quoted or not; every `--approver` written in the command must, though one a shell expansion adds, such as `$(echo --approver alice)`, is not seen and the CLI keeps the last; and `agent:` in any other word does not
+    `--approver=agent:claude`, quoted or not, and a quoted label may hold spaces, as in `--approver "agent:claude sonnet"`, but not a quote, a backslash, a `$` or a word `--approver`; every `--approver` written in the command must, though one a shell expansion adds, such as `$(echo --approver alice)`, is not seen and the CLI keeps the last; and `agent:` in any other word does not
     count; the label is read as written, so `'\agent:x'` is not an agent label; the guard cuts a command at parentheses, so put `--approver` before any `$(...)`; the CLI itself accepts only `--approver <value>`, the `=` form is tolerated by the guard only), and writing a skill's `.approval.json` record with a file-edit tool. The reason names the verb, gives the agent the
     form it may run after reading every file of the skill, `trysm skills approve --id <id> --approver agent:<name>`, and gives the
     human the command to run in their own terminal: `trysm skills approve --id <id> --approver <name>`. Reading the record, the other skills verbs, and file
     contents that merely mention the verb are never denied.
     It is a speed bump, not a security boundary. It matches text only: the entry point (trysm, which names the command and the engine
-    binary, labdrian, labdrian-overlay, or gentle-ai-overlay, the binary's former name, with or without a path) followed by `skills approve` anywhere in a Bash command, including after
+    binary; labdrian and labdrian-overlay, the command's former names, as a script under them can be on disk; or gentle-ai-overlay, the binary's former name; with or without a path) followed by `skills approve` anywhere in a Bash command, including after
     `cd x &&` and inside `sh -c '...'`, or a file tool whose target file is named `.approval.json` (the last path component
     is compared, case-insensitively, in any directory; a longer name that merely ends in it is not matched). It is not a shell parser, so
     it can be bypassed (an alias under another name, a variable that holds the entry point, a script written to a file
@@ -1095,14 +1140,20 @@ engine roles builder-guard
     Claude Code reads hooks only at start and `status-hooks` reports it as a warning, and `runtime status --target
     claude` as partial, until the entry is in place. `uninstall-hooks` removes that entry and no other on the Agent
     matcher: an entry of another program stays.
-    It denies launching the builder (subagent_type "builder", or "trysm:builder" as a plugin install names it) unless its prompt cites a unit of a work spec. The
-    prompt must hold exactly one line `Spec: docs/playbook/works/<work>/spec.md, U<n>[, U<n>...]` (the path is absolute,
+    It denies launching the builder (subagent_type "builder", or "trysm:builder" as a plugin install names it) unless its prompt cites a unit of a work spec.
+    The plugin's hooks run it, and the two entries of gate-task, with `--plugin`: they then judge only the plugin's own
+    agents, so "trysm:builder" is guarded and given the contracts, and an agent named "builder" is the user's and is left
+    alone. The
+    prompt must hold exactly one line `Spec: docs/playbook/works/<work>/spec.md, <unit>[, <unit>...]` (the path is absolute,
     or relative to the root of the git worktree that holds the session cwd; a relative path that leaves the worktree,
     or one with no git repository holding the cwd, is refused). Each cited unit is exactly one row of the `## Units`
-    table of that spec, a line that starts `| U<n> |`. Defining the work with `/playbook:define` writes the spec and its
-    units; the builder never writes them. Every builder launch needs a unit, review fix rounds included. A denial says
+    table of that spec, a line that starts `| <unit> |`. A unit id is a word of letters, digits,
+    `.`, `-` and `_` that starts with a letter or a digit and holds at least one digit, such as `U1`, `1b`, `A3`, `U5.1`
+    or `gate-validation-U1`. It is matched whole: `1` is the row `| 1 |` and not the row `| U1 |`.
+    An id of the form `U1` counts in any table of the `## Units` section; any other id counts only in its first table.
+    Defining the work with `/playbook:define` writes the spec and its units; the builder never writes them. Every builder launch needs a unit, review fix rounds included. A denial says
     why and to define the work first, then to launch the builder with the line
-    `Spec: docs/playbook/works/<work>/spec.md, U<n>`. The launch is not held to a workflow.
+    `Spec: docs/playbook/works/<work>/spec.md, <unit>`. The launch is not held to a workflow.
     Once the call is decoded as a builder launch, every failure denies: a spec that cannot be read (not found, not
     a regular file, a link, over 8 MiB), a prompt that cites nothing, an internal error. Input it cannot decode, or a
     failing stdin, is allowed with one line on stderr, because denying it would block every Agent call of the session.
@@ -1110,8 +1161,12 @@ engine roles builder-guard
     file read.
     Output: nothing, or exactly one JSON object, {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"..."}},
     with exit 0 (the JSON decides; exit 2 is never used); an allow prints nothing and never permissionDecision "allow".
-    The installed command never blocks by its exit code, and with the engine binary missing the hook does nothing and
-    `status-hooks` reports it. Exit 0 always, except 1 on a command line it does not understand.
+    The command that `install-hooks` writes never blocks by its exit code: with the engine binary missing the hook does
+    nothing and `status-hooks` reports it, and with an engine that fails the launch goes through.
+    The plugin's hook runs the verb in a command of its own. With no engine it does nothing. When the engine is there and
+    exits with an error, is killed or does not answer in 5 seconds, it denies a launch of `trysm:builder`, saying that the
+    guard could not run, and lets every other agent launch. On a machine with no `timeout` command it waits with no limit.
+    The verb exits 0 always, except 1 on a command line it does not understand.
     Limits: it is a speed bump against building what nobody defined, not a security boundary. It reads text, so the
     writer of the spec can add a row for a unit nobody defined, and it guards Claude Code only.
 

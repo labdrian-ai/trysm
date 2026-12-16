@@ -107,6 +107,12 @@ Commands:
                                    hooks and the deployed copies of what it carries. Keeps what it
                                    does not carry and the data, and backs up what it removes.
                                    DESTRUCTIVE; docs/reference.md says how to go back.
+  retire-longterm-mem [--dry-run]  Take longterm-mem off this installation: archive each vault
+                                   of ~/.@STATE@/vaults.json (the vault stays where it is), move its
+                                   registry and state under ~/.@STATE@/archive/longterm-mem/, remove
+                                   its MCP entry, its SessionEnd sync hook and its binary. Never
+                                   deletes data; --dry-run says what it would do. Run once, by the
+                                   owner; nothing else runs it.
   uninstall-hooks                  Remove our hook entries from ~/.claude/settings.json
                                    (the review stop-hook on Stop and the builder guard
                                    on Agent among them),
@@ -264,7 +270,7 @@ Commands:
                                    builder-guard                              not run by a person: the Claude Code hook on the Agent tool
                                              that install-hooks wires (the builder guard); it denies launching
                                              the builder on a prompt that cites no unit of a work spec
-                                             (Spec: docs/playbook/works/<work>/spec.md, U<n>)
+                                             (Spec: docs/playbook/works/<work>/spec.md, <unit>)
                                              (exit 0 always, 1 usage error)
   review <verb>                    Forward review binding and storage verbs to the engine unchanged.
                                    bind --base REV --head REV [--cwd REPO]
@@ -274,15 +280,17 @@ Commands:
                                    record --feature NAME --base REV --head REV --rows ID,ID [--result FILE|-] [--cwd REPO]
                                              hold a reviewer's reply to the binding recomputed from git and store it
                                              with the lens rows the reviewer was sent (--rows is required: ids of
-                                             roles/reviewer/rows.json, separated by commas) as
+                                             skills/role-chain/references/reviewer-rows.json, separated by commas) as
                                              edd/review-results/NAME/HEAD12-N.json, never over a file; print the
-                                             record skeleton for roles append; a finding whose location is not path:line or
+                                             record skeleton for roles append, and say to commit the stored file with
+                                             'Risk: none'; a finding whose location is not path:line or
                                              path:start-end is refused (exit 0 stored, 2 reply refused, 1 error)
                                    verify --feature NAME --stored RESULT [--verdicts FILE|-] [--cwd REPO]
                                              hold a verifier's reply to the stored result, decide whether the review
                                              blocks and store it beside the result as HEAD12-N.verifier.json, never
                                              over a file; print the record skeleton with evidence verifier-report and
-                                             to_role filled (builder when it blocks, verifier when it is clear); one
+                                             to_role filled (builder when it blocks, verifier when it is clear and no
+                                             warning is left to fix, else left to the parent); one
                                              correction round per candidate (exit 0 stored, 2 reply refused, 1 error)
                                    check --feature NAME [--head REV] [--base REV | --onto REV] [--cwd REPO]
                                              recompute from git the candidate of each result stored for the head
@@ -484,39 +492,6 @@ Commands:
                                    roles/<role>/body.md under OVERLAY_DIR. The verb keeps the
                                    name it had when the same run also wrote the GADU operator.
                                    Optional --check verifies freshness without writing.
-  longterm-mem install|status|uninstall
-    [--target claude|all] [--purge]
-                                   Build (install only), copy to the fixed path
-                                   $STATE_DIR/bin/longterm-mem, and report/record
-                                   MCP
-                                   registration via the engine runtime lifecycle
-                                   surface (D4, R-014/R-015). status/uninstall never
-                                   build. The binary is removed only when --target
-                                   all leaves zero install-state targets, or --purge.
-                                   The record of the installed targets is the
-                                   engine's ('engine installed-targets', under
-                                   $STATE_DIR/longterm-mem/installed-targets and a
-                                   lock beside it): install and uninstall need the
-                                   engine, built on first use like the rest.
-                                   Exits: install 0=every named target registered,
-                                   1=at least one named target was not registered.
-                                   status 0=the engine reports a supported status,
-                                   2=it reports a non-supported one (the report
-                                   succeeded; what it reported is unhealthy -- never
-                                   1, which would claim the report itself failed).
-                                   uninstall 0=converged, 1=an unregister call failed
-                                   so a target stays tracked as installed. Any
-                                   subcommand exits 1 on a usage error or a missing
-                                   prerequisite (die).
-  longterm-mem sync-trigger --event session-end|archive --cwd DIR
-                                   Forward to the engine's sync-trigger verb, which
-                                   detaches a bounded longterm-mem sync for the given
-                                   project directory and never blocks the caller. If
-                                   the engine binary is missing or not executable,
-                                   warns and skips instead of building it. Always
-                                   exits 0 (R-003) -- safe to call from a SessionEnd
-                                   hook or archive closure-feedback with no further
-                                   guard needed.
   --help                           Show this help
 
 Targets:

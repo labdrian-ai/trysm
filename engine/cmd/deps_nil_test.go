@@ -36,7 +36,7 @@ func TestACommandRunOverAZeroDepsReadsNoEnvironmentAndEndsAsItShould(t *testing.
 		run  func(p *capturedProcess)
 		// wantExits is every exit the command called, in order. None (nil) means it returned
 		// without calling exit at all; {0} means it called exit(0), a deliberate clean exit (the
-		// sync-trigger usage error and the probe report are reported with exit 0 by design).
+		// probe report is reported with exit 0 by design).
 		wantExits []int
 		stream    func(p *capturedProcess) string // the stream the line is on
 		want      string
@@ -56,18 +56,11 @@ func TestACommandRunOverAZeroDepsReadsNoEnvironmentAndEndsAsItShould(t *testing.
 			want:      "OVERLAY_DIR is not set",
 		},
 		{
-			name:      "sync-trigger",
-			run:       func(p *capturedProcess) { runSyncTriggerCore(deps{}, []string{"--event", "bogus"}, &p.err, p.exit) },
-			wantExits: []int{0},
-			stream:    stderrOf,
-			want:      `sync-trigger: error:usage event="bogus" cwd=""`,
-		},
-		{
 			name:      "runtime probe",
 			run:       func(p *capturedProcess) { runRuntimeProbe(deps{}, nil, &p.out, &p.err, p.exit) },
 			wantExits: []int{0},
 			stream:    stdoutOf,
-			want:      "the home directory is unknown, so the Engram database file was not looked for",
+			want:      "the home directory is unknown, so the memorycard store file was not looked for",
 		},
 		{
 			name: "runtime status",
@@ -164,8 +157,8 @@ func TestTheProbeOfADepsWithNoTimeoutIsBoundByTheDefault(t *testing.T) {
 	rep := decodeProbe(t, runProbeTestWith(d))
 
 	for _, o := range rep.Observations {
-		if o.Capability == "memory:engram" && o.Status != workflow.ObservationAvailable {
-			t.Errorf("memory:engram = %+v, want available: a zero timeout must not mean an expired one", o)
+		if o.Capability == "memory:memorycard" && o.Status != workflow.ObservationAvailable {
+			t.Errorf("memory:memorycard = %+v, want available: a zero timeout must not mean an expired one", o)
 		}
 	}
 }
@@ -188,8 +181,8 @@ func TestAWorkflowVerbOverADepsWithNoProberProbesThePresenceOfThatDeps(t *testin
 	for _, o := range events[0].Observations {
 		available[o.Capability] = o.Status == workflow.ObservationAvailable
 	}
-	if !available["memory:engram"] || !available["gentle-ai-review"] {
-		t.Errorf("observations %v, want memory:engram and gentle-ai-review available from the home and PATH of the deps", available)
+	if !available["memory:memorycard"] || !available["gentle-ai-review"] {
+		t.Errorf("observations %v, want memory:memorycard and gentle-ai-review available from the home and PATH of the deps", available)
 	}
 }
 
@@ -200,10 +193,10 @@ func TestTheDefaultProberOfADepsUsesItsStatAccess(t *testing.T) {
 	d.workflowProber = nil
 	d.probeFS = absentEverywhereFS{}
 
-	got, err := d.dependencyProber().Probe(context.Background(), []string{"memory:engram"})
+	got, err := d.dependencyProber().Probe(context.Background(), []string{"memory:memorycard"})
 
 	if err != nil || len(got) != 1 || got[0].Status != workflow.ObservationUnavailable {
-		t.Errorf("Probe = %+v, %v; want memory:engram unavailable through the stat access of the deps", got, err)
+		t.Errorf("Probe = %+v, %v; want memory:memorycard unavailable through the stat access of the deps", got, err)
 	}
 }
 
@@ -229,4 +222,16 @@ func TestAGateHookOverADepsWithNoGateDecidesWithTheDomains(t *testing.T) {
 	d.gate = nil
 
 	assertDenied(t, "a paused workflow", e.gateWith(d, t, e.repo, "Edit", editInput), "paused")
+}
+
+// A deps with no clock reads the machine's. The clock was tested beside the sync-trigger verb, which is gone;
+// the registry refresh dates what it writes with it.
+func TestADepsWithNoClockReadsTheMachinesOwn(t *testing.T) {
+	d := testDeps()
+	if d.now != nil {
+		t.Fatal("testDeps sets a clock; this test is about the deps that set none")
+	}
+	if got := d.clock()(); time.Since(got) > time.Minute || time.Until(got) > time.Minute {
+		t.Errorf("the default clock says %v, want the time of the machine", got)
+	}
 }

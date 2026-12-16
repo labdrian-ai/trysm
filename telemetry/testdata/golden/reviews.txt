@@ -1,0 +1,33 @@
+Summary
+  Key  Results  With findings  Findings  BLOCKER  CRITICAL  WARNING  SUGGESTION  Reproduced  Not reproduced  Not run
+  all        5              4         6        1         1        2           1           1               1        1
+
+By feature
+         Key  Results  With findings  Findings  BLOCKER  CRITICAL  WARNING  SUGGESTION  Reproduced  Not reproduced  Not run
+  alpha-work        3              2         3        0         1        1           1           1               0        1
+   beta-work        2              2         3        1         0        1           0           0               1        0
+
+By month
+        Key  Results  With findings  Findings  BLOCKER  CRITICAL  WARNING  SUGGESTION  Reproduced  Not reproduced  Not run
+  (undated)        0              0         0        0         0        0           0           0               1        0
+    2026-11        1              1         2        0         0        1           1           0               0        0
+    2026-12        4              3         4        1         1        1           0           1               0        1
+
+Evidence and cause of the findings
+                       Key  Findings
+    evidence deterministic         2
+      evidence inferential         3
+            evidence other         1
+  cause behavior-activated         1
+          cause introduced         2
+               cause other         1
+        cause pre-existing         0
+             cause unknown         1
+            cause worsened         1
+
+Fix commits (Review-Fix trailer, since 2026-12-05; earlier rounds carry no trailer)
+         Key  Commits  Round 1  Round 2  Over the cap
+         all        5        3        1             1
+  alpha-work        3        2        1             0
+   beta-work        2        1        0             1
+   (unknown)        1        1        0             0
