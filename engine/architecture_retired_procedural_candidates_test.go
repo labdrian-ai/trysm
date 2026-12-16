@@ -44,8 +44,8 @@ func TestTheProceduralCandidatesGuardReadsEveryTrackedFileOutsideTheHistory(t *t
 		"openspec/specs/procedural-skill-drafting/spec.md":  false,
 		"docs/architecture/adr-c23-m10-skill-candidates.md": false,
 		"docs/playbook/works/procedural-memory/spec.md":     false,
-		"CHANGELOG.md":                                      false,
-		"docs/playbookish.md":                               true,
+		"CHANGELOG.md":        false,
+		"docs/playbookish.md": true,
 	} {
 		if got := guardedByTheProceduralCandidatesGuard(rel); got != want {
 			t.Errorf("guarded(%q) = %v, want %v", rel, got, want)
