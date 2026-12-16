@@ -1,0 +1,19 @@
+# Closed works
+
+Each spec's "Left open" holds what is left.
+
+- [builder-guard-fail-closed](builder-guard-fail-closed/spec.md): a failing engine denies `trysm:builder` (builder-guard-fail-closed-2).
+- [self-improvement-loop](self-improvement-loop/spec.md): 13 `audit-learning` rules measured; `telemetry loop` reads them again (self-improvement-loop-2, -8).
+- [trysm-first-use](trysm-first-use/spec.md): five frictions of a new user (trysm-first-use-1, -2, -4).
+- [remove-longterm-mem](remove-longterm-mem/spec.md): the earlier memory server is gone (remove-longterm-mem-1, -4).
+- [trysm-launch-gaps](trysm-launch-gaps/spec.md): what a stranger meets first.
+- [telemetry](telemetry/spec.md): reports cost by role and unit, review yield and fix rounds (telemetry-4, -6, -7).
+- [trysm-cleanup](trysm-cleanup/spec.md): old aliases, runtimes and `odd/` are gone (tag `archive/pre-cleanup-history`; trysm-cleanup-1, -3, -8).
+- [trysm-ask-first](trysm-ask-first/spec.md): the plugin carries the ask-first rule (trysm-ask-first-3); T7 misses its check ([report](trysm-ask-first/report.md)).
+- [skills-approval-gate](skills-approval-gate/spec.md): agents approve skills (skills-approval-gate-1).
+- [trysm-launch](trysm-launch/spec.md): public launch as a plugin, Linux only (trysm-launch-2, -45).
+- [edd-rename](edd-rename/spec.md): Evidence-Driven Development; `odd/review-*` became `edd/` (edd-rename-1, -2).
+- [peer-benchmark](peer-benchmark/spec.md): defects against playbook and gentle-ai ([report](peer-benchmark/report.md)).
+- [trysm-efficiency](trysm-efficiency/spec.md): measured first, then cut.
+- [playbook-v5-convergence](playbook-v5-convergence/spec.md): converged with playbook v5.7.0.
+- Not delivered, kept as tags `archive/hermes-runtime` and `archive/review-efficiency` (playbook-v5-convergence-7).
