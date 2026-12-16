@@ -2,6 +2,7 @@
 
 Each spec's "Left open" holds what is left.
 
+- [procedural-memory](procedural-memory/spec.md): `procedure-learning` learns from the works, and the skill that counted candidates is gone (procedural-memory-4, -13).
 - [builder-guard-fail-closed](builder-guard-fail-closed/spec.md): a failing engine denies `trysm:builder` (builder-guard-fail-closed-2).
 - [self-improvement-loop](self-improvement-loop/spec.md): 13 `audit-learning` rules measured; `telemetry loop` reads them again (self-improvement-loop-2, -8).
 - [trysm-first-use](trysm-first-use/spec.md): five frictions of a new user (trysm-first-use-1, -2, -4).

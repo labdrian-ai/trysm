@@ -1,6 +1,6 @@
 # procedural-memory
 
-Status: Accepted on 2026-12-09 (procedural-memory-10). Open questions 1 to 3 are answered (procedural-memory-9, -7, -8) and the proposal of U5's hand run is skipped (procedural-memory-11). U2 to U7 were built ahead of the acceptance, on the delegating orchestrator's instruction of 2026-12-09, with the orchestrator's defaults for the questions; U8 and U9 follow from the answers. U2 to U9 are built on `feat/procedural-memory`, not yet delivered. Resumed on 2026-12-16 (procedural-memory-12): U10 brings `main` in for the delivery, and U11 has the shipped skill wait for the owner's yes (procedural-memory-13).
+Status: Accepted on 2026-12-09 (procedural-memory-10). Open questions 1 to 3 are answered (procedural-memory-9, -7, -8) and the proposal of U5's hand run is skipped (procedural-memory-11). U2 to U7 were built ahead of the acceptance, on the delegating orchestrator's instruction of 2026-12-09, with the orchestrator's defaults for the questions; U8 and U9 follow from the answers. U2 to U9 were built on `feat/procedural-memory`. Resumed on 2026-12-16 (procedural-memory-12): U10 brought `main` in, and U11 has the shipped skill wait for the owner's yes (procedural-memory-13). Closed on 2026-12-16.
 
 ## What and why
 
@@ -114,10 +114,6 @@ U8 (`c03a4120`) and U9 (`318f5068`) had one review of both as one range (`318f50
 - Suggestions, for the backlog: the brief names `references/reading.md` by a path relative to the skill, which a subagent may not resolve (`318f50685845-2` F3); the pins read `SKILL.md` and `reading.md` joined, so a rule can move between them unseen (`-2` F4); the definition of an ID lives only in `reading.md`, though the main agent cites IDs (`-3` F7); and the mark guard misses a bold `**Learned**:`, flags a prose line such as "- Learned: the hard way", and counts a `## ` line inside a fenced block as a section (`-3` F5).
 - The skill keeps no record, so the skip of U5's proposal (procedural-memory-11) is known to a run only through the texts of the works: while trysm-launch is pending, a run finds the same pair again, and under procedural-memory-7 the agent would accept it; the reading sees the skip in this work's `decisions.md` only while this work is pending, which ends when it is marked `Learned:`. Left to the owner.
 
-## Left open at U10
-
-- The release workflow reads a major bump only from `!` or `BREAKING CHANGE:`. No commit of the branch has either and the retirement of `trysm skills candidates` is breaking, so a merge under the title `feat:` releases a minor and under `feat!:` a major.
-
 ## Left open by the review of U11
 
 Suggestions, for the backlog:
@@ -125,6 +121,13 @@ Suggestions, for the backlog:
 - Where `CLAUDE.md` lets the agent accept, nobody gives an answer, and step 4 does not say how that acceptance is recorded (`0d81a34ad831-3` F3).
 - The skill does not say where `<id>` comes from, and `--source-root skills` does not fit a registry that keeps its skills in another folder (`0d81a34ad831-3` F4).
 - The body of the skill is over the lint's advisory 700 tokens.
+
+## Left open
+
+Closed on 2026-12-16: delivered as #815 (`e5137a44`) and released as v7.0.0. Checked on `main` at `e5137a44`: `go test ./...` passes in `engine`, `plugin-generate --check` is clean, and `trysm apply`, run with a `HOME` of its own over a clone, deploys `procedure-learning` and neither retired file (`apply` has no `--dry-run`, which the check above names). CI, Release Tagging and Acceptance passed on the merge.
+
+- The suggestions of the reviews of U6, of U8 and U9, and of U11, in their sections above.
+- The tag `archive/procedural-candidates`, `main` before the removal, is on this machine only.
 
 ## Answers given for the owner to confirm
 
