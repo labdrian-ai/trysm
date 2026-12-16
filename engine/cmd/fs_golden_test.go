@@ -208,7 +208,9 @@ func maskTemporaryNames(text string) string {
 // TestFSGolden runs every case and compares its transcript with its golden file.
 func TestFSGolden(t *testing.T) {
 	for _, tc := range fsGoldenCases() {
+		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if *updateFSGolden {
 				t.Cleanup(func() {
 					if t.Skipped() {

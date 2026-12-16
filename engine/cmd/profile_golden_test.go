@@ -375,11 +375,13 @@ func TestProfileGolden(t *testing.T) {
 			p, equipped := p, equipped
 			name := profileGoldenCaseName(p.profile, equipped)
 			t.Run(name, func(t *testing.T) {
+				t.Parallel()
 				check(t, name, profileTranscript(t, engineBinary(t), p.profile, p.stages, equipped))
 			})
 		}
 	}
 	t.Run("a-profile-that-is-not-built-in", func(t *testing.T) {
+		t.Parallel()
 		check(t, "a-profile-that-is-not-built-in", unknownProfileTranscript(t, engineBinary(t)))
 	})
 }

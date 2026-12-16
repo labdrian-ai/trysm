@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "4a3b8279eae58285563265318206917ba2c9d23e",
+    "head": "250a9674e3d68bc6aa9e68eab5e0962e75431a17",
+    "diff_sha256": "95ddace5040c3eb01cf8c575a19cc2195b294e9e6294afd54f2b44b68c7ad008",
+    "paths": [
+      "engine/cmd/deps.go",
+      "engine/cmd/workflow.go",
+      "engine/cmd/workflow_presence_test.go",
+      "engine/workflow/lifecycle.go"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "4a3b8279eae58285563265318206917ba2c9d23e",
+      "head": "250a9674e3d68bc6aa9e68eab5e0962e75431a17",
+      "diff_sha256": "95ddace5040c3eb01cf8c575a19cc2195b294e9e6294afd54f2b44b68c7ad008"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "engine/cmd/deps.go",
+        "engine/cmd/workflow.go",
+        "engine/cmd/workflow_presence_test.go",
+        "engine/workflow/lifecycle.go"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "engine/workflow/lifecycle.go:202-207",
+        "claim": "The new exported WithProbeTimeout only documents that the timeout 'must be positive' and stores it unchecked. A caller passing zero or a negative duration would give the lifecycle a deadline that has already expired, so every dependency would be reported unavailable at once. It would not fall back to the default. The cmd path is safe because d.probeBound() returns the default for non-positive values. No other caller is guarded, and the diff does not show whether the lifecycle itself treats non-positive as default.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/workflow/lifecycle.go:202-207",
+          "engine/cmd/workflow.go:205"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "WARNING",
+        "location": "engine/workflow/lifecycle.go:205",
+        "claim": "The diff does not show how the lifecycle consumes the probeTimeout field. It also does not show how the field is initialised when WithProbeTimeout is not called, for example by other constructors or tests that build a Lifecycle directly. If the probe path still uses a separate constant, or treats a zero field differently from before, the deadline of a probe in the program could differ from the previous 5 s. This cannot be verified from the diff.",
+        "evidence_class": "inferential",
+        "causal_disposition": "unknown",
+        "proof_refs": [
+          "engine/workflow/lifecycle.go:205",
+          "engine/cmd/deps.go:84"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "SUGGESTION",
+        "location": "engine/cmd/workflow_presence_test.go:173-174",
+        "claim": "The elapsed bound is now workflow.DefaultDependencyProbeTimeout-time.Second rather than a margin tied to d.probeTimeout. If the default were ever 1 s or less, the bound would be zero or negative and the test would always fail. The 4 s ceiling also only proves the deps timeout beats the default, not that create finishes close to the 100 ms deadline.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/cmd/workflow_presence_test.go:164",
+          "engine/cmd/workflow_presence_test.go:173-174"
+        ]
+      },
+      {
+        "id": "F4",
+        "severity": "SUGGESTION",
+        "location": "engine/cmd/workflow_presence_test.go:157-158",
+        "claim": "The test now waits only about 100 ms per probe, but it is still skipped under -short with the reason 'waits out the lifecycle's probe deadline'. Short-mode runs therefore never check that a hung stat cannot hang the verb, even though the test is now cheap.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "worsened",
+        "proof_refs": [
+          "engine/cmd/workflow_presence_test.go:157-158",
+          "engine/cmd/workflow_presence_test.go:164"
+        ]
+      }
+    ],
+    "evidence": [
+      "engine/cmd/workflow.go:205 now calls lc.WithProbeTimeout(d.probeBound()) before WithDegradedHook.",
+      "engine/workflow/lifecycle.go:202-207 adds WithProbeTimeout, which assigns l.probeTimeout with no validation.",
+      "engine/cmd/workflow_presence_test.go:164 sets d.probeTimeout to 100ms, and lines 173-174 bound elapsed by DefaultDependencyProbeTimeout-1s.",
+      "The hanging stat is released only at t.Cleanup (line 162), so an unbounded probe would still hang the test until the go test timeout.",
+      "The lifecycle's probe-consuming code and the probeBound implementation are not in the diff."
+    ]
+  }
+}

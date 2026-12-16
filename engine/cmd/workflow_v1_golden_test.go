@@ -203,6 +203,7 @@ func TestWorkflowV1Golden(t *testing.T) {
 		p := p
 		name := "workflow-v1-" + p.profile
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			checkProfileGolden(t, "workflow-v1-golden", name, v1Transcript(t, engineBinary(t), p.profile, p.stages))
 		})
 	}

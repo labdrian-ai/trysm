@@ -308,7 +308,9 @@ type registryGoldenCase struct {
 // TestRegistryGolden runs every case and compares its transcript with its golden file.
 func TestRegistryGolden(t *testing.T) {
 	for _, tc := range registryGoldenCases() {
+		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			w := newRegistryWorld(t)
 			tc.run(w)
 			checkRegistryGolden(t, tc.name, w.text())

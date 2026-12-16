@@ -218,7 +218,9 @@ func TestRuntimeGolden(t *testing.T) {
 			t.Errorf("two cases are named %q", tc.name)
 		}
 		seen[tc.name] = true
+		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			w := newBinaryWorld(t)
 			tc.run(w)
 			checkGoldenIn(t, "runtime-golden", tc.name, w.text(), updateRuntimeGolden, "-update-runtime-golden")
