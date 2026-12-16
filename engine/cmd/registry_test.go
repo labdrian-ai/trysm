@@ -47,6 +47,7 @@ func TestPropagateWaitsForTheLockAnotherWriterOfTheRegistryHolds(t *testing.T) {
 	if testing.Short() {
 		t.Skip("waits out the 2 s bound of the registry lock")
 	}
+	t.Parallel()
 	registry := filepath.Join(t.TempDir(), "proj", ".atl", "skill-registry.md")
 	release := holdLock(t, registry)
 	defer release()

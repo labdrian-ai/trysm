@@ -289,6 +289,7 @@ func TestRegistryRefreshTakesTheLockPropagateTakesAndRefusesWhenItStaysTaken(t *
 	if testing.Short() {
 		t.Skip("waits out the 2 s bound of the registry lock")
 	}
+	t.Parallel()
 	w := newRefreshWorld(t)
 	w.markProject(t)
 	release := holdLock(t, w.registry())

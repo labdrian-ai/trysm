@@ -26,6 +26,7 @@ func TestAcquireRegistryLockGivesUpAfterTheBound(t *testing.T) {
 	if testing.Short() {
 		t.Skip("waits out the 2 s bound of the registry lock")
 	}
+	t.Parallel()
 	lockPath := filepath.Join(t.TempDir(), "skill-registry.md.lock")
 	held, err := filelock.Acquire(lockPath, filelock.Options{})
 	if err != nil {
@@ -76,7 +77,9 @@ func TestPropagateRefusesAHeldRegistryLockAfterTheBound(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds the engine binary and waits out the 2 s bound of the registry lock")
 	}
-	home, stateHome := phase6IsolatedHome(t)
+	t.Parallel()
+	// Only the child process reads them, so they go in its environment and not in this one's.
+	home, stateHome := t.TempDir(), t.TempDir()
 	binary := phase6BuildEngineBinary(t)
 
 	project := t.TempDir()

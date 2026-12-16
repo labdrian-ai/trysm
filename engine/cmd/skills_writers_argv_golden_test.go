@@ -31,7 +31,9 @@ var updateSkillsWritersArgvGolden = flag.Bool("update-skills-writers-argv-golden
 // TestSkillsWritersArgvGolden runs every case and compares its transcript with its golden file.
 func TestSkillsWritersArgvGolden(t *testing.T) {
 	for _, tc := range skillsWritersArgvCases() {
+		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			w := newRegistryWorld(t)
 			tc.run(w)
 			checkGoldenIn(t, "skills-writers-argv-golden", tc.name, w.text(), updateSkillsWritersArgvGolden, "-update-skills-writers-argv-golden")

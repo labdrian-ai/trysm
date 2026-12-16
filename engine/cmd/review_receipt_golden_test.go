@@ -936,7 +936,9 @@ var goldenFileName = regexp.MustCompile(`[^a-z0-9-]+`)
 // TestReviewReceiptGolden runs every case and compares its transcript with its golden file.
 func TestReviewReceiptGolden(t *testing.T) {
 	for _, tc := range receiptGoldenCases() {
+		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			w := newReceiptWorld(t)
 			tc.run(w)
 			checkReviewReceiptGolden(t, tc.name, w.text())
