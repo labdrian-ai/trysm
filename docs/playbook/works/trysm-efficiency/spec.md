@@ -34,6 +34,13 @@ Each unit fits one short session and ends with its check passing.
 | U7 | Explore agent on haiku, installed by `labdrian apply`, and the model chosen when the session opens. The baseline does not justify it (Explore is 0.3% of cache-read tokens); the owner chose it (trysm-efficiency-6). | `session-baseline sessions` shows Explore runs on haiku; before and after tokens of Explore. | Built: `agents/Explore.md` and its manifest row (trysm-efficiency-9). Before: 0.96 M cache-read tokens in 2 runs (`baseline.md`). After (2026-12-01, `~/.claude/agents/Explore.md` copied by hand, `apply` not run): 1 run on `claude-haiku-5-5`, 0.11 M cache-read tokens, 4.1 k output, 20 s; before, 0.96 M in 2 runs, 0.48 M each. One run, medium breadth: a hint, not a measure. The real deploy still comes with `labdrian apply` after the merge. |
 | U8 | Guards with a baseline that only shrinks, and an unknowns ledger. First check the sources for what they are; if nothing is found, report it and close the unit without building. | A written finding from the sources, then a build with before and after numbers, or the unit closed with the reason. | Closed without building (trysm-efficiency-10): finding in `u8-sources.md`. |
 
+U9 and U10 were added on 2026-12-16 from a second measurement, outside the four families by the owner's choice (trysm-efficiency-11):
+
+| # | Unit | Check | State |
+|---|---|---|---|
+| U9 | CI starts on pull requests and on pushes to `main` alone. | `gh run list --workflow ci.yml --event push` lists no run on a branch other than `main` for a commit pushed after the merge. Before: 52 of the 142 runs from 2026-12-09 to 2026-12-16. | Built: `ci.yml` and `engine/cmd/ci_triggers_test.go`. |
+| U10 | The agent uses `test-changed` while building. | Seconds of local tests per commit that changes Go code, before and after. | Open, not built: measured after the choice, 102 of the 144 commits that changed Go code since 2026-12-02 touch a file outside every module, which makes `test-changed` run the whole suite (216 s), and 118 reach `engine/cmd`, which takes 96 s under any selection. The rule alone does not save what was estimated; asked again. |
+
 Candidate cuts, from which U3 proposes (trysm-efficiency-4):
 
 - Output budget and recovery hints: summary first, paging and a byte limit in the output of verbs and hooks of `labdrian`; each error names its recovery action (rea).
