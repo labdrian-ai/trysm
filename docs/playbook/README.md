@@ -4,7 +4,6 @@ A harness for one developer who works with Claude Code: the playbook defines a c
 
 ## Open work
 
-- [trysm-efficiency](works/trysm-efficiency/spec.md): all units done, U10 merged in pull request #854; next, close the work with `/playbook:close`, on the branch `docs/close-trysm-efficiency`.
 - [trysm-announce](works/trysm-announce/spec.md): LinkedIn post (trysm-announce-8), posted 2026-12-15; next, answer its reports on 2026-12-29 (U4).
 
 ## Closed works

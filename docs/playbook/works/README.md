@@ -2,6 +2,7 @@
 
 Each spec's "Left open" holds what is left.
 
+- [trysm-efficiency](trysm-efficiency/spec.md): measured first, then cut: verb output, changed-only tests, one CI run per commit, a faster `engine/cmd` (trysm-efficiency-6, -11, -12).
 - [procedural-memory](procedural-memory/spec.md): `procedure-learning` learns from the works, and the skill that counted candidates is gone (procedural-memory-4, -13).
 - [builder-guard-fail-closed](builder-guard-fail-closed/spec.md): a failing engine denies `trysm:builder` (builder-guard-fail-closed-2).
 - [self-improvement-loop](self-improvement-loop/spec.md): 13 `audit-learning` rules measured; `telemetry loop` reads them again (self-improvement-loop-2, -8).
@@ -15,6 +16,5 @@ Each spec's "Left open" holds what is left.
 - [trysm-launch](trysm-launch/spec.md): public launch as a plugin, Linux only (trysm-launch-2, -45).
 - [edd-rename](edd-rename/spec.md): Evidence-Driven Development; `odd/review-*` became `edd/` (edd-rename-1, -2).
 - [peer-benchmark](peer-benchmark/spec.md): defects against playbook and gentle-ai ([report](peer-benchmark/report.md)).
-- [trysm-efficiency](trysm-efficiency/spec.md): measured first, then cut.
 - [playbook-v5-convergence](playbook-v5-convergence/spec.md): converged with playbook v5.7.0.
 - Not delivered, kept as tags `archive/hermes-runtime` and `archive/review-efficiency` (playbook-v5-convergence-7).
