@@ -8,23 +8,7 @@ A harness for one developer who works with Claude Code: the playbook defines a c
 
 ## Closed works
 
-Each spec's "Left open" holds what is left.
-
-- [builder-guard-fail-closed](works/builder-guard-fail-closed/spec.md): a failing engine denies `trysm:builder` (builder-guard-fail-closed-2).
-- [self-improvement-loop](works/self-improvement-loop/spec.md): 13 `audit-learning` rules measured; `telemetry loop` reads them again (self-improvement-loop-2, -8).
-- [trysm-first-use](works/trysm-first-use/spec.md): five frictions of a new user (trysm-first-use-1, -2, -4).
-- [remove-longterm-mem](works/remove-longterm-mem/spec.md): the earlier memory server is gone (remove-longterm-mem-1, -4).
-- [trysm-launch-gaps](works/trysm-launch-gaps/spec.md): what a stranger meets first.
-- [telemetry](works/telemetry/spec.md): reports cost by role and unit, review yield and fix rounds (telemetry-4, -6, -7).
-- [trysm-cleanup](works/trysm-cleanup/spec.md): old aliases, runtimes and `odd/` are gone (tag `archive/pre-cleanup-history`; trysm-cleanup-1, -3, -8).
-- [trysm-ask-first](works/trysm-ask-first/spec.md): the plugin carries the ask-first rule (trysm-ask-first-3); T7 misses its check ([report](works/trysm-ask-first/report.md)).
-- [skills-approval-gate](works/skills-approval-gate/spec.md): agents approve skills (skills-approval-gate-1).
-- [trysm-launch](works/trysm-launch/spec.md): public launch as a plugin, Linux only (trysm-launch-2, -45).
-- [edd-rename](works/edd-rename/spec.md): Evidence-Driven Development; `odd/review-*` became `edd/` (edd-rename-1, -2).
-- [peer-benchmark](works/peer-benchmark/spec.md): defects against playbook and gentle-ai ([report](works/peer-benchmark/report.md)).
-- [trysm-efficiency](works/trysm-efficiency/spec.md): measured first, then cut.
-- [playbook-v5-convergence](works/playbook-v5-convergence/spec.md): converged with playbook v5.7.0.
-- Not delivered, kept as tags `archive/hermes-runtime` and `archive/review-efficiency` (playbook-v5-convergence-7).
+In [works/README.md](works/README.md), newest first; each spec's "Left open" holds what is left (audit-2026-12-16-3).
 
 ## Pages
 
@@ -32,4 +16,4 @@ Each spec's "Left open" holds what is left.
 - [technology.md](technology.md): versions, how a change is checked, delivery.
 - [skills.md](skills.md): what the agent uses to build this repository.
 
-Last audit: 2026-12-13, after work telemetry. Contradictions: 3, 3.
+Last audit: 2026-12-16, after work builder-guard-fail-closed. Contradictions: 3, 3.
