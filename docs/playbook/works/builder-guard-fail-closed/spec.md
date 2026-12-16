@@ -30,3 +30,7 @@ The hook runs on every `Agent` call, and Claude Code's `if` cannot filter an `Ag
 ## Done when
 
 U1 and U2 are met.
+
+## Progress
+
+- U1, 2026-12-16: done. [baseline.md](baseline.md) holds the 10 cases and the script that ran them: an engine that exits 1 or is killed lets the builder through, and one that hangs holds the builder and `Explore` until the script stops it at 30 s.
