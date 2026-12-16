@@ -41,6 +41,8 @@ U9 and U10 were added on 2026-12-16 from a second measurement, outside the four 
 | U9 | CI starts on pull requests and on pushes to `main` alone. | `gh run list --workflow ci.yml --event push` lists no run on a branch other than `main` for a commit pushed after the merge. Before: 52 of the 142 runs from 2026-12-09 to 2026-12-16. | Built: `ci.yml` and `engine/cmd/ci_triggers_test.go`. |
 | U10 | The agent uses `test-changed` while building. | Seconds of local tests per commit that changes Go code, before and after. | Open, not built: measured after the choice, 102 of the 144 commits that changed Go code since 2026-12-02 touch a file outside every module, which makes `test-changed` run the whole suite (216 s), and 118 reach `engine/cmd`, which takes 96 s under any selection. The rule alone does not save what was estimated; asked again. |
 
+The review of U9 (`edd/review-results/trysm-efficiency/e3c52b2dda58-2.json`) has no CRITICAL. Its warnings are not fixed: F1 (a job might depend on a branch push) is not reachable, the only condition on the event or the ref in `ci.yml` being that of `review-anchor`; F3 (the package of the test file might not be `main`) is false; F2 (the test fails on an equivalent rewrite of the triggers) is accepted, since it pins the block as `TestCIJobRunsReviewAnchorOnPullRequestsAndMain` pins its job. Suggestions F4 and F5 are carried.
+
 Candidate cuts, from which U3 proposes (trysm-efficiency-4):
 
 - Output budget and recovery hints: summary first, paging and a byte limit in the output of verbs and hooks of `labdrian`; each error names its recovery action (rea).
