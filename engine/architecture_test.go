@@ -44,9 +44,6 @@ import (
 //   - skills/projectidentity is the adapter of the skills domain's ProjectIdentity port (H18): it
 //     asks the shared resolver of the identity module (identity/resolve, C23 M2), whose disk
 //     adapter (identity/gitfs) the composition root hands it.
-//   - skills/memorycardcli adapts the read-only `memorycard list` verb to the CandidateSource port
-//     owned by skills and consumed by skills/app (C23 M10); it sorts rows into the two families
-//     through the domain and never writes memorycard.
 //   - execrunner is the adapter of the command ports: it looks a program up on the PATH and runs it
 //     with a fixed argument vector and a deadline.
 //   - settings is a domain package (H27): the Document that merges and removes the hook entries of
@@ -212,7 +209,6 @@ var rings = map[string]archguard.Ring{
 	"skillregistry/fsscan":      archguard.Adapter,
 	"skillregistry/fsstore":     archguard.Adapter,
 	"skills/app":                archguard.Application,
-	"skills/memorycardcli":      archguard.Adapter,
 	"skills/projectidentity":    archguard.Adapter,
 	"skills/registryyaml":       archguard.Adapter,
 	"skills/skillsfs":           archguard.Adapter,

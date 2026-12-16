@@ -5,6 +5,7 @@ A harness for one developer who works with Claude Code: the playbook defines a c
 ## Open work
 
 - [trysm-announce](works/trysm-announce/spec.md): LinkedIn post (trysm-announce-8), posted 2026-12-15; next, answer its reports on 2026-12-29 (U4).
+- [procedural-memory](works/procedural-memory/spec.md): the skill `procedure-learning` is added and the September skill that counted candidates in memorycard is retired (procedural-memory-1, -4). Resumed on 2026-12-16 with `main` merged in (procedural-memory-12); next, the merge of #815, which is the owner's (U10, U11).
 
 ## Closed works
 

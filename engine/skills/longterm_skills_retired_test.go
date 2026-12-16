@@ -46,7 +46,6 @@ func TestMemoryPlanSkillIsStatedForMemorycard(t *testing.T) {
 		"memorycard is the source `memorycard`",
 		"The plan requires no memory store",
 		"`topic_key` that begins with `goal:<goal id>/`",
-		"beside `mem_session`",
 	} {
 		if !strings.Contains(text, required) {
 			t.Errorf("memory-plan does not say %q", required)

@@ -26,3 +26,4 @@
 - A benchmark cell whose system asked and got no answer from the runner is counted as asked and run again, with the runner widened; do not ask (peer-benchmark-34, trysm-ask-first-2, -5).
 - A text for who installs the plugin names only what a plugin install has: check each `trysm <verb>` in it against `engine/cmd/dispatch.go`, not `bin/trysm` (trysm-launch-gaps-8).
 - When a run by hand of `acceptance.sh` failed on a defect of the script itself, a replay of the corrected check over that run's data that passes meets the check, if the steps after it passed in another run of the same code; record it and do not ask (trysm-launch-gaps-5, -7, -9).
+- The agent accepts what `procedure-learning` proposes and writes it; do not ask (procedural-memory-7, -13).

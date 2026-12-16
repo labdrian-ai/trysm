@@ -35,21 +35,20 @@ const manifestDir = ".claude-plugin"
 var (
 	Skills = []string{
 		"_shared", "anti-generic-design", "branch-pr", "chained-pr", "cognitive-doc-design", "comment-writer",
-		"go-testing", "issue-creation", "judgment-day", "role-chain", "security-audit", "skill-creator",
+		"go-testing", "issue-creation", "judgment-day", "procedure-learning", "role-chain", "security-audit", "skill-creator",
 		"skill-improver", "skill-registry", "sweeper", "systemic-issue-triage", "test-first", "work-unit-commits",
 	}
 	LeftOutSkills = []string{
-		"adhd-output", "chat-thread-analyzer", "memory-plan", "procedural-candidates",
-		brand.Name + "-plugin",
+		"adhd-output", "chat-thread-analyzer", "memory-plan", brand.Name + "-plugin",
 	}
 	Agents        = []string{"builder", "reviewer", "sweeper", "verifier"}
 	LeftOutAgents = []string{"Explore"}
 )
 
 // leftOut are files of the shipped folders that stay out: the approval record of a skill is the
-// repository's own, and the procedural contract is read only by skills left out.
+// repository's own.
 func leftOut(rel string) bool {
-	return rel == "skills/_shared/procedural-candidate-detection.md" || path.Base(rel) == ".approval.json"
+	return path.Base(rel) == ".approval.json"
 }
 
 // Carries reports whether the plugin provides the file the repository holds at repoRel: a deploy leaves it

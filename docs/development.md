@@ -59,7 +59,7 @@ The `agent` route (see [Tracked files](#tracked-files-overlaymanifest)) addition
 
 ## Tracked files (overlay.manifest)
 
-`overlay.manifest` lists every tracked file, one per row: 116 rows today, 45 `managed` and 71 `custom`. They cover skills, the shared contracts, the agents of Claude Code (`agent` route, 5 rows: the four roles and `Explore`) and engine source files. Read the file itself for the current list; the engine's `manifest routes` verb (see the [CLI reference](reference.md)) decides the route of each row.
+`overlay.manifest` lists every tracked file, one per row: 117 rows today, 45 `managed` and 72 `custom`. They cover skills, the shared contracts, the agents of Claude Code (`agent` route, 5 rows: the four roles and `Explore`) and engine source files. Read the file itself for the current list; the engine's `manifest routes` verb (see the [CLI reference](reference.md)) decides the route of each row.
 
 **managed**: tracked on both `upstream` and `main`. Gets merged when upstream updates.
 **custom**: only on `main`. Never on upstream. Added as a customization with no vendor counterpart.

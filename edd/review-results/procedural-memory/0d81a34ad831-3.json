@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "3fff1d1719f8b856cfd2d2a6c2808ba926eac640",
+    "head": "0d81a34ad831ac6424bf6da8d63c459596ca7045",
+    "diff_sha256": "a7fab35509c98338eb847798363ebac7d52387cb1cbfd096560136a93ee30125",
+    "paths": [
+      "engine/skills/procedure_learning_skill_test.go",
+      "plugins/trysm/skills/procedure-learning/SKILL.md",
+      "skills/procedure-learning/.approval.json",
+      "skills/procedure-learning/SKILL.md"
+    ]
+  },
+  "rows": [
+    "risk-line"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "3fff1d1719f8b856cfd2d2a6c2808ba926eac640",
+      "head": "0d81a34ad831ac6424bf6da8d63c459596ca7045",
+      "diff_sha256": "a7fab35509c98338eb847798363ebac7d52387cb1cbfd096560136a93ee30125"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "engine/skills/procedure_learning_skill_test.go",
+        "plugins/trysm/skills/procedure-learning/SKILL.md",
+        "skills/procedure-learning/.approval.json",
+        "skills/procedure-learning/SKILL.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "skills/procedure-learning/SKILL.md:16",
+        "claim": "The old hard rule said to write a new skill 'with `skill-creator`'. The new rule drops that instruction and nothing replaces it in the visible lines. The owner's decision keeps the kinds the skill proposes unchanged, but how an accepted new skill gets written is now unstated. An agent may hand-write the skill instead of using skill-creator. The rows above line 16 are not in the diff, so it is unknown whether they still name skill-creator.",
+        "evidence_class": "inferential",
+        "causal_disposition": "unknown",
+        "proof_refs": [
+          "skills/procedure-learning/SKILL.md:16",
+          "plugins/trysm/skills/procedure-learning/SKILL.md:16"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "WARNING",
+        "location": "skills/procedure-learning/SKILL.md:16",
+        "claim": "The new hard rule says 'write nothing until the owner says yes', with no qualifier. Step 5 still tells the agent to write `Learned:` marks and to fix what check-wiki.sh lists, without asking the owner. Read literally, the new rule conflicts with step 5. An agent could skip the `Learned:` mark when the run ends in this skill, which would change the mark rules the owner said must stay the same. The rule should say it applies to the proposals.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "skills/procedure-learning/SKILL.md:16",
+          "skills/procedure-learning/SKILL.md:36"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "SUGGESTION",
+        "location": "skills/procedure-learning/SKILL.md:35",
+        "claim": "Step 4 says 'Record each answer as step 5 of `audit-learning` records an answer'. When the project's CLAUDE.md lets the agent accept, step 4 writes without asking, so the owner gives no answer. The step does not say whether or how to record an acceptance made this way. The old text recorded 'the acceptance'.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "skills/procedure-learning/SKILL.md:35"
+        ]
+      },
+      {
+        "id": "F4",
+        "severity": "SUGGESTION",
+        "location": "skills/procedure-learning/SKILL.md:17",
+        "claim": "The approve command now needs `--id <id>`, but the skill does not say where the id comes from (for example the skill's entry in skills.registry.yaml). It also fixes `--source-root skills`. The owner's decision asks for exactly this command, but in a user's project whose registry keeps skills somewhere other than `skills/`, the command would refuse.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "skills/procedure-learning/SKILL.md:17"
+        ]
+      }
+    ],
+    "evidence": [
+      "SKILL.md hunk @@ -13,7 +13,8 @@ replaces the hard rule. The removed text named `skill-creator` for writing a skill; the added lines 16-17 do not.",
+      "Head line 16 says 'write nothing until the owner says yes'. Head line 36 (step 5, unchanged) still writes `Learned:` lines and fixes check-wiki output.",
+      "Head line 35: 'write it without asking' in CLAUDE.md mode, then 'Record each answer'.",
+      "The plugin copy at plugins/trysm/skills/procedure-learning/SKILL.md gets a change identical to skills/procedure-learning/SKILL.md; both have index f4bcd86d..00e58f91.",
+      ".approval.json updates sha256 and approved_at. Whether the digest is correct cannot be checked from the diff; the owner says a test and CI check it.",
+      "The test now asserts the new phrases and forbids 'accept as the agent', 'accept it as the agent' and 'skills approve --approver', so it would catch the old wording coming back."
+    ]
+  }
+}

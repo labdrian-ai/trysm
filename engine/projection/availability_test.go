@@ -53,7 +53,6 @@ func TestAnUnavailableSourceOfThePlanGetsOneDegradationLine(t *testing.T) {
 		"- Do not read procedural-skills: it is unavailable in this session (no procedural skills lock: none installed).",
 		projectNameLine,
 		instructionsWrites,
-		instructionsProcedural,
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("InstructionsBlock() lines =\n%q\nwant\n%q", got, want)
@@ -76,7 +75,6 @@ func TestAnUnavailableSourceOfThePlanGetsOneDegradationLine(t *testing.T) {
 		"- Do not read procedural-skills: it is unavailable in this session (no procedural skills lock: none installed).",
 		projectNameLine,
 		instructionsWrites,
-		instructionsProcedural,
 	}
 	if got := lines(blockWith(w, both)); !reflect.DeepEqual(got, wantBoth) {
 		t.Errorf("InstructionsBlock() lines with two sources down =\n%q\nwant\n%q", got, wantBoth)
@@ -123,7 +121,6 @@ func TestAnUnavailableMemorycardSourceNamesTheMemorycardTools(t *testing.T) {
 			tt.line,
 			projectNameLine,
 			instructionsWrites,
-			instructionsProcedural,
 		}
 		if !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: InstructionsBlock() lines =\n%q\nwant\n%q", name, got, want)
@@ -157,7 +154,6 @@ func TestAMemorycardSourceWithNoStoreYetForbidsNoTool(t *testing.T) {
 			tt.line,
 			projectNameLine,
 			instructionsWrites,
-			instructionsProcedural,
 		}
 		if !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: InstructionsBlock() lines =\n%q\nwant\n%q", name, got, want)

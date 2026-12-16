@@ -19,8 +19,7 @@ import (
 const oddInstructions = "trysm memory instructions (workflow wf-1, scope project):\n" +
 	"- Read memory only from: memorycard, procedural-skills. A read from any other source is denied.\n" +
 	`- memorycard reads (mem_search, mem_context) name project "proj-1".` + "\n" +
-	"- Memory writes (mem_save) are not limited by the plan.\n" +
-	"- Procedural candidates: T1 right after a proactive mem_save of type bugfix, pattern, discovery or decision; T2 at session close, beside mem_session (skills/_shared/procedural-candidate-detection.md, section 5). Load skills/procedural-candidates/SKILL.md for the procedure; run `skills candidates` before creating or updating a candidate."
+	"- Memory writes (mem_save) are not limited by the plan."
 
 const noWorkflowBound = "trysm memory instructions: no workflow is bound to this repository, so the memory plan sets no rule.\n"
 
