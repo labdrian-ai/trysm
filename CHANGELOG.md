@@ -11,7 +11,7 @@
 
 ### Added
 
-- The skill `procedure-learning` (procedural-memory U5, U6), shipped in the plugin and deployed by `apply`: run before playbook's `audit-learning`, it proposes a rule line or a gotcha for a failure recovered the same way in two works, and a skill for a procedure found only in "Left open by the review" sections of two works, with both IDs and their quotes; the agent accepts and writes what it proposes (a rule line, or a skill approved under `agent:`), while the proposals of `audit-learning` stay the owner's, and it keeps no record of its own. It writes the mark `Learned: <YYYY-MM-DD>` only when it ends without handing over to `audit-learning`, and only in a `spec.md` that has none (procedural-memory U8, U9). A memory search tool, when loaded, gives hints that a work must confirm; the plugin does not depend on memorycard, and a test pins it.
+- The skill `procedure-learning` (procedural-memory U5, U6), shipped in the plugin and deployed by `apply`: run before playbook's `audit-learning`, it proposes a rule line or a gotcha for a failure recovered the same way in two works, and a skill for a procedure found only in "Left open by the review" sections of two works, with both IDs and their quotes; it writes what it proposes only after the user's yes, or without asking where the project's `CLAUDE.md` says so (procedural-memory U11), the proposals of `audit-learning` stay the owner's, and it keeps no record of its own. It writes the mark `Learned: <YYYY-MM-DD>` only when it ends without handing over to `audit-learning`, and only in a `spec.md` that has none (procedural-memory U8, U9). A memory search tool, when loaded, gives hints that a work must confirm; the plugin does not depend on memorycard, and a test pins it.
 
 ### Changed
 
