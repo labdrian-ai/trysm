@@ -1,5 +1,7 @@
 # telemetry
 
+Learned: 2026-12-16
+
 Measure what the agent workflow costs and how healthy the flow is, for the owner, from what the system already records (telemetry-1, -2, -3). It is the Phase 10 of the roadmap written before the playbook, which the cleanup left for last (audit-2026-12-10-5). Type: feature on the project's technology.
 
 Delivery: a `feat/*` branch, a pull request, a merge commit to `main` with CI green (audit-2026-11-25-3), one per unit that changes code.

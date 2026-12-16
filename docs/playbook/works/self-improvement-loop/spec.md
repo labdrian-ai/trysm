@@ -1,5 +1,7 @@
 # self-improvement-loop
 
+Learned: 2026-12-16
+
 Accepted on 2026-12-15 (self-improvement-loop-4). Type: feature on the project's technology; no new technology and no new skill.
 
 Delivery: a `feat/*` branch, a pull request, a merge commit to `main` with CI green (audit-2026-11-25-3).
