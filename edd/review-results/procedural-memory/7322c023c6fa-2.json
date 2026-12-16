@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "0d81a34ad831ac6424bf6da8d63c459596ca7045",
+    "head": "7322c023c6fa9259b2cf316efc9b706a5cb71405",
+    "diff_sha256": "453e477397b5840403720bfde2ce5f27682afccb544f3de366b97d1159388b2b",
+    "paths": [
+      "engine/skills/procedure_learning_skill_test.go",
+      "plugins/trysm/skills/procedure-learning/SKILL.md",
+      "skills/procedure-learning/.approval.json",
+      "skills/procedure-learning/SKILL.md"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "0d81a34ad831ac6424bf6da8d63c459596ca7045",
+      "head": "7322c023c6fa9259b2cf316efc9b706a5cb71405",
+      "diff_sha256": "453e477397b5840403720bfde2ce5f27682afccb544f3de366b97d1159388b2b"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "engine/skills/procedure_learning_skill_test.go",
+        "plugins/trysm/skills/procedure-learning/SKILL.md",
+        "skills/procedure-learning/.approval.json",
+        "skills/procedure-learning/SKILL.md"
+      ],
+      "reason": ""
+    },
+    "findings": [],
+    "evidence": [
+      "skills/procedure-learning/SKILL.md:16 now limits the wait for the owner's yes to \"what you propose (a rule line, a gotcha, or a skill written with `skill-creator`)\", so the hard rule no longer covers the step 5 `Learned:` marks or check-wiki fixes. This closes the first prior finding.",
+      "The same line names `skill-creator` as how an accepted new skill is written, which closes the second prior finding.",
+      "The CLAUDE.md exception (procedural-memory-13) and the sentence keeping `audit-learning`'s own proposals with the owner are unchanged on that line.",
+      "engine/skills/procedure_learning_skill_test.go:49 asserts the new wording, and its expected string matches the start of the changed SKILL.md rule verbatim.",
+      "plugins/trysm/skills/procedure-learning/SKILL.md:16 is identical to the source skill line, and both diffs show the same blob transition 00e58f91..e09435e9.",
+      "skills/procedure-learning/.approval.json changes only sha256 and approved_at. The digest was not recomputed here because this review has no tools, and no tests were run.",
+      "The diff adds no secrets, permission changes, path handling, or exec or net imports."
+    ]
+  }
+}
