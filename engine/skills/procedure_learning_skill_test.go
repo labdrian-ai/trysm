@@ -8,10 +8,12 @@ import (
 // procedure-learning adds to playbook's audit-learning only what the baseline of procedural-memory
 // U2 found it misses: a failure recovered the same way in two works, and the "Left open by the
 // review" sections of the specs. It reads inside the works, needs two different works with one
-// pending, cites both ids with their quotes, proposes a rule line or a gotcha for a recovery, accepts
-// its own proposals as the agent while audit-learning's stay the owner's (procedural-memory-7, U8),
-// keeps no record or count, points to audit-learning's steps instead of restating them, and writes
-// the Learned: mark only when it ends without handing over (procedural-memory-1, -2, -8, U5, U9).
+// pending, cites both ids with their quotes, proposes a rule line or a gotcha for a recovery, and
+// writes nothing until the owner says yes unless the project's CLAUDE.md lets the agent accept: the
+// skill ships to who installs the plugin (procedural-memory-13, U11). It approves a skill only where
+// there is a registry, because `skills approve` refuses without one. It keeps no record or count,
+// points to audit-learning's steps instead of restating them, and writes the Learned: mark only when
+// it ends without handing over (procedural-memory-1, -2, -8, U5, U9).
 func TestProcedureLearningSkillStatesItsContract(t *testing.T) {
 	repoRoot := ooQualityContractRepoRoot(t)
 	text := strings.Join(strings.Fields(readRepoFile(t, repoRoot, "skills/procedure-learning/SKILL.md")+"\n"+
@@ -44,10 +46,11 @@ func TestProcedureLearningSkillStatesItsContract(t *testing.T) {
 		"The same failure recovered the same way",
 		"A rule line",
 		"a gotcha of the skill that covers its procedure",
-		"Propose, then accept as the agent (procedural-memory-7)",
-		"or the gotcha in the skill that covers it, and approve a skill you wrote or changed with `trysm skills approve --approver agent:<name>` after reading every file of it",
+		"Propose, and write nothing until the owner says yes, unless the project's `CLAUDE.md` says the agent accepts what this skill proposes (procedural-memory-13)",
+		"Where the project has a `skills.registry.yaml`, approve a skill you wrote or changed with `trysm skills approve --id <id> --approver agent:<name> --source-root skills` after reading every file of it; with no such file there is no approval to record",
 		"The proposals `audit-learning` makes itself stay the owner's",
-		"accept it as the agent and write it, then record the acceptance as step 5 of `audit-learning` records an answer",
+		"Ask the owner for each one, one at a time, and write only what they accept; where the project's `CLAUDE.md` lets the agent accept, write it without asking",
+		"Record each answer as step 5 of `audit-learning` records an answer",
 		"Keep no record of its own: no list of candidates, no count, no level, no threshold",
 		"Write the mark `Learned: <YYYY-MM-DD>` only in step 5",
 		"never when it hands over to `audit-learning`, which writes it at its step 6 (procedural-memory-8)",
@@ -64,7 +67,7 @@ func TestProcedureLearningSkillStatesItsContract(t *testing.T) {
 			t.Errorf("procedure-learning does not say %q", want)
 		}
 	}
-	for _, gone := range []string{"memorycard", "odd/review-results", "what `audit-learning` already returns", "the owner's yes", "the owner's answer"} {
+	for _, gone := range []string{"memorycard", "odd/review-results", "what `audit-learning` already returns", "accept as the agent", "accept it as the agent", "skills approve --approver"} {
 		if strings.Contains(text, gone) {
 			t.Errorf("procedure-learning names %q", gone)
 		}
