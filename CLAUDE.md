@@ -27,3 +27,4 @@
 - A text for who installs the plugin names only what a plugin install has: check each `trysm <verb>` in it against `engine/cmd/dispatch.go`, not `bin/trysm` (trysm-launch-gaps-8).
 - When a run by hand of `acceptance.sh` failed on a defect of the script itself, a replay of the corrected check over that run's data that passes meets the check, if the steps after it passed in another run of the same code; record it and do not ask (trysm-launch-gaps-5, -7, -9).
 - The agent accepts what `procedure-learning` proposes and writes it; do not ask (procedural-memory-7, -13).
+- A skill the product ships waits for the user's yes before it writes into their project; what the agent may do unasked in this repository is a delegation in this file; do not ask (skills-approval-gate-12, procedural-memory-13, -15).
