@@ -199,6 +199,13 @@ func (l Lifecycle) WithDegradedHook(hook DegradedHook) Lifecycle {
 	return l
 }
 
+// WithProbeTimeout returns a copy of l that bounds a single
+// DependencyProber.Probe call by timeout, which must be positive.
+func (l Lifecycle) WithProbeTimeout(timeout time.Duration) Lifecycle {
+	l.probeTimeout = timeout
+	return l
+}
+
 // notifyDegraded calls l.degraded with detail when a hook is set; it is a
 // no-op otherwise.
 func (l Lifecycle) notifyDegraded(detail string) {

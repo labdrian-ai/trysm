@@ -151,8 +151,8 @@ func TestProjectedContextListsOnlyTheDependenciesThePresenceProberDidNotFind(t *
 
 // TestWorkflowVerbWithAHungStatReturnsWithinTheProbeDeadline wires the real
 // presence prober over a filesystem whose stat never returns. The lifecycle
-// runs the prober in its own goroutine with a deadline, so the verb still
-// finishes, and records every dependency as unavailable.
+// runs the prober in its own goroutine with the deadline of the deps, so the
+// verb still finishes, and records every dependency as unavailable.
 func TestWorkflowVerbWithAHungStatReturnsWithinTheProbeDeadline(t *testing.T) {
 	if testing.Short() {
 		t.Skip("waits out the lifecycle's probe deadline")
@@ -161,6 +161,7 @@ func TestWorkflowVerbWithAHungStatReturnsWithinTheProbeDeadline(t *testing.T) {
 	release := make(chan struct{})
 	t.Cleanup(func() { close(release) })
 	d := testDeps()
+	d.probeTimeout = 100 * time.Millisecond
 	d.workflowProber = func() workflow.DependencyProber {
 		return presence.Prober{Home: home, ProbeFS: hangingStatFS{release: release}}
 	}
@@ -169,8 +170,8 @@ func TestWorkflowVerbWithAHungStatReturnsWithinTheProbeDeadline(t *testing.T) {
 	goalPath := writeMemoryTestFile(t, dir, "goal.json", memoryTestGoalJSON("proj-1", "goal-1"))
 	start := time.Now()
 	r := runWorkflowTestWith(d, []string{"create", "--project", "proj-1", "--workflow", "wf-1", "--goal", goalPath, "--profile", "odd"}, dir)
-	if elapsed := time.Since(start); elapsed > 15*time.Second {
-		t.Fatalf("create took %v with a hung stat, want it bounded by the probe deadline", elapsed)
+	if elapsed := time.Since(start); elapsed > workflow.DefaultDependencyProbeTimeout-time.Second {
+		t.Fatalf("create took %v with a hung stat, want it bounded by the %v probe deadline of the deps, not by the default", elapsed, d.probeTimeout)
 	}
 	if r.code != 0 {
 		t.Fatalf("create: code=%d stderr=%q, want exit 0", r.code, r.stderr)

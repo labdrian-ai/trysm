@@ -202,7 +202,7 @@ func newWorkflowLifecycle(d deps, cwd, goalFile string, stderr io.Writer) (workf
 	if err != nil {
 		return workflow.Lifecycle{}, err
 	}
-	return lc.WithDegradedHook(func(detail string) {
+	return lc.WithProbeTimeout(d.probeBound()).WithDegradedHook(func(detail string) {
 		fmt.Fprintf(stderr, "warning: workflow: dependency probing degraded: %s\n", detail)
 	}), nil
 }

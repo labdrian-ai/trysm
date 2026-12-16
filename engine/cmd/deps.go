@@ -59,7 +59,7 @@ type deps struct {
 
 	// probeFS is the stat access of 'runtime probe' (and of the dependency prober the workflow
 	// verbs record observations with); nil means the operating system's. probeTimeout bounds one
-	// probe run, so that a hung filesystem cannot hang the command.
+	// probe run of either, so that a hung filesystem cannot hang the command.
 	probeFS      presence.StatFS
 	probeTimeout time.Duration
 
@@ -81,7 +81,7 @@ type deps struct {
 	// thing it asks and does not stat is whether the procedural skills lock of the project can be
 	// used (C10c): an adapter reads the lock with the reader of the SessionStart probe
 	// (projectContext), and the prober only words the answer, naming no path. The
-	// lifecycle bounds every probe with its own deadline (workflow's dependencyProbeTimeout), so
+	// lifecycle bounds every probe with the deadline of probeTimeout (probeBound), so
 	// a hung filesystem cannot hang a verb whichever prober is used. A test installs
 	// workflow.UnavailableProber, the safe default that confirms nothing.
 	workflowProber func() workflow.DependencyProber
