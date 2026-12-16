@@ -4,6 +4,8 @@ Measured on 2026-11-28 on the owner's machine, branch `feat/playbook-v5-converge
 
 ## How to repeat it
 
+The numbers below were taken when the command was named `labdrian`; the block runs it under its current name, `trysm`.
+
 ```sh
 cd tools/session-baseline && go build -o /tmp/sb .   # from the repository root: cd tools/session-baseline
 PROJ=~/.claude-instances/playbook/projects/-home-labdrian-labdrian-sdd-overlay
@@ -13,9 +15,9 @@ INST=~/.claude-instances/playbook
 /tmp/sb sessions "$PROJ"                      # tokens and wall time per session and subagent (add -json to aggregate)
 CLAUDE_PROJECT_DIR=$PWD /tmp/sb hooks -n 10 -dir $PWD \
   -run 'session-start|adopt\.sh|ask\.sh|commit-check|memorycard-context' \
-  -command version="labdrian version" -command status="labdrian status" \
-  -command status-hooks="labdrian status-hooks" -command targets="labdrian targets" \
-  -command doctor="labdrian doctor" \
+  -command version="trysm version" -command status="trysm status" \
+  -command status-hooks="trysm status-hooks" -command targets="trysm targets" \
+  -command doctor="trysm doctor" \
   -file CLAUDE.md -file ~/.claude/CLAUDE.md -file $INST/CLAUDE.md -file ~/.claude-instances/shared/memorycard.md \
   $INST/settings.json $PLUGIN/hooks/hooks.json
 for m in engine longterm-mem tools/deterministic-check-runner; do (cd $m && time go test -count=1 ./...); done
