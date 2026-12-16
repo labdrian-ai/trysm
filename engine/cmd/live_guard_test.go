@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -16,6 +17,7 @@ func TestMain(m *testing.M) {
 	if err != nil {
 		panic(err)
 	}
+	pinGoBuildCache()
 	os.Setenv("HOME", home)
 	os.Setenv("STATE_DIR", filepath.Join(home, ".trysm"))
 	os.Unsetenv("OVERLAY_DIR")
@@ -30,6 +32,26 @@ func TestMain(m *testing.M) {
 	os.RemoveAll(home)
 	removeEngineBinary()
 	os.Exit(code)
+}
+
+// pinGoBuildCache sets GOCACHE to the cache go resolves now. It runs before HOME changes. A go that
+// cannot answer leaves the environment as it is.
+func pinGoBuildCache() {
+	out, err := exec.Command("go", "env", "GOCACHE").Output()
+	if dir := strings.TrimSpace(string(out)); err == nil && filepath.IsAbs(dir) {
+		os.Setenv("GOCACHE", dir)
+	}
+}
+
+// TestLiveGuard_TheGoBuildCacheIsOutsideTheTestHome proves TestMain keeps the Go build cache of
+// whoever runs the tests. The default cache is under HOME, so without this a test that builds the
+// program compiles the standard library again, for each temporary HOME it runs under: several
+// seconds a test.
+func TestLiveGuard_TheGoBuildCacheIsOutsideTheTestHome(t *testing.T) {
+	cache := os.Getenv("GOCACHE")
+	if !filepath.IsAbs(cache) || strings.HasPrefix(cache, os.Getenv("HOME")+string(filepath.Separator)) {
+		t.Fatalf("GOCACHE is %q, want the build cache the run started with, outside the temporary HOME %q", cache, os.Getenv("HOME"))
+	}
 }
 
 // TestLiveGuard_MemorycardStoreIsUnderTheTestHome proves the TestMain guard points MEMORYCARD_DB at a
