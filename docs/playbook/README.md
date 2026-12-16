@@ -4,7 +4,7 @@ A harness for one developer who works with Claude Code: the playbook defines a c
 
 ## Open work
 
-- [builder-guard-fail-closed](works/builder-guard-fail-closed/spec.md): a failing engine denies a `trysm:builder` launch (builder-guard-fail-closed-2); next, U2.
+- [builder-guard-fail-closed](works/builder-guard-fail-closed/spec.md): a failing engine denies a `trysm:builder` launch (builder-guard-fail-closed-2); next, merge.
 - [trysm-announce](works/trysm-announce/spec.md): LinkedIn post (trysm-announce-8), posted 2026-12-15; next, answer its reports on 2026-12-29 (U4).
 
 ## Closed works

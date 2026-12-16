@@ -34,3 +34,13 @@ U1 and U2 are met.
 ## Progress
 
 - U1, 2026-12-16: done. [baseline.md](baseline.md) holds the 10 cases and the script that ran them: an engine that exits 1 or is killed lets the builder through, and one that hangs holds the builder and `Explore` until the script stops it at 30 s.
+- U2, 2026-12-16: done on `feat/builder-guard-fail-closed` (`d5a0c8d8`, fix round `bf28f7ee`; builder-guard-fail-closed-4). `TestThePluginsBuilderGuardHookDeniesTheBuilderWhenTheEngineFails` runs the generated command over the 10 cases of U1 and passes; `plugin-generate --check` and `claude plugin validate` pass. The hook ran with `sh -c` in the tests, not inside a Claude Code session.
+
+## Left open by the review of U2
+
+Two blind reviewers of `d5a0c8d8` and one of the fix round `bf28f7ee`; no severe finding. Warnings left unfixed (trysm-launch-49), in `edd/review-results/builder-guard-fail-closed/`:
+
+- On a machine where `timeout -k` does not run, an engine that hangs is waited for with no limit, so the builder is not denied by the guard (`bf28f7eeb263-2` F1; builder-guard-fail-closed-4).
+- A process that the engine starts and that outlives it holding stdout keeps the hook waiting past the limit. `roles builder-guard` starts no process today (`d5a0c8d8ad94-2` F1).
+
+Not reproduced: `d5a0c8d8ad94-3` F1 says the docs test fails on a phrase with backticks; the test normalises them and passes. Suggestions carried: the cause named for status 124 or 137 can be the wrong one (`-3` F3), an engine file with no execute bit counts as no engine (`-2` F3), and no test runs a `timeout` that refuses `-k` (`bf28f7eeb263-2` F3).
