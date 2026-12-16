@@ -96,7 +96,7 @@
       {
         "hooks": [
           {
-            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" roles builder-guard --plugin || true",
+            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 || exit 0; in=$(cat); t=; ! timeout -k 1 5 true 2>/dev/null || t='timeout -k 1 5'; out=$(printf '%s' \"$in\" | $t \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" roles builder-guard --plugin); rc=$?; if [ \"$rc\" = 0 ]; then [ -z \"$out\" ] || printf '%s\\n' \"$out\"; exit 0; fi; printf '%s' \"$in\" | grep -q '\"subagent_type\"[[:space:]]*:[[:space:]]*\"trysm:builder\"' || exit 0; why=\"failed with exit status $rc\"; [ \"$rc\" != 124 ] || why=\"did not answer in 5 seconds\"; printf '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"trysm builder guard: the guard could not run, because the trysm engine %s, so trysm:builder was not launched. This is not a problem with the spec: tell the user, and launch it again when the engine works.\"}}\\n' \"$why\"",
             "type": "command"
           }
         ],

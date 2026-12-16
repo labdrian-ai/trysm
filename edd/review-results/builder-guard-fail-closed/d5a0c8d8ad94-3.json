@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "1fd018c778fef8e3ce57496c4d9aa5401e6dbcd8",
+    "head": "d5a0c8d8ad948e2fd194996363bb6338e6eca3f7",
+    "diff_sha256": "f655e562d8a5074f8a03d9305eaf6494af363b7b4b919362f7c21e2e080c8946",
+    "paths": [
+      "docs/reference.md",
+      "engine/cmd/plugin_builder_guard_hook_test.go",
+      "engine/cmd/roles_builder_guard_docs_test.go",
+      "engine/settings/builder_guard.go",
+      "engine/settings/plugin_hooks.go",
+      "plugins/trysm/hooks/hooks.json"
+    ]
+  },
+  "rows": [
+    "default",
+    "readability",
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "1fd018c778fef8e3ce57496c4d9aa5401e6dbcd8",
+      "head": "d5a0c8d8ad948e2fd194996363bb6338e6eca3f7",
+      "diff_sha256": "f655e562d8a5074f8a03d9305eaf6494af363b7b4b919362f7c21e2e080c8946"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/reference.md",
+        "engine/cmd/plugin_builder_guard_hook_test.go",
+        "engine/cmd/roles_builder_guard_docs_test.go",
+        "engine/settings/builder_guard.go",
+        "engine/settings/plugin_hooks.go",
+        "plugins/trysm/hooks/hooks.json"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "engine/cmd/roles_builder_guard_docs_test.go:94",
+        "claim": "The new wanted phrase \"does not answer in 5 seconds, it denies a launch of trysm:builder\" does not occur verbatim in the docs. docs/reference.md:1169 writes the agent in backticks (\"a launch of `trysm:builder`, saying\"). Unless `section` strips markdown, strings.Contains fails and TestDocsDescribeTheBuilderGuard reports an error. The test's own message calls the source \"the README section\", and this commit changes no README. If `section` is read from the README, all four new wants at lines 92-95 fail.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/cmd/roles_builder_guard_docs_test.go:92-95",
+          "docs/reference.md:1169"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "WARNING",
+        "location": "engine/settings/plugin_hooks.go:57",
+        "claim": "The hook depends on an external `timeout` binary but never checks that it exists. Where `timeout` is absent, `out=$(... | timeout ...)` gives rc=127. Every trysm:builder launch is then denied with \"the trysm engine failed with exit status 127\", even with a healthy engine, so the denial blames the engine and violates S3. The test skips itself when `timeout` is unavailable (engine/cmd/plugin_builder_guard_hook_test.go:53-54), so this failure mode is never exercised.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks.go:57-63",
+          "plugins/trysm/hooks/hooks.json:99",
+          "engine/cmd/plugin_builder_guard_hook_test.go:53-54"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "SUGGESTION",
+        "location": "engine/settings/plugin_hooks.go:61-62",
+        "claim": "The denial reason is derived only from rc and can misstate the cause. An engine that ignores TERM and is killed by `-k 1` after the 5-second limit is reported as \"failed with exit status 137\" rather than as not answering in time. An engine that itself exits 124 is reported as \"did not answer in 5 seconds\". The denial still says the guard could not run, so S1 holds, but the user is told the wrong cause.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks.go:61-62",
+          "engine/cmd/plugin_builder_guard_hook_test.go:85"
+        ]
+      },
+      {
+        "id": "F4",
+        "severity": "SUGGESTION",
+        "location": "engine/settings/plugin_hooks.go:63",
+        "claim": "The deny reply is built by concatenating brand.Name and fixed prose into the printf FORMAT string, not passing it as an argument. Any future '%', backslash or single quote in brand.Name or in the reason text would break the shell quoting or change printf's output. The hook could then print invalid JSON or fail to deny. Today's text is safe, so this is a latent defect.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks.go:51-53",
+          "engine/settings/plugin_hooks.go:63"
+        ]
+      },
+      {
+        "id": "F5",
+        "severity": "SUGGESTION",
+        "location": "engine/settings/plugin_hooks.go:60",
+        "claim": "After an engine failure, the builder is detected by a line-based grep for '\"subagent_type\"...\"trysm:builder\"' on the raw input. If the hook input ever puts key and value on separate lines, or escapes the value (for example with \\u sequences), a failing engine lets trysm:builder launch, contrary to S1. No test covers any input format other than the compact JSON from bgCall.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks.go:60",
+          "plugins/trysm/hooks/hooks.json:99"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the full diff of all six changed paths.",
+      "Traced the generated command (plugin_hooks.go:55-63) against hooks.json:99; they match, which satisfies S5.",
+      "Checked rc handling: rc=0 passes the engine's output through unchanged (S3); a missing engine exits 0 early (S2); non-builder agents exit 0 after the grep (S4); timeout -k 1 5 bounds the run at about 6s, within limit + 2 (S1).",
+      "Compared the docs test strings (roles_builder_guard_docs_test.go:92-95) with the reference.md text (1166-1170); the backticks around trysm:builder differ.",
+      "Noted that the test skips when the timeout binary is absent (plugin_builder_guard_hook_test.go:53-54)."
+    ]
+  }
+}

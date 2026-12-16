@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/brand"
@@ -13,7 +14,8 @@ import (
 // The hooks of a plugin install: hooks.json of the plugin holds the entries an install puts in
 // settings.json, built by the same families, so the two cannot drift apart. What differs is where
 // things are: Claude Code expands CLAUDE_PLUGIN_DATA, where the engine is kept, and
-// CLAUDE_PLUGIN_ROOT, where the plugin's skills are.
+// CLAUDE_PLUGIN_ROOT, where the plugin's skills are. The builder guard differs in its command too
+// (pluginBuilderGuardCommand).
 
 const (
 	// pluginPlaceholder stands for the engine while the families build their entries: every one of
@@ -27,8 +29,43 @@ const (
 // judges only the plugin's own agents, named <plugin>:<role> (trysm-launch-48).
 const PluginHookFlag = "--plugin"
 
-// agentVerbs are the engine's verbs that judge an Agent call by its agent.
-var agentVerbs = []string{" gate-task", " roles builder-guard"}
+// agentVerbs are the engine's verbs that judge an Agent call by its agent and keep the command of an
+// install, plus PluginHookFlag.
+var agentVerbs = []string{" gate-task"}
+
+// pluginBuilderGuardSeconds is how long the plugin's builder guard waits for the engine, which answers in
+// hundredths of a second when it works.
+const pluginBuilderGuardSeconds = 5
+
+// pluginBuilderGuardCommand is the command of the plugin's builder guard. With no engine it does nothing, as the
+// install's; when the engine is there and fails, is killed or does not answer in time, it denies a launch of the
+// plugin's builder, which the engine would otherwise have judged (builder-guard-fail-closed-2). The hook runs on
+// every Agent call, so the denial is decided here and not by Claude Code, and every other agent launches.
+//
+// The agent is read from the raw hook input only after the engine failed. The pattern holds unescaped quotes,
+// which a prompt that quotes the same text cannot: JSON escapes them. A status of 124 is timeout's for an engine
+// it stopped; one that ignores TERM is killed a second later and reads as status 137. Where there is no timeout
+// that takes -k, the engine runs with no limit, so that a healthy engine still answers.
+func pluginBuilderGuardCommand() string {
+	seconds := strconv.Itoa(pluginBuilderGuardSeconds)
+	limit := `timeout -k 1 ` + seconds
+	builder := brand.Name + ":" + "builder"
+	reply := `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"` +
+		brand.Name + ` builder guard: the guard could not run, because the ` + brand.Name + ` engine %s, so ` + builder +
+		` was not launched. This is not a problem with the spec: tell the user, and launch it again when the engine works."}}\n`
+	return strings.Join([]string{
+		`command -v ` + pluginEngine + ` >/dev/null 2>&1 || exit 0`,
+		`in=$(cat)`,
+		`t=; ! ` + limit + ` true 2>/dev/null || t='` + limit + `'`,
+		`out=$(printf '%s' "$in" | $t ` + pluginEngine + ` ` + BuilderGuardIdentity + ` ` + PluginHookFlag + `)`,
+		`rc=$?`,
+		`if [ "$rc" = 0 ]; then [ -z "$out" ] || printf '%s\n' "$out"; exit 0; fi`,
+		`printf '%s' "$in" | grep -q '"subagent_type"[[:space:]]*:[[:space:]]*"` + builder + `"' || exit 0`,
+		`why="failed with exit status $rc"`,
+		`[ "$rc" != 124 ] || why="did not answer in ` + seconds + ` seconds"`,
+		`printf '` + reply + `' "$why"`,
+	}, "; ")
+}
 
 // PluginDownloadScript is the path, under the plugin's root, of the script that downloads the engine,
 // which the plugin carries and an install does not need. Its hook runs it at the start of a session. The
@@ -144,7 +181,11 @@ func PluginHooks() ([]byte, error) {
 				if !ok {
 					return nil, fmt.Errorf("settings: a hook of %s is not an object", family.label(spec))
 				}
-				hook["command"] = pluginCommand(commandOf(hook))
+				if family.identity == BuilderGuardIdentity {
+					hook["command"] = pluginBuilderGuardCommand()
+				} else {
+					hook["command"] = pluginCommand(commandOf(hook))
+				}
 			}
 			hooks[spec.event] = append(hooks[spec.event], entry)
 		}

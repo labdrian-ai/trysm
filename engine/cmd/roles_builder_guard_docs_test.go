@@ -89,6 +89,10 @@ func TestDocsDescribeTheBuilderGuard(t *testing.T) {
 		"restart Claude Code",
 		"status-hooks",
 		"with --plugin: they then judge only the plugin's own",
+		"with an engine that fails the launch goes through",
+		"With no engine it does nothing.",
+		"does not answer in 5 seconds, it denies a launch of trysm:builder",
+		"lets every other agent launch",
 	} {
 		if !strings.Contains(section, want) {
 			t.Errorf("the README section of the builder guard does not say %q", want)

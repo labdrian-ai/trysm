@@ -33,7 +33,8 @@ var builderGuardFamily = hookFamily{
 
 // buildBuilderGuardEntry returns the settings entry for the spec of the family.
 //
-// NEVER-BLOCKING COMMAND, AND A MISSING BINARY IS A NO-OP. The hook reports a denial as JSON on stdout and exits 0, so the
+// NEVER-BLOCKING COMMAND, AND A MISSING BINARY IS A NO-OP. This is the command of an install; the plugin's denies a
+// builder launch when the engine fails (pluginBuilderGuardCommand). The hook reports a denial as JSON on stdout and exits 0, so the
 // command forces exit 0 the same way the approve guard entries do ("|| true"): a crash or a usage error in the hook can
 // never block an Agent call by the exit code of 2, which would hand its stderr to the agent as the reason. A missing
 // binary lets the launch through and is reported by status-hooks, not enforced here (L39, D2): a text fallback could not
