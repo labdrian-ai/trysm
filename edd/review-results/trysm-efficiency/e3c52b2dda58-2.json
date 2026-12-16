@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "f27681408b3246c34deae7354e233c37161fe1fb",
+    "head": "e3c52b2dda58d2110731b4eea61fbe71d8f93103",
+    "diff_sha256": "044a2f0d18dadfdd9d2baa3a240d055173db1165d445c07b4616d0ce675c3ea6",
+    "paths": [
+      ".github/workflows/ci.yml",
+      "engine/cmd/ci_triggers_test.go"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "f27681408b3246c34deae7354e233c37161fe1fb",
+      "head": "e3c52b2dda58d2110731b4eea61fbe71d8f93103",
+      "diff_sha256": "044a2f0d18dadfdd9d2baa3a240d055173db1165d445c07b4616d0ce675c3ea6"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        ".github/workflows/ci.yml",
+        "engine/cmd/ci_triggers_test.go"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": ".github/workflows/ci.yml:6",
+        "claim": "The diff does not show the jobs section, so S2 cannot be confirmed for every job. Before this change, a pull request's commits on a same-repo branch also started a `push` run. Any job gated on `github.event_name == 'push'` (or on `github.ref` matching a non-main branch) ran for that pull request's commits through the push event. After the change it no longer runs. The required check `review-anchor` is unaffected because its condition accepts `pull_request` or `refs/heads/main`, and both still trigger. Whether any other job depended on branch pushes is unknown.",
+        "evidence_class": "inferential",
+        "causal_disposition": "unknown",
+        "proof_refs": [
+          ".github/workflows/ci.yml:3-9"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "WARNING",
+        "location": "engine/cmd/ci_triggers_test.go:16-29",
+        "claim": "The test checks for an exact multi-line substring, including a blank line followed by `jobs:` directly after the triggers. Semantically equivalent or unrelated edits make it fail: adding a top-level `permissions:`, `concurrency:` or `env:` block between `on:` and `jobs:`, adding `workflow_dispatch` or `merge_group`, writing `\"main\"` with quotes, adding a comment, changing indentation, or checking out with CRLF line endings. Each of these causes a spurious test failure that is unrelated to S3.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/cmd/ci_triggers_test.go:16-29"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "WARNING",
+        "location": "engine/cmd/ci_triggers_test.go:1",
+        "claim": "The new test file declares `package main` in engine/cmd. If the existing non-test files in engine/cmd declare a different package name, the package's tests fail to compile, which breaks every test in engine/cmd. The diff does not show the package name of the existing files, so this cannot be verified.",
+        "evidence_class": "inferential",
+        "causal_disposition": "unknown",
+        "proof_refs": [
+          "engine/cmd/ci_triggers_test.go:1"
+        ]
+      },
+      {
+        "id": "F4",
+        "severity": "SUGGESTION",
+        "location": "engine/cmd/ci_triggers_test.go:11-30",
+        "claim": "The test covers S3 only. It does not check that the `review-anchor` job, with its condition `github.event_name == 'pull_request' || github.ref == 'refs/heads/main'`, still exists and can run under the new triggers (S2). A later change that drops or narrows that job's condition would pass this test. Parsing the YAML and asserting on both the triggers and the `review-anchor` job's `if` condition would be both more robust and more complete.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/cmd/ci_triggers_test.go:11-30"
+        ]
+      },
+      {
+        "id": "F5",
+        "severity": "SUGGESTION",
+        "location": "engine/cmd/ci_triggers_test.go:12",
+        "claim": "The test reads the workflow through the relative path `../../.github/workflows/ci.yml`, so it depends on `go test` running with engine/cmd as the working directory. Running the package from a different layout, or moving it, turns the test into a `t.Fatal` on a missing file instead of a trigger assertion.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/cmd/ci_triggers_test.go:12-15"
+        ]
+      }
+    ],
+    "evidence": [
+      "ci.yml hunk at lines 3-9: the push branch filter changes from \"**\" to `main`, and the pull_request filter stays \"**\". S1 holds: tag pushes were already excluded by the branches-only filter before the change.",
+      "The required check `review-anchor` (condition `github.event_name == 'pull_request' || github.ref == 'refs/heads/main'`) still fires on pull_request and on a push to main, so that part of S2 holds.",
+      "The test's exact-substring check fails if the push filter returns to \"**\", so S3 is met, but the check is brittle to unrelated formatting changes.",
+      "The diff does not include the jobs section of ci.yml or the other files in engine/cmd, so push-gated jobs and the package name could not be verified."
+    ]
+  }
+}
