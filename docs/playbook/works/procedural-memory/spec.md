@@ -2,6 +2,8 @@
 
 Status: Accepted on 2026-12-09 (procedural-memory-10). Open questions 1 to 3 are answered (procedural-memory-9, -7, -8) and the proposal of U5's hand run is skipped (procedural-memory-11). U2 to U7 were built ahead of the acceptance, on the delegating orchestrator's instruction of 2026-12-09, with the orchestrator's defaults for the questions; U8 and U9 follow from the answers. U2 to U9 were built on `feat/procedural-memory`. Resumed on 2026-12-16 (procedural-memory-12): U10 brought `main` in, and U11 has the shipped skill wait for the owner's yes (procedural-memory-13). Closed on 2026-12-16.
 
+Learned: 2026-12-16
+
 ## What and why
 
 Type of change: a feature on the project's technology (Define only).

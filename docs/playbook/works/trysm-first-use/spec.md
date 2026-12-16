@@ -1,5 +1,7 @@
 # trysm-first-use
 
+Learned: 2026-12-16
+
 Accepted on 2026-12-15 (trysm-first-use-3). Type: fixes on the project's technology; no new technology or skill.
 
 Delivery: a `feat/*` branch, a pull request, a merge commit to `main` with CI green.
