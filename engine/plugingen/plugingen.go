@@ -34,8 +34,8 @@ const manifestDir = ".claude-plugin"
 // (trysm-launch-17). A skill or agent in neither list fails the package's tests.
 var (
 	Skills = []string{
-		"_shared", "anti-generic-design", "branch-pr", "chained-pr", "cognitive-doc-design", "comment-writer",
-		"go-testing", "issue-creation", "judgment-day", "procedure-learning", "role-chain", "security-audit", "skill-creator",
+		"_shared", "anti-generic-design", "branch-pr", "chained-pr", "close", "cognitive-doc-design", "comment-writer",
+		"define", "go-testing", "issue-creation", "judgment-day", "procedure-learning", "role-chain", "security-audit", "skill-creator",
 		"skill-improver", "skill-registry", "sweeper", "systemic-issue-triage", "test-first", "work-unit-commits",
 	}
 	LeftOutSkills = []string{

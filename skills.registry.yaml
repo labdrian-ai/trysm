@@ -162,6 +162,26 @@ skills:
         - claude
     lifecycle:
       updateStrategy: overlay-only
+  - id: close
+    path: close
+    source:
+      type: custom
+    install:
+      defaultScope: global
+      targets:
+        - claude
+    lifecycle:
+      updateStrategy: overlay-only
+  - id: define
+    path: define
+    source:
+      type: custom
+    install:
+      defaultScope: global
+      targets:
+        - claude
+    lifecycle:
+      updateStrategy: overlay-only
   - id: procedure-learning
     path: procedure-learning
     source:

@@ -4,7 +4,7 @@ A harness for one developer who works with Claude Code: the playbook defines a c
 
 ## Open work
 
-- [trysm-standalone](works/trysm-standalone/spec.md): trysm without playbook, accepted 2026-12-19, on the branch `feat/trysm-standalone` (one pull request for the whole work); next, U3, the skills `define` and `close` (U1, U2 done 2026-12-20).
+- [trysm-standalone](works/trysm-standalone/spec.md): trysm without playbook, accepted 2026-12-19, on the branch `feat/trysm-standalone` (one pull request for the whole work); next, U4, the skills `audit` and `audit-learning` (U1 to U3 done 2026-12-20).
 - [trysm-announce](works/trysm-announce/spec.md): LinkedIn post (trysm-announce-8), posted 2026-12-15; next, answer its reports on 2026-12-29 (U4).
 
 ## Closed works
