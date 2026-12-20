@@ -1,7 +1,7 @@
 {
   "version": 2,
   "skill": "work-unit-commits",
-  "sha256": "d38abf0763c4a7755a755eca1a534e7b7aad1849674c61caa2e69bc6ca3c6692",
-  "approved_at": "2026-12-10T17:45:31Z",
+  "sha256": "702bf180ae5d5e2914f974b9532c7846b8b6d123b99cf86cff41723d0d66f515",
+  "approved_at": "2026-12-20T18:20:36Z",
   "approver": "agent:claude"
 }

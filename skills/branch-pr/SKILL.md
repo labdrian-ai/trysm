@@ -32,4 +32,4 @@ Load this skill when you name a branch, write a commit message, or the owner ask
 
 ## Output Contract
 
-Return the branch, the commit subjects with their `Risk:` trailers, and the one step done. For a PR the body names the `review check` result and the checks run with their exact results; for a change with a work it also names that work's `spec.md` (`docs/playbook/works/<work>/spec.md`) and the units it delivers.
+Return the branch, the commit subjects with their `Risk:` trailers, and the one step done. For a PR the body names the `review check` result and the checks run with their exact results; for a change with a work it also names that work's `spec.md` (`<wiki>/works/<work>/spec.md`) and the units it delivers. `<wiki>` is the wiki folder of the project: run `sh -c '. "${CLAUDE_PLUGIN_ROOT}/scripts/wiki-dir.sh"; wiki_dir .'` from the project's root to read its path, and use that path wherever `<wiki>` appears.

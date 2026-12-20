@@ -2,7 +2,7 @@ package main
 
 // roles subcommand, verb 'builder-guard': the Claude Code PreToolUse hook on the Agent tool that denies
 // launching the `builder` agent when its prompt does not cite a unit of a work spec
-// (docs/playbook/works/<work>/spec.md; the builder never designs). It is an internal hook command, not one a person runs:
+// (<wiki>/works/<work>/spec.md; the builder never designs). It is an internal hook command, not one a person runs:
 // Claude Code starts it, hands it the tool call as JSON on stdin, and reads what it prints.
 //
 // The decision is engine/workspec's, a pure function of the prompt and the work spec; this file only

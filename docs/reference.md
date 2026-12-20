@@ -502,7 +502,7 @@ trysm review <verb>
         GitHub prepares of the pull request into its base, and on every push to `main`. M must have exactly two
         parents, the first P (the base) and the second H (the head of the pull request), and P and H exactly one
         merge base B; a squash or rebase landing, or a direct push, is refused, never passed. The features are the
-        `<f>` of the paths `docs/playbook/works/<f>/spec.md` among the paths of B..H, each once; a
+        `<f>` of the paths `<wiki>/works/<f>/spec.md` (`<wiki>` is `docs/playbook` or `docs/trysm`) among the paths of B..H, each once; a
         merge that changes none has no feature and passes with the outcome `no-feature`. Each feature is checked as
         `review check --feature <f> --base B --head H` checks it, every one also after one clears, and the merge is
         reviewed when at least one feature's chain clears: a chain that clears covers every commit of B..H. When none
@@ -1157,7 +1157,7 @@ engine roles builder-guard
     The plugin's hooks run it, and the two entries of gate-task, with `--plugin`: they then judge only the plugin's own
     agents, so "trysm:builder" is guarded and given the contracts, and an agent named "builder" is the user's and is left
     alone. The
-    prompt must hold exactly one line `Spec: docs/playbook/works/<work>/spec.md, <unit>[, <unit>...]` (the path is absolute,
+    prompt must hold exactly one line `Spec: <wiki>/works/<work>/spec.md, <unit>[, <unit>...]` (`<wiki>` is `docs/playbook` or `docs/trysm`, the folder of the project's wiki; the path is absolute,
     or relative to the root of the git worktree that holds the session cwd; a relative path that leaves the worktree,
     or one with no git repository holding the cwd, is refused). Each cited unit is exactly one row of the `## Units`
     table of that spec, a line that starts `| <unit> |`. A unit id is a word of letters, digits,
@@ -1166,7 +1166,7 @@ engine roles builder-guard
     An id of the form `U1` counts in any table of the `## Units` section; any other id counts only in its first table.
     Defining the work with `/trysm:define` writes the spec and its units; the builder never writes them. Every builder launch needs a unit, review fix rounds included. A denial says
     why and to define the work first, then to launch the builder with the line
-    `Spec: docs/playbook/works/<work>/spec.md, <unit>`. The launch is not held to a workflow.
+    `Spec: <wiki>/works/<work>/spec.md, <unit>`, where `<wiki>` is `docs/playbook` or `docs/trysm`. The launch is not held to a workflow.
     Once the call is decoded as a builder launch, every failure denies: a spec that cannot be read (not found, not
     a regular file, a link, over 8 MiB), a prompt that cites nothing, an internal error. Input it cannot decode, or a
     failing stdin, is allowed with one line on stderr, because denying it would block every Agent call of the session.

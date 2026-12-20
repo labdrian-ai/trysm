@@ -17,6 +17,10 @@ func TestParseCitationReadsTheSpecLine(t *testing.T) {
 			"Spec: docs/playbook/works/own-rdd/spec.md, U2",
 			workspec.Citation{Path: "docs/playbook/works/own-rdd/spec.md", Units: []string{"U2"}},
 		},
+		"the form of a work in the wiki of a project that starts with trysm": {
+			"Spec: docs/trysm/works/own-rdd/spec.md, U2",
+			workspec.Citation{Path: "docs/trysm/works/own-rdd/spec.md", Units: []string{"U2"}},
+		},
 		"an absolute path and several units": {
 			"Do it.\nSpec: /home/u/repo/docs/playbook/works/f/spec.md, U11a, U11b\nMore text.",
 			workspec.Citation{Path: "/home/u/repo/docs/playbook/works/f/spec.md", Units: []string{"U11a", "U11b"}},
@@ -52,9 +56,9 @@ func TestParseCitationReadsTheSpecLine(t *testing.T) {
 }
 
 func TestParseCitationRefusesWhatIsNotOneCitation(t *testing.T) {
-	const none = `the prompt cites no unit (it has no line "Spec: docs/playbook/works/<work>/spec.md, <unit>")`
+	const none = `the prompt cites no unit (it has no line "Spec: <wiki>/works/<work>/spec.md, <unit>")`
 	const many = `the prompt has more than one "Spec:" line`
-	const bad = `the "Spec:" line does not name a work spec docs/playbook/works/<work>/spec.md and at least one unit id, a word with a digit`
+	const bad = `the "Spec:" line does not name a work spec <wiki>/works/<work>/spec.md and at least one unit id, a word with a digit`
 	const w = "docs/playbook/works/f/spec.md"
 	cases := map[string]struct {
 		prompt string
@@ -77,6 +81,11 @@ func TestParseCitationRefusesWhatIsNotOneCitation(t *testing.T) {
 		"an ODD document":                        {"Spec: odd/tasks/f.md, U1", bad},
 		"a decisions file":                       {"Spec: docs/playbook/works/f/decisions.md, U1", bad},
 		"a spec outside works":                   {"Spec: docs/playbook/f/spec.md, U1", bad},
+		"a trysm spec outside works":             {"Spec: docs/trysm/f/spec.md, U1", bad},
+		"a work of another wiki folder":          {"Spec: docs/other/works/f/spec.md, U1", bad},
+		"a trysm folder that is not under docs":  {"Spec: src/trysm/works/f/spec.md, U1", bad},
+		"a trysm decisions file":                 {"Spec: docs/trysm/works/f/decisions.md, U1", bad},
+		"a trysm work with a dot name":           {"Spec: docs/trysm/works/.f/spec.md, U1", bad},
 		"a path of two parts":                    {"Spec: f/spec.md, U1", bad},
 		"a path that is only a name":             {"Spec: spec.md, U1", bad},
 		"a work with a dot name":                 {"Spec: docs/playbook/works/.f/spec.md, U1", bad},
@@ -269,7 +278,7 @@ func TestDecideMatchesAUnitByItsWholeId(t *testing.T) {
 }
 
 func TestMessageIsTheWholeDenial(t *testing.T) {
-	want := `trysm builder guard: why. The builder never designs: define the work and its units first (/trysm:define), then launch the builder with the line "Spec: docs/playbook/works/<work>/spec.md, <unit>" in its prompt. This guard reads text only, so it is a speed bump, not a security boundary.`
+	want := `trysm builder guard: why. The builder never designs: define the work and its units first (/trysm:define), then launch the builder with the line "Spec: <wiki>/works/<work>/spec.md, <unit>" in its prompt, where <wiki> is docs/playbook or docs/trysm, the folder of the project's wiki. This guard reads text only, so it is a speed bump, not a security boundary.`
 	if got := workspec.Message("why"); got != want {
 		t.Fatalf("Message = %q, want %q", got, want)
 	}
@@ -277,9 +286,9 @@ func TestMessageIsTheWholeDenial(t *testing.T) {
 
 func TestReasonsWordedByTheSpec(t *testing.T) {
 	cases := map[string]struct{ got, want string }{
-		"no citation":   {string(workspec.ReasonNoCitation), `the prompt cites no unit (it has no line "Spec: docs/playbook/works/<work>/spec.md, <unit>")`},
+		"no citation":   {string(workspec.ReasonNoCitation), `the prompt cites no unit (it has no line "Spec: <wiki>/works/<work>/spec.md, <unit>")`},
 		"many":          {string(workspec.ReasonManyCitations), `the prompt has more than one "Spec:" line`},
-		"bad":           {string(workspec.ReasonBadCitation), `the "Spec:" line does not name a work spec docs/playbook/works/<work>/spec.md and at least one unit id, a word with a digit`},
+		"bad":           {string(workspec.ReasonBadCitation), `the "Spec:" line does not name a work spec <wiki>/works/<work>/spec.md and at least one unit id, a word with a digit`},
 		"internal":      {string(workspec.ReasonInternal), "the guard hit an internal error and could not check this launch"},
 		"too large":     {string(workspec.TooLargeReason(4194304)), "the Agent call is larger than 4194304 bytes and could not be checked"},
 		"unreadable":    {string(workspec.UnreadableReason("/r/docs/playbook/works/f/spec.md", workspec.CauseNotFound)), "the work spec /r/docs/playbook/works/f/spec.md cannot be read (not found)"},

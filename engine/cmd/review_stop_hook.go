@@ -198,7 +198,7 @@ func stopReason(r reviewapp.Ruling) string {
 		lines = append(lines, needLine(q, need))
 	}
 	return fmt.Sprintf("Commit %s of branch %s has unfinished review steps. Before you stop, for that commit alone (base %s):\n\n%s\n\n"+
-		"<feature> is the work whose docs/playbook/works/<feature>/spec.md holds the unit of the commit. A record counts once it is stored and binds the commit, "+
+		"<feature> is the work whose <wiki>/works/<feature>/spec.md (<wiki> is "+brand.OldWikiDir+" or "+brand.WikiDir+") holds the unit of the commit. A record counts once it is stored and binds the commit, "+
 		"whatever its outcome; '"+brand.Name+" review check' judges the outcome. The stop hook asks for each thing a commit misses once for each session and commit.",
 		q.Head, q.Branch, q.Base, strings.Join(lines, "\n"))
 }

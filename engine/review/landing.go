@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+
+	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/brand"
 )
 
 // The decisions of `review anchor` (own-rdd T7a, S7 b-e, g): whether the merge of a pull request lands a tree that
@@ -57,20 +59,30 @@ func OneMergeBase(first, head string, bases []string) (string, error) {
 	return bases[0], nil
 }
 
-const (
-	// WorksDir is the directory of the plans of the repository: one directory per work, which is a feature of the review.
-	WorksDir     = "docs/playbook/works"
-	workSpecName = "spec.md"
-)
+const workSpecName = "spec.md"
 
-// FeaturesOf names the features of a change: the <work> of every path docs/playbook/works/<work>/spec.md, in the order
-// of paths, each once. A name CheckFeature refuses is refused with "docs/playbook/works/<work>/spec.md: " and its error,
-// which wraps ErrInvalidFeature. Paths that are not the spec of a work are not features.
+// WorksDirs are the directories of the plans of a repository, one for each name its wiki may have (trysm-standalone-3,
+// -4, -24): one directory per work, which is a feature of the review.
+var WorksDirs = []string{brand.OldWikiDir + "/works", brand.WikiDir + "/works"}
+
+// worksRest is p without the directory of the plans that holds it, and whether one does.
+func worksRest(p string) (string, bool) {
+	for _, dir := range WorksDirs {
+		if rest, ok := strings.CutPrefix(p, dir+"/"); ok {
+			return rest, true
+		}
+	}
+	return "", false
+}
+
+// FeaturesOf names the features of a change: the <work> of every path <wiki>/works/<work>/spec.md, with <wiki>
+// docs/playbook or docs/trysm, in the order of paths, each once. A name CheckFeature refuses is refused with the path
+// and its error, which wraps ErrInvalidFeature. Paths that are not the spec of a work are not features.
 func FeaturesOf(paths []string) ([]string, error) {
 	var features []string
 	seen := map[string]bool{}
 	for _, p := range paths {
-		rest, ok := strings.CutPrefix(p, WorksDir+"/")
+		rest, ok := worksRest(p)
 		if !ok {
 			continue
 		}

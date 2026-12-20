@@ -227,7 +227,7 @@ func (s Store) Documents(store reviewreceipt.Store) ([]reviewreceipt.Document, e
 
 // folderUnder is the review-receipts folder of the destination under root: a change's is
 // openspec/changes/<change>/review-receipts, a feature's is edd/review-receipts/<feature>,
-// beside the feature's work docs/playbook/works/<feature>/. A destination of no kind the
+// beside the feature's work <wiki>/works/<feature>/. A destination of no kind the
 // domain names is refused.
 func folderUnder(root string, dest reviewreceipt.Destination) (string, error) {
 	switch dest.Kind {

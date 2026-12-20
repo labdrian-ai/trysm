@@ -134,7 +134,7 @@ func TestThePluginHoldsTheBuilderModeLine(t *testing.T) {
 	if strings.Count(got, "\n") != 1 || !strings.HasSuffix(got, "\n") {
 		t.Errorf("hooks/builder-mode.md = %q, want one line and a line break", got)
 	}
-	for _, want := range []string{"`builder`", "`" + brand.Name + ":builder`", "not the `builder` of another plugin", "Spec: docs/playbook/works/<work>/spec.md, <unit>"} {
+	for _, want := range []string{"`builder`", "`" + brand.Name + ":builder`", "not the `builder` of another plugin", "Spec: <wiki>/works/<work>/spec.md, <unit>", "`<wiki>` is `docs/playbook` or `docs/trysm`"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("hooks/builder-mode.md = %q, want it to hold %s", got, want)
 		}

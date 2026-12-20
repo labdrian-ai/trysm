@@ -13,7 +13,7 @@ import (
 )
 
 // Features says whether the working tree under root keeps features in the folder this store serves, which it does when
-// that folder (edd/review-results, for the zero value) is a directory in it (docs/playbook/works is no mark: every
+// that folder (edd/review-results, for the zero value) is a directory in it (<wiki>/works is no mark: every
 // project with the playbook has it), and lists the features that have a results directory, sorted (own-rdd T6a, S6).
 // It makes nothing and follows no link: a link or a file where the folder or the directory above it (edd or odd)
 // should be a directory is ErrNotADirectory, and a link, a file or a name that is not a feature

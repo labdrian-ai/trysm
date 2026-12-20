@@ -6,7 +6,7 @@ Read this before you open a fix round, brief its builder or reviewer, or approve
 
 - Only a WARNING or worse opens a fix round.
 - In a fix round, a text imprecision is a SUGGESTION unless it leads an agent or a person to a wrong action.
-- A SUGGESTION goes to the work's backlog: the main session lists it as an open unit in `docs/playbook/works/<name>/spec.md`, or the owner discards it.
+- A SUGGESTION goes to the work's backlog: the main session lists it as an open unit in `<wiki>/works/<name>/spec.md` (`<wiki>` as `SKILL.md` says), or the owner discards it.
 
 ## The fix round
 

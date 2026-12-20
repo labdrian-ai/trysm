@@ -4,7 +4,7 @@ A harness for one developer who works with Claude Code: it defines a change and 
 
 ## Open work
 
-- [trysm-standalone](works/trysm-standalone/spec.md): trysm without playbook, accepted 2026-12-19, on the branch `feat/trysm-standalone` (one pull request for the whole work); next, U6b, the wiki folder in the builder guard and four skills, then U7 (U1 to U6 done 2026-12-20).
+- [trysm-standalone](works/trysm-standalone/spec.md): trysm without playbook, accepted 2026-12-19, on the branch `feat/trysm-standalone` (one pull request for the whole work); next, U7, acceptance in a clean environment (U1 to U6b done 2026-12-20).
 - [trysm-announce](works/trysm-announce/spec.md): LinkedIn post (trysm-announce-8), posted 2026-12-15; next, answer its reports on 2026-12-29 (U4).
 
 ## Closed works
