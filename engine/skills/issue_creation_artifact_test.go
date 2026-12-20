@@ -110,7 +110,7 @@ func TestIssueCreationSkillWritesOnlyOnTheOwnersCurrentInstruction(t *testing.T)
 
 func TestIssueCreationSkillSendsWorkThroughDefineAndNeverStraightToABuilder(t *testing.T) {
 	_, _, body := issueCreationSkill(t)
-	for _, want := range []string{"/playbook:define", "never handed straight to a builder"} {
+	for _, want := range []string{"/trysm:define", "never handed straight to a builder"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("the body does not contain %q", want)
 		}

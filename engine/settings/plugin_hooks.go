@@ -108,8 +108,8 @@ func pluginAskFirstEntry() map[string]interface{} {
 }
 
 // PluginBuilderModeFile is the path, under the plugin's root, of the line that tells a session with the build
-// mode `builder` which builder to launch (trysm-first-use-1). With playbook installed too, the name `builder`
-// is that of `playbook:builder`, which the guard does not judge (trysm-cleanup-10).
+// mode `builder` which builder to launch (trysm-first-use-1). With another plugin that has a `builder`
+// installed too, the name is that of its agent, which the guard does not judge (trysm-cleanup-10).
 const PluginBuilderModeFile = "hooks/builder-mode.md"
 
 // pluginBuilderModeCommand prints the line only in the build mode `builder`. A mode is a line that holds nothing

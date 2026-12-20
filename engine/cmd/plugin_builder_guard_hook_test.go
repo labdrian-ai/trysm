@@ -92,7 +92,7 @@ func TestThePluginsBuilderGuardHookDeniesTheBuilderWhenTheEngineFails(t *testing
 		{"Explore, exits 1", "Explore", noUnit, exits1, "", false},
 		{"Explore, hangs", "Explore", noUnit, hangs, "", false},
 		{"the user's builder, exits 1", "builder", noUnit, exits1, "", false},
-		{"playbook's builder, exits 1", "playbook:builder", noUnit, exits1, "", false},
+		{"another plugin's builder, exits 1", "other:builder", noUnit, exits1, "", false},
 		{"another agent of the plugin, exits 1", brand.Name + ":reviewer", noUnit, exits1, "", false},
 		{"a prompt that names the builder, exits 1", "Explore", `the call holds "subagent_type":"trysm:builder"`, exits1, "", false},
 		{"builder, no unit, healthy, no timeout command", builder, noUnit, real, workspec.Message(workspec.ReasonNoCitation), true},

@@ -35,7 +35,7 @@ func TestPluginEnabled(t *testing.T) {
 	}{
 		{"enabled", `{"enabledPlugins":{"trysm@trysm":true}}`, true},
 		{"disabled", `{"enabledPlugins":{"trysm@trysm":false}}`, false},
-		{"another plugin", `{"enabledPlugins":{"playbook@playbook":true}}`, false},
+		{"another plugin", `{"enabledPlugins":{"other@other":true}}`, false},
 		{"no key", `{}`, false},
 		{"null", `null`, false},
 		{"not an object", `{"enabledPlugins":["trysm@trysm"]}`, false},

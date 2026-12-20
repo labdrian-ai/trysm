@@ -90,8 +90,8 @@ const shellRoot = "shell"
 // is not what is looked for.
 var namesAnAgent = regexp.MustCompile("`(auditor|builder|reviewer|verifier)`")
 
-// agentNames is appended to a skill that names an agent: a plugin's agents are namespaced, and the
-// playbook plugin has a builder and a reviewer of its own.
+// agentNames is appended to a skill that names an agent: a plugin's agents are namespaced, and another
+// plugin may have a builder and a reviewer of its own.
 func agentNames() string {
 	names := make([]string, len(Agents))
 	for i, a := range Agents {
@@ -128,7 +128,7 @@ func askFirstRule(repoRoot string) ([]byte, error) {
 }
 
 // builderModeRule is the line the plugin adds to a session whose build mode is `builder` (trysm-first-use-1).
-const builderModeRule = "When the build mode is `builder`, launch the agent `" + brand.Name + ":builder`, not `playbook:builder`: only the first is judged by the plugin's guard, which denies a launch whose prompt lacks one line `Spec: docs/playbook/works/<work>/spec.md, <unit>` that cites a row of the `## Units` table of that spec.\n"
+const builderModeRule = "When the build mode is `builder`, launch the agent `" + brand.Name + ":builder`, not the `builder` of another plugin: only the first is judged by the plugin's guard, which denies a launch whose prompt lacks one line `Spec: docs/playbook/works/<work>/spec.md, <unit>` that cites a row of the `## Units` table of that spec.\n"
 
 // File is a file of the plugin: its path under the plugin's root, with forward slashes, what it holds,
 // and whether it is a program.

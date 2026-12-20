@@ -9,7 +9,7 @@ import (
 // guardPrefix and guardAdvice frame every reason into the one message of a denial.
 const (
 	guardPrefix = brand.Name + " builder guard: "
-	guardAdvice = `. The builder never designs: define the work and its units first (/playbook:define), ` +
+	guardAdvice = `. The builder never designs: define the work and its units first (/` + brand.Name + `:define), ` +
 		`then launch the builder with the line "Spec: docs/playbook/works/<work>/spec.md, <unit>" in its prompt. ` +
 		`This guard reads text only, so it is a speed bump, not a security boundary.`
 )

@@ -8,10 +8,9 @@
 # Sourced by bin/trysm in the order it lists, never run: it defines functions and
 # variables and does nothing else.
 
-# The marketplaces the plugin is installed from, each as "<name> <source>": the first is the
-# marketplace of the plugin it depends on.
+# The marketplaces the plugin is installed from, each as "<name> <source>". The plugin depends on no
+# other plugin (trysm-standalone-1), so its own marketplace is the only one.
 PLUGIN_MARKETPLACES=(
-  "playbook andresfrei/playbook"
   "$BRAND_NAME $BRAND_REPOSITORY"
 )
 

@@ -7,7 +7,7 @@
 # (is_valid_target, is_copy_target, resolve_targets), and the targets command.
 #
 # Claude Code is the only target (playbook-v5-convergence-6): the overlay deploys to ~/.claude and the
-# playbook plugin owns the rest.
+# user picks the main-session agent and the output style.
 #
 # Sourced by bin/trysm in the order it lists, never run: it defines functions and
 # variables and does nothing else.

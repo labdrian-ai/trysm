@@ -30,5 +30,5 @@
 - The agent accepts what `procedure-learning` proposes and writes it; do not ask (procedural-memory-7, -13).
 - A skill the product ships waits for the user's yes before it writes into their project; what the agent may do unasked in this repository is a delegation in this file; do not ask (skills-approval-gate-12, procedural-memory-13, -15).
 - A tool that measures this repository or the work on it is run by hand from the repository, not deployed by `trysm apply` and not shipped in the plugin; do not ask (telemetry-2, trysm-efficiency-3).
-- The plugin requires nothing beside Claude Code and `playbook@playbook`: another tool it can use is optional and the plugin works without it; do not ask (procedural-memory-3, trysm-launch-6).
+- The plugin requires nothing beside Claude Code: another tool it can use is optional and the plugin works without it; do not ask (procedural-memory-3, trysm-launch-6, trysm-standalone-1).
 - A rule the plugin needs in its user's sessions is printed by a SessionStart hook, with nothing for the user to configure; do not ask how it reaches them (trysm-ask-first-3, trysm-first-use-1).

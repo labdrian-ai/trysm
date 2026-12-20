@@ -507,7 +507,7 @@ func withoutEntriesAddedSinceTheRecording(t *testing.T, label, text string, merg
 	if merged && refreshes != 1 {
 		t.Errorf("%s: %d registry refresh entries, want the one a merge writes", label, refreshes)
 	}
-	// A merge writes neither the "agent" nor the "outputStyle" key (playbook-v5-convergence-2): the playbook plugin owns them.
+	// A merge writes neither the "agent" nor the "outputStyle" key (playbook-v5-convergence-2): the user picks them.
 	return text
 }
 

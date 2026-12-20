@@ -84,7 +84,7 @@ func memorycardAgentServers(agent string) []string {
 // finds nothing.
 func TestTheMemorycardChecksFindWhatTheyLookFor(t *testing.T) {
 	for name, manifest := range map[string]string{
-		"a dependency":            `{"dependencies":["playbook@playbook","memorycard@labdrian"]}`,
+		"a dependency":            `{"dependencies":["other@other","memorycard@labdrian"]}`,
 		"a dependency object":     `{"dependencies":[{"name":"memorycard","marketplace":"labdrian"}]}`,
 		"an MCP server":           `{"mcpServers":{"memorycard":{"command":"memorycard","args":["mcp"]}}}`,
 		"a server by its command": `{"mcpServers":{"memory":{"command":"/usr/bin/memorycard"}}}`,
@@ -94,8 +94,8 @@ func TestTheMemorycardChecksFindWhatTheyLookFor(t *testing.T) {
 			t.Errorf("%s: found %q, want one", name, got)
 		}
 	}
-	if got := memorycardDependencies(t, []byte(`{"description":"works with memorycard","dependencies":["playbook@playbook"]}`)); len(got) != 0 {
-		t.Errorf("playbook alone: found %q, want none", got)
+	if got := memorycardDependencies(t, []byte(`{"description":"works with memorycard","dependencies":["other@other"]}`)); len(got) != 0 {
+		t.Errorf("another plugin alone: found %q, want none", got)
 	}
 	hooks := `{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"memorycard serve"}]}],` +
 		`"PreToolUse":[{"matcher":"^mcp__memorycard__mem_get$","hooks":[{"type":"command","command":"trysm hook"}]}]}}`

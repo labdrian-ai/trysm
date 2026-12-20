@@ -354,10 +354,10 @@ EOS
 
 A session opens on a sample repository, in Build mode: builder. In it:
   1. /login
-  2. /playbook:define add a --shout option: `sh greet.sh --shout Ada` prints HELLO ADA. Write its spec, with a table of units, and its decisions even though it is small
+  2. /trysm:define add a --shout option: `sh greet.sh --shout Ada` prints HELLO ADA. Write its spec, with a table of units, and its decisions even though it is small
   3. accept the spec; when it offers to continue in a clean session, say no
   4. /trysm:role-chain to build the first unit of the spec (ask for it if it stops); do not build it yourself
-  5. /playbook:close, and say no to what it offers afterwards
+  5. /trysm:close, and say no to what it offers afterwards
   6. /exit
 
 EOF
@@ -366,10 +366,10 @@ EOF
 
 A session opens on a sample repository. In it:
   1. /login
-  2. /playbook:define add a --shout option: `sh greet.sh --shout Ada` prints HELLO ADA. Write its spec and decisions even though it is small
+  2. /trysm:define add a --shout option: `sh greet.sh --shout Ada` prints HELLO ADA. Write its spec and decisions even though it is small
   3. accept the spec; when it offers to continue in a clean session, say no
   4. let it build and commit (ask for it if it stops)
-  5. /playbook:close, and say no to what it offers afterwards
+  5. /trysm:close, and say no to what it offers afterwards
   6. /exit
 
 EOF
@@ -386,7 +386,7 @@ EOF
     [ "$(cd "$sample" && sh greet.sh --shout Ada)" = "HELLO ADA" ] || fail "sh greet.sh --shout Ada does not print HELLO ADA"
     (cd "$sample" && sh test.sh >/dev/null) || fail "the sample's test.sh fails"
     git -C "$sample" diff --quiet HEAD -- greet.sh || fail "greet.sh is not committed"
-    read -r -p "Did /playbook:close finish and report its result? [y/N] " answer
+    read -r -p "Did /trysm:close finish and report its result? [y/N] " answer
     case "$answer" in y | Y) ;; *) fail "close did not finish" ;; esac
 
     ok "define, build and close on the sample repository"

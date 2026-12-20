@@ -7,7 +7,6 @@
   "repository": "https://github.com/labdrian-ai/trysm",
   "license": "MIT",
   "keywords": ["harness", "code-review", "agents", "skills"],
-  "dependencies": ["playbook@playbook"],
   "engines": { "claude-code": ">=2.1.337" },
   "userConfig": {
     "language": {

@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// procedure-learning adds to playbook's audit-learning only what the baseline of procedural-memory
+// procedure-learning adds to `audit-learning` only what the baseline of procedural-memory
 // U2 found it misses: a failure recovered the same way in two works, and the "Left open by the
 // review" sections of the specs. It reads inside the works, needs two different works with one
 // pending, cites both ids with their quotes, proposes a rule line or a gotcha for a recovery, and
@@ -59,7 +59,7 @@ func TestProcedureLearningSkillStatesItsContract(t *testing.T) {
 		"Also return the pending works whose `spec.md` and `decisions.md` you read in full",
 		"write one line `Learned: <YYYY-MM-DD>` under the `Status:` line of its `spec.md`, or under the title when it has none",
 		"only when that `spec.md` has no `Learned:` line, never a second one and never changing one",
-		"run playbook's `check-wiki.sh docs/playbook` and fix what it lists; with no such script, say the check did not run",
+		"run `sh \"${CLAUDE_PLUGIN_ROOT}/scripts/check-wiki.sh\" docs/playbook` and fix what it lists; with no such script, say the check did not run",
 		"or, when it ends here, name the works marked `Learned:` and say `audit-learning` no longer reads them in full",
 		"before `audit-learning`",
 	} {

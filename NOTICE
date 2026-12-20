@@ -3,7 +3,8 @@ Copyright (c) 2026 labdrian-ai
 
 trysm is released under the MIT license (see LICENSE). The skills listed below
 keep a different license, or come from third parties. The license that applies to
-each is named here. The text of Apache-2.0 is in LICENSES/Apache-2.0.txt.
+each is named here. The text of Apache-2.0 is in LICENSES/Apache-2.0.txt, and the
+text of the MIT license of playbook is in LICENSES/MIT-playbook.txt.
 
 ================================================================================
 1. Skills derived from gentle-ai
@@ -86,3 +87,36 @@ archify (.agents/skills/archify, a tool for building this repository)
 
 anti-generic-design (skills/anti-generic-design)
   License: Apache-2.0, as declared in its SKILL.md; author: labdrian-ai
+
+================================================================================
+4. The playbook layer, copied from andresfrei/playbook
+================================================================================
+
+Source: https://github.com/andresfrei/playbook at the tag v5.11.5 (commit
+64ffc48280c18045f2a5f512614daa0e55944db1)
+License: MIT, Copyright (c) 2026 Andres Frei. Full text: LICENSES/MIT-playbook.txt
+(the same text as the LICENSE of that tag).
+
+trysm copied this layer from that tag and owns it from then on, with no sync
+with upstream. A file was changed here where it named the plugin (now trysm),
+the agent a skill launches, or the wiki folder (docs/trysm/, or docs/playbook/
+where a project holds it); in some skills the steps moved to references/ and
+the front matter changed, and a skill that names a path of the plugin has it
+resolved. What a skill, a hook or a rule does was not changed beyond that, but
+for two additions of trysm: scripts/wiki-dir.sh, which names the wiki folder,
+and the verb `base` of presets.sh, which names the folder of the presets.
+
+What was copied (under plugins/trysm/, generated):
+  skills       audit, audit-learning, close, define, permissions, presets,
+               release, suggest, update
+  agent        auditor
+  hooks        session-start, adopt, ask, commit-check, capture, lib
+  scripts      check-wiki.sh, startup-context.sh, settings-write.sh,
+               presets.sh, dialog-table.sh, import-dialogs.sh, redact.sed
+  rules        rules.md
+  issue forms  suggest-bug.yml and suggest-idea.yml, from its bug.yml and
+               idea.yml (.github/ISSUE_TEMPLATE/)
+  tests        the suite of the hooks, with its names changed, and the suite
+               of presets.sh; both stay in the repository and are not shipped
+
+Not copied: its agents builder and reviewer, which trysm has of its own.
