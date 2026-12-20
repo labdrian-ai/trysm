@@ -13,9 +13,10 @@ func TestTheDocsTellWhoStillHasPlaybookToRemoveIt(t *testing.T) {
 	readme := flatText(readRepositoryFile(t, "README.md"))
 	reference := flatText(readRepositoryFile(t, "docs/reference.md"))
 	for _, c := range []struct{ where, text, sentence string }{
-		{"README.md (the notice)", readme, "that plugin may stay after the update. While it is enabled beside trysm, both print the rules and both ask before a delivery. `claude plugin prune` removes the copy that trysm installed and nothing needs now, `claude plugin uninstall playbook@playbook` removes one you installed yourself, and `claude plugin marketplace remove playbook` removes its marketplace if you added it for trysm. trysm does not detect it."},
+		{"README.md (the notice)", readme, "that plugin stays after the update. While it is enabled beside trysm, both print the rules and both ask before a delivery. `claude plugin prune` removes the copy that trysm installed and nothing needs now, `claude plugin uninstall playbook@playbook` removes one you installed yourself, and `claude plugin marketplace remove playbook` removes its marketplace if you added it for trysm. trysm does not detect it."},
 		{"README.md (no other plugin)", readme, "trysm is a Claude Code plugin and needs no other plugin."},
 		{"docs/reference.md (the notice)", reference, "the README tells that user to run `claude plugin prune`, or `claude plugin uninstall playbook@playbook` for a copy installed by hand, and `claude plugin marketplace remove playbook` for its marketplace."},
+		{"docs/reference.md (the update)", reference, "keeps it until `claude plugin prune` removes it"},
 		{"docs/reference.md (no dependency)", reference, "The manifest of the plugin declares no `dependencies`, and the marketplace no `allowCrossMarketplaceDependenciesOn`"},
 	} {
 		if !strings.Contains(c.text, c.sentence) {

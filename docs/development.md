@@ -200,13 +200,18 @@ Every `trysm apply` automatically backs up each target's currently-deployed mana
 
 `.github/scripts/acceptance.sh` does, on the releases already published, what the [README](../README.md) tells a user to do: install from GitHub and uninstall; then install the release before the newest one, update, roll back and uninstall, with a local mirror standing in for GitHub so that `stable` can be moved. It counts, for each version it installs, that every skill and agent of the plugin is listed in a session, that no hook fails and that the engine is the one the version carries; and after an uninstall, that no setting, marketplace, hook or data of trysm is left (the state of its commands, `$XDG_STATE_HOME/trysm`, is not counted: an uninstall leaves it). It needs no login, and `claude` cannot use SSH in it, since whoever installs may have no key. CI runs it on Linux after each release, and on a pull request that changes it or the marketplace (`.github/workflows/acceptance.yml`); `ACCEPT_REF=<branch>` takes the marketplace from that branch.
 
+A release that is not published yet is tried with `--candidate` (trysm-standalone-27): the script builds the release of the checkout's `HEAD` the way `publish-release.sh` does, in the mirror (the engine for both targets, `plugin-release` over a copy of the tree of `HEAD` in a repository of its own, a tag `v0.0.0-candidate` on it and `trysm--v0.0.0-candidate` on the release commit, with the engine's `url` a file), and takes it as the newest release, the newest published one as the previous. It needs `go`, and a change that is not committed is not in it. The pull request job runs it so; the job after a release does not. Where the newest release holds no `dependencies`, the script adds no marketplace of playbook to install it and counts, in a clean install, that `claude plugin list` shows no playbook, that the session lists the nine skills of the playbook layer as `trysm:*` (`audit`, `audit-learning`, `close`, `define`, `permissions`, `presets`, `release`, `suggest`, `update`) and none of playbook, that exactly one hook prints the rules, and that the installed `hooks/ask.sh` asks before `git push` (it runs the hook as Claude Code does, since a session with no login calls no tool). Where the previous release holds `dependencies`, it also counts, after the update, that `playbook@playbook` is still installed and that two hooks print the rules, then runs `claude plugin prune -y` and counts the clean install again.
+
 By hand, on Linux, from a clone:
 
 ```bash
-.github/scripts/acceptance.sh            # the same as CI
+.github/scripts/acceptance.sh            # the same as CI after a release
+.github/scripts/acceptance.sh --candidate  # the same on the release of this checkout's HEAD, before it is published
 .github/scripts/acceptance.sh --cycle    # also one define, build and close on the newest release, in a session where you log in
 .github/scripts/acceptance.sh --cycle-builder  # the same in `Build mode: builder`, built with /trysm:role-chain; needs jq
 ```
+
+`--cycle` and `--cycle-builder` combine with `--candidate`, and need a release that holds no `dependencies`: the sample repository holds `docs/trysm/` and the prompts are `/trysm:define` and `/trysm:close`.
 
 `--cycle-builder` counts, after the session: the runs of the agent `trysm:builder` in its transcripts (at least one), each of whose returns (its last `SubagentHandback` message, or else its last text) holds the words RED and GREEN; and the first commit after the sample's first one that changes `greet.sh`, which must have a `Risk:` trailer.
 

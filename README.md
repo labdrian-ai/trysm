@@ -35,7 +35,7 @@ claude plugin marketplace add labdrian-ai/trysm
 claude plugin install trysm@trysm
 ```
 
-**If you installed trysm before it carried the playbook layer:** it installed `playbook@playbook` with it, and that plugin may stay after the update. While it is enabled beside trysm, both print the rules and both ask before a delivery. `claude plugin prune` removes the copy that trysm installed and nothing needs now, `claude plugin uninstall playbook@playbook` removes one you installed yourself, and `claude plugin marketplace remove playbook` removes its marketplace if you added it for trysm. trysm does not detect it.
+**If you installed trysm before it carried the playbook layer:** it installed `playbook@playbook` with it, and that plugin stays after the update. While it is enabled beside trysm, both print the rules and both ask before a delivery. `claude plugin prune` removes the copy that trysm installed and nothing needs now, `claude plugin uninstall playbook@playbook` removes one you installed yourself, and `claude plugin marketplace remove playbook` removes its marketplace if you added it for trysm. trysm does not detect it.
 
 The first session after an install or an update downloads the engine, which the hooks run, for your machine's architecture and checks its sha256.
 
