@@ -42,4 +42,4 @@ Read `references/steps.md` in full before the first step, and do its steps in or
 
 ## Agent names in the plugin
 
-The agents this skill names are `trysm:builder`, `trysm:reviewer`, `trysm:sweeper`, `trysm:verifier` here. Launch those, not an agent of the same name from another plugin.
+The agents this skill names are `trysm:auditor`, `trysm:builder`, `trysm:reviewer`, `trysm:sweeper`, `trysm:verifier` here. Launch those, not an agent of the same name from another plugin.

@@ -34,14 +34,14 @@ const manifestDir = ".claude-plugin"
 // (trysm-launch-17). A skill or agent in neither list fails the package's tests.
 var (
 	Skills = []string{
-		"_shared", "anti-generic-design", "branch-pr", "chained-pr", "close", "cognitive-doc-design", "comment-writer",
+		"_shared", "anti-generic-design", "audit", "audit-learning", "branch-pr", "chained-pr", "close", "cognitive-doc-design", "comment-writer",
 		"define", "go-testing", "issue-creation", "judgment-day", "procedure-learning", "role-chain", "security-audit", "skill-creator",
 		"skill-improver", "skill-registry", "sweeper", "systemic-issue-triage", "test-first", "work-unit-commits",
 	}
 	LeftOutSkills = []string{
 		"adhd-output", "chat-thread-analyzer", "memory-plan", brand.Name + "-plugin",
 	}
-	Agents        = []string{"builder", "reviewer", "sweeper", "verifier"}
+	Agents        = []string{"auditor", "builder", "reviewer", "sweeper", "verifier"}
 	LeftOutAgents = []string{"Explore"}
 )
 
@@ -87,7 +87,7 @@ const shellRoot = "shell"
 
 // namesAnAgent finds a skill that names one of the agents. "sweeper" is also the name of a skill, so it
 // is not what is looked for.
-var namesAnAgent = regexp.MustCompile("`(builder|reviewer|verifier)`")
+var namesAnAgent = regexp.MustCompile("`(auditor|builder|reviewer|verifier)`")
 
 // agentNames is appended to a skill that names an agent: a plugin's agents are namespaced, and the
 // playbook plugin has a builder and a reviewer of its own.

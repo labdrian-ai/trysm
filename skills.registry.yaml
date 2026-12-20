@@ -162,6 +162,26 @@ skills:
         - claude
     lifecycle:
       updateStrategy: overlay-only
+  - id: audit
+    path: audit
+    source:
+      type: custom
+    install:
+      defaultScope: global
+      targets:
+        - claude
+    lifecycle:
+      updateStrategy: overlay-only
+  - id: audit-learning
+    path: audit-learning
+    source:
+      type: custom
+    install:
+      defaultScope: global
+      targets:
+        - claude
+    lifecycle:
+      updateStrategy: overlay-only
   - id: close
     path: close
     source:

@@ -103,7 +103,7 @@ func TestASkillThatNamesAnAgentSaysItsPluginName(t *testing.T) {
 		}
 	}
 	slices.Sort(noted)
-	if want := []string{"skills/close/SKILL.md", "skills/define/SKILL.md", "skills/judgment-day/SKILL.md", "skills/role-chain/SKILL.md"}; !slices.Equal(noted, want) {
+	if want := []string{"skills/audit/SKILL.md", "skills/close/SKILL.md", "skills/define/SKILL.md", "skills/judgment-day/SKILL.md", "skills/role-chain/SKILL.md"}; !slices.Equal(noted, want) {
 		t.Errorf("the note is in %v, want %v", noted, want)
 	}
 }

@@ -10,12 +10,25 @@ import (
 )
 
 // copiedSkills are the skills of the playbook layer that the plugin carries so far, copied from
-// andresfrei/playbook v5.11.5 (trysm-standalone-2); U3 brings define and close.
-var copiedSkills = []string{"define", "close"}
+// andresfrei/playbook v5.11.5 (trysm-standalone-2): U3 brings define and close, U4 audit and audit-learning.
+// Each maps to the agents its steps launch, which the plugin's copy ties to their plugin names.
+var copiedSkills = map[string][]string{
+	"define":         {"reviewer"},
+	"close":          {"reviewer"},
+	"audit":          {"auditor"},
+	"audit-learning": nil,
+}
 
-// skillFiles are the files of a copied skill that the agent reads.
+// copiedAgents are the agents of the playbook layer that the plugin carries, copied from the same release.
+var copiedAgents = []string{"auditor"}
+
+// skillFiles are the files of a copied skill that the agent reads: audit also reads the steps of its first run.
 func skillFiles(name string) []string {
-	return []string{"skills/" + name + "/SKILL.md", "skills/" + name + "/references/steps.md"}
+	files := []string{"skills/" + name + "/SKILL.md", "skills/" + name + "/references/steps.md"}
+	if name == "audit" {
+		files = append(files, "skills/audit/references/first-run.md")
+	}
+	return files
 }
 
 func skillText(t *testing.T, rel string) string {
@@ -34,8 +47,11 @@ const credit = "<!-- Copied from andresfrei/playbook v5.11.5 (MIT) and changed b
 // A copied skill spells no name of playbook but in its credit: the wiki folder is read from the project
 // (trysm-standalone-3, -4) and the agents are the plugin's.
 func TestACopiedSkillSpellsNoNameOfPlaybookButInItsCredit(t *testing.T) {
-	for _, name := range copiedSkills {
-		files := append(skillFiles(name), "plugins/trysm/skills/"+name+"/SKILL.md", "plugins/trysm/skills/"+name+"/references/steps.md")
+	for name := range copiedSkills {
+		var files []string
+		for _, rel := range skillFiles(name) {
+			files = append(files, rel, "plugins/trysm/"+rel)
+		}
 		for _, rel := range files {
 			text := skillText(t, rel)
 			if strings.HasSuffix(rel, "SKILL.md") {
@@ -51,15 +67,38 @@ func TestACopiedSkillSpellsNoNameOfPlaybookButInItsCredit(t *testing.T) {
 	}
 }
 
-// The plugin's copy of a copied skill names the plugin's agents, as every shipped skill that names one.
+// The plugin's copy of a copied skill names the plugin's agents, as every shipped skill that names one: the
+// steps launch the agent by its short name, and the note the plugin appends gives the name to launch.
 func TestACopiedSkillLaunchesTheAgentsOfThePlugin(t *testing.T) {
-	for _, name := range copiedSkills {
+	for name, agents := range copiedSkills {
 		text := skillText(t, "plugins/trysm/skills/"+name+"/SKILL.md")
-		if !strings.Contains(text, "`reviewer`") || !strings.Contains(text, "`trysm:reviewer`") {
-			t.Errorf("skill %s: the plugin's copy does not tie `reviewer` to `trysm:reviewer`", name)
+		steps := skillText(t, "skills/"+name+"/references/steps.md")
+		for _, agent := range agents {
+			if !strings.Contains(text, "`trysm:"+agent+"`") {
+				t.Errorf("skill %s: the plugin's copy does not tie `%s` to `trysm:%s`", name, agent, agent)
+			}
+			if !strings.Contains(text+steps, "`"+agent+"`") {
+				t.Errorf("skill %s: its text no longer names `%s`, so this test names nothing", name, agent)
+			}
 		}
-		if !strings.Contains(skillText(t, "skills/"+name+"/references/steps.md"), "`reviewer`") {
-			t.Errorf("skill %s: its steps no longer launch `reviewer`, so this test names nothing", name)
+		if len(agents) == 0 && strings.Contains(text, "## Agent names in the plugin") {
+			t.Errorf("skill %s names no agent, and its plugin copy carries the note of agent names", name)
+		}
+	}
+}
+
+// A copied agent spells no name of playbook but in its credit, and the plugin carries the same file.
+func TestACopiedAgentSpellsNoNameOfPlaybookButInItsCredit(t *testing.T) {
+	for _, name := range copiedAgents {
+		own := skillText(t, "agents/"+name+".md")
+		if got := skillText(t, "plugins/trysm/agents/"+name+".md"); got != own {
+			t.Errorf("agent %s: the plugin's copy differs from agents/%s.md", name, name)
+		}
+		if strings.Count(own, credit) != 1 {
+			t.Errorf("agent %s does not hold its credit once", name)
+		}
+		if strings.Contains(strings.ToLower(strings.Replace(own, credit, "", 1)), "playbook") {
+			t.Errorf("agent %s names playbook outside its credit", name)
 		}
 	}
 }
@@ -74,7 +113,7 @@ func TestACopiedSkillReadsTheWikiFolderOfTheProject(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range copiedSkills {
+	for name := range copiedSkills {
 		text := skillText(t, "skills/"+name+"/SKILL.md")
 		steps := skillText(t, "skills/"+name+"/references/steps.md")
 		found := wikiCommand.FindStringSubmatch(text)
