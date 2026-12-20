@@ -9,7 +9,7 @@ package plugingen
 
 import (
 	"bytes"
-	_ "embed"
+	"embed"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -74,6 +74,16 @@ var command []byte
 //
 //go:embed fetch-engine.sh
 var fetchEngine []byte
+
+// shellLayer is the playbook layer's shell, copied from andresfrei/playbook v5.11.5 (MIT; trysm-standalone-1,
+// -2): its scripts, its rules and the helper of the hooks. Each file is written at the same path under the
+// plugin's root, as a text that a hook runs with sh, so none is a program.
+//
+//go:embed shell
+var shellLayer embed.FS
+
+// shellRoot is the folder of shellLayer whose tree the plugin takes whole.
+const shellRoot = "shell"
 
 // namesAnAgent finds a skill that names one of the agents. "sweeper" is also the name of a skill, so it
 // is not what is looked for.
@@ -176,6 +186,20 @@ func Files(repoRoot string) ([]File, error) {
 		if err := from(source); err != nil {
 			return nil, fmt.Errorf("plugin: read %s: %w", source, err)
 		}
+	}
+	err := fs.WalkDir(shellLayer, shellRoot, func(p string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		content, err := shellLayer.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		files = append(files, File{Path: strings.TrimPrefix(p, shellRoot+"/"), Content: content})
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("plugin: read the shell layer: %w", err)
 	}
 	hooks, err := settings.PluginHooks()
 	if err != nil {
