@@ -202,8 +202,38 @@ skills:
         - claude
     lifecycle:
       updateStrategy: overlay-only
+  - id: permissions
+    path: permissions
+    source:
+      type: custom
+    install:
+      defaultScope: global
+      targets:
+        - claude
+    lifecycle:
+      updateStrategy: overlay-only
+  - id: presets
+    path: presets
+    source:
+      type: custom
+    install:
+      defaultScope: global
+      targets:
+        - claude
+    lifecycle:
+      updateStrategy: overlay-only
   - id: procedure-learning
     path: procedure-learning
+    source:
+      type: custom
+    install:
+      defaultScope: global
+      targets:
+        - claude
+    lifecycle:
+      updateStrategy: overlay-only
+  - id: release
+    path: release
     source:
       type: custom
     install:
@@ -224,6 +254,26 @@ skills:
       updateStrategy: overlay-only
   - id: sweeper
     path: sweeper
+    source:
+      type: custom
+    install:
+      defaultScope: global
+      targets:
+        - claude
+    lifecycle:
+      updateStrategy: overlay-only
+  - id: suggest
+    path: suggest
+    source:
+      type: custom
+    install:
+      defaultScope: global
+      targets:
+        - claude
+    lifecycle:
+      updateStrategy: overlay-only
+  - id: update
+    path: update
     source:
       type: custom
     install:

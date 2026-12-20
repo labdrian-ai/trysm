@@ -35,8 +35,9 @@ const manifestDir = ".claude-plugin"
 var (
 	Skills = []string{
 		"_shared", "anti-generic-design", "audit", "audit-learning", "branch-pr", "chained-pr", "close", "cognitive-doc-design", "comment-writer",
-		"define", "go-testing", "issue-creation", "judgment-day", "procedure-learning", "role-chain", "security-audit", "skill-creator",
-		"skill-improver", "skill-registry", "sweeper", "systemic-issue-triage", "test-first", "work-unit-commits",
+		"define", "go-testing", "issue-creation", "judgment-day", "permissions", "presets", "procedure-learning", "release", "role-chain",
+		"security-audit", "skill-creator", "skill-improver", "skill-registry", "suggest", "sweeper", "systemic-issue-triage", "test-first",
+		"update", "work-unit-commits",
 	}
 	LeftOutSkills = []string{
 		"adhd-output", "chat-thread-analyzer", "memory-plan", brand.Name + "-plugin",

@@ -2,7 +2,11 @@
 # Saves, detects, applies, and records a preset (presets-1 to presets-8).
 # A preset is a bundle of signal files, permission rules, skills, and agents.
 #
-# Base folder: ${PLAYBOOK_HOME:-$HOME/.claude/playbook}
+# Base folder, the first that applies (trysm-standalone-18):
+#   $PLAYBOOK_HOME            when it is set
+#   $HOME/.claude/playbook    when it exists, the folder playbook's presets live in
+#   $HOME/.claude/trysm       otherwise
+# Under it:
 #   presets/NAME/signals       one relative path per line
 #   presets/NAME/rules.json    {"allow":[],"ask":[],"deny":[]}
 #   presets/NAME/skills/SKILL/ a copied folder
@@ -10,6 +14,8 @@
 #   registry.json              {"<absolute physical project path>": ["NAME", ...]}
 #
 # Usage:
+#   sh presets.sh base
+#     Prints the base folder.
 #   sh presets.sh save NAME PROJECT [signal FILE | allow RULE | ask RULE | deny RULE | skill SKILL | agent AGENT]...
 #     Writes the preset from PROJECT (skills from PROJECT/.claude/skills/SKILL/,
 #     agents from PROJECT/.claude/agents/AGENT.md). Rules are stored literally,
@@ -29,11 +35,17 @@
 # Errors go to stderr with exit 1. Without jq it says so and writes nothing.
 die() { printf 'presets: %s\n' "$*" >&2; exit 1; }
 
-usage="usage: presets.sh save NAME PROJECT [signal FILE|allow RULE|ask RULE|deny RULE|skill SKILL|agent AGENT]... | detect PROJECT | apply NAME PROJECT [overwrite skill:SKILL|agent:AGENT]..."
+usage="usage: presets.sh base | save NAME PROJECT [signal FILE|allow RULE|ask RULE|deny RULE|skill SKILL|agent AGENT]... | detect PROJECT | apply NAME PROJECT [overwrite skill:SKILL|agent:AGENT]..."
 
 command -v jq >/dev/null 2>&1 || die "jq is required and was not found on PATH; nothing was written"
 
-base=${PLAYBOOK_HOME:-$HOME/.claude/playbook}
+if [ -n "${PLAYBOOK_HOME:-}" ]; then
+  base=$PLAYBOOK_HOME
+elif [ -d "$HOME/.claude/playbook" ]; then
+  base=$HOME/.claude/playbook
+else
+  base=$HOME/.claude/trysm
+fi
 presets=$base/presets
 here=$(dirname "$0")
 
@@ -56,6 +68,11 @@ cmd=${1:-}
 shift
 
 case $cmd in
+  base)
+    [ $# -eq 0 ] || die "$usage"
+    printf '%s\n' "$base"
+    ;;
+
   save)
     [ $# -ge 2 ] || die "$usage"
     name=$1

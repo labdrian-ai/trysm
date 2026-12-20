@@ -56,6 +56,8 @@ close/SKILL.md custom
 close/references/steps.md custom
 define/SKILL.md custom
 define/references/steps.md custom
+permissions/SKILL.md custom
+presets/SKILL.md custom
 procedure-learning/SKILL.md custom
 procedure-learning/references/reading.md custom
 role-chain/SKILL.md custom
@@ -66,6 +68,10 @@ role-chain/references/rounds.md custom
 role-chain/references/reviewer-rows.json custom
 role-chain/references/record.json custom
 sweeper/SKILL.md custom
+release/SKILL.md custom
+suggest/SKILL.md custom
+suggest/references/steps.md custom
+update/SKILL.md custom
 test-first/SKILL.md custom
 branch-pr/SKILL.md custom
 chained-pr/SKILL.md custom
