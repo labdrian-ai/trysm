@@ -736,7 +736,7 @@ engine <verb>
 engine plugin-generate [--check]
     Engine verb, for who builds trysm: run it from a checkout as `OVERLAY_DIR=<repo-root> go run ./cmd/ plugin-generate`
     in `engine/`. It writes plugins/trysm/, the root of the Claude Code plugin, from the shipped skills and agents, the
-    output style, LICENSE, NOTICE, LICENSES/, the ask-first line of the owner rules, the builder-mode line, the hooks, the shell layer (`scripts/`, `hooks/lib.sh` and `rules.md`, copied from andresfrei/playbook v5.11.5 and kept in `engine/plugingen/shell/`; its scripts read the wiki folder `docs/playbook/` where a project holds it and `docs/trysm/` otherwise) and the command `trysm` of a plugin install. Every file there but
+    output style, LICENSE, NOTICE, LICENSES/, the ask-first line of the owner rules, the builder-mode line, the hooks, the shell layer (`scripts/`, the scripts of `hooks/` and `rules.md`, copied from andresfrei/playbook v5.11.5 and kept in `engine/plugingen/shell/`; its scripts read the wiki folder `docs/playbook/` where a project holds it and `docs/trysm/` otherwise) and the command `trysm` of a plugin install. Every file there but
     .claude-plugin/ is the generator's: it removes what it did not write. --check writes nothing and names each file that
     is missing, differs or is not part of the plugin (exit 1). Any other argument is a usage error.
     The plugin it writes downloads its engine: `hooks/fetch-engine.sh`, the first SessionStart hook, puts the binary of
@@ -754,6 +754,16 @@ engine plugin-generate [--check]
     to launch `trysm:builder`, not `playbook:builder`, with the `Spec:` line the guard asks for; in any other mode it prints nothing. The mode
     is the last line that holds nothing but `Build mode: <word>` (a list marker may come first) in the `CLAUDE.local.md` of the project, else in
     the `CLAUDE.md` of the Claude directory, so the local file wins. The line is a constant of the generator (trysm-first-use-1, -7).
+    The hooks of the playbook layer, copied with its shell from andresfrei/playbook v5.11.5 (trysm-standalone-2), run no engine either:
+    each is a script of `hooks/` that `sh` runs. `session-start.sh` and `adopt.sh` (SessionStart) print the rules and the README of the
+    project's wiki, and recommend `/trysm:audit` while the project has no wiki or no audit. `ask.sh` (PreToolUse, Bash, 13 filters: `git push`,
+    `gh pr create`, `gh pr merge`, `gh release create|edit|delete|upload` and `gh api`, each also with options before the verb) asks before
+    a delivery and blocks the call when it fails. `commit-check.sh` (PreToolUse, Bash, `git commit*` and `git * commit*`) denies a commit
+    when the check of the wiki fails. `capture.sh` (PostToolUse, AskUserQuestion) appends each answered dialog to `dialogs.jsonl` in the
+    plugin's data folder, on every install, after a best-effort filter (`scripts/redact.sed`) covers what looks like a secret; the variable
+    `PLAYBOOK_CAPTURE=off`, set in the `env` key of a settings file, stops it. The wiki folder is the one `scripts/wiki-dir.sh` names: `docs/playbook/` where a project holds it, `docs/trysm/`
+    otherwise (trysm-standalone-3, -4, -9). The options `language`, `clean_sessions` and `builder_questions`, declared as `userConfig` in
+    plugin.json, reach `session-start.sh` as `CLAUDE_PLUGIN_OPTION_<KEY>`; the variables `PLAYBOOK_DRIVEN_BY` and `PLAYBOOK_CAPTURE` keep their names. The manifest declares `engines.claude-code` `>=2.1.337`, the floor of the hook fields (`if`, `onFailure`) and the `userConfig` options these hooks use.
     The two `propagate` hooks name the plugin's copy of their contract (`--contract-path`), so the row they write in
     `.atl/skill-registry.md` points at a file that exists: a project of a plugin install holds no `skills/_shared/`.
 

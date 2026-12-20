@@ -4,6 +4,15 @@
       {
         "hooks": [
           {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/capture.sh\"",
+            "type": "command"
+          }
+        ],
+        "matcher": "AskUserQuestion"
+      },
+      {
+        "hooks": [
+          {
             "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" projection hook --event PostToolUse || true",
             "type": "command"
           }
@@ -21,6 +30,99 @@
       }
     ],
     "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask.sh\"",
+            "if": "Bash(git push*)",
+            "onFailure": "block",
+            "type": "command"
+          },
+          {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask.sh\"",
+            "if": "Bash(git * push*)",
+            "onFailure": "block",
+            "type": "command"
+          },
+          {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask.sh\"",
+            "if": "Bash(gh pr create*)",
+            "onFailure": "block",
+            "type": "command"
+          },
+          {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask.sh\"",
+            "if": "Bash(gh pr merge*)",
+            "onFailure": "block",
+            "type": "command"
+          },
+          {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask.sh\"",
+            "if": "Bash(gh * pr create*)",
+            "onFailure": "block",
+            "type": "command"
+          },
+          {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask.sh\"",
+            "if": "Bash(gh * pr merge*)",
+            "onFailure": "block",
+            "type": "command"
+          },
+          {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask.sh\"",
+            "if": "Bash(gh release create*)",
+            "onFailure": "block",
+            "type": "command"
+          },
+          {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask.sh\"",
+            "if": "Bash(gh release edit*)",
+            "onFailure": "block",
+            "type": "command"
+          },
+          {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask.sh\"",
+            "if": "Bash(gh release delete*)",
+            "onFailure": "block",
+            "type": "command"
+          },
+          {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask.sh\"",
+            "if": "Bash(gh release upload*)",
+            "onFailure": "block",
+            "type": "command"
+          },
+          {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask.sh\"",
+            "if": "Bash(gh * release *)",
+            "onFailure": "block",
+            "type": "command"
+          },
+          {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask.sh\"",
+            "if": "Bash(gh api*)",
+            "onFailure": "block",
+            "type": "command"
+          },
+          {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask.sh\"",
+            "if": "Bash(gh * api*)",
+            "onFailure": "block",
+            "type": "command"
+          },
+          {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/commit-check.sh\"",
+            "if": "Bash(git commit*)",
+            "type": "command"
+          },
+          {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/commit-check.sh\"",
+            "if": "Bash(git * commit*)",
+            "type": "command"
+          }
+        ],
+        "matcher": "Bash"
+      },
       {
         "hooks": [
           {
@@ -125,6 +227,18 @@
         "hooks": [
           {
             "command": "[ \"$(sed -n -E 's/^[[:space:]]*(([-*+]|[0-9]+\\.)[[:space:]]+)?Build mode: ([a-z]+)[[:space:]]*$/\\3/p' \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md\" \"${CLAUDE_PROJECT_DIR:-.}/CLAUDE.local.md\" 2>/dev/null | tail -n 1)\" = builder ] && cat \"${CLAUDE_PLUGIN_ROOT}/hooks/builder-mode.md\" || true",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh\"",
+            "type": "command"
+          },
+          {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/adopt.sh\"",
             "type": "command"
           }
         ]
