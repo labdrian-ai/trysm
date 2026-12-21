@@ -16,4 +16,4 @@ In [works/README.md](works/README.md), newest first; each spec's "Left open" hol
 - [technology.md](technology.md): versions, how a change is checked, delivery.
 - [skills.md](skills.md): what the agent uses to build this repository.
 
-Last audit: 2026-12-16, after work builder-guard-fail-closed. Contradictions: 3, 3.
+Last audit: 2026-12-21, after work trysm-standalone. Contradictions: 2, 2.
