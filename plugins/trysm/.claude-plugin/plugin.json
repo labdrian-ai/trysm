@@ -1,38 +1,55 @@
 {
-  "name": "trysm",
-  "displayName": "trysm",
+  "author": {
+    "name": "labdrian-ai"
+  },
   "description": "A harness for solo software development with Claude Code: agents that build and review, a stored review for each commit, skills, and hooks that check some of the steps.",
-  "author": { "name": "labdrian-ai" },
+  "displayName": "trysm",
+  "engines": {
+    "claude-code": ">=2.1.337"
+  },
   "homepage": "https://github.com/labdrian-ai/trysm",
-  "repository": "https://github.com/labdrian-ai/trysm",
+  "keywords": [
+    "harness",
+    "code-review",
+    "agents",
+    "skills"
+  ],
   "license": "MIT",
-  "keywords": ["harness", "code-review", "agents", "skills"],
-  "engines": { "claude-code": ">=2.1.337" },
+  "name": "trysm",
+  "repository": "https://github.com/labdrian-ai/trysm",
   "userConfig": {
-    "language": {
-      "type": "string",
-      "title": "Language",
-      "description": "The language the agent talks to you in. The agent asks once when it is empty; leaving it empty after that lets the agent follow the language you write in.",
+    "builder_questions": {
+      "default": "ask",
+      "description": "ask, the default: in Build mode builder, the agent asks before it splits a unit too large for one builder and before it builds independent units at the same time. auto: it does both without asking and records each as a decision.",
+      "options": [
+        "ask",
+        "auto"
+      ],
       "required": false,
-      "sensitive": false
+      "sensitive": false,
+      "title": "Builder questions",
+      "type": "string"
     },
     "clean_sessions": {
-      "type": "string",
-      "title": "Clean sessions",
+      "default": "ask",
       "description": "ask, the default: the agent asks whether to close and go on in a clean session when a task is done and the next differs. auto: it closes without asking. off: it never asks and never tells you to type /clear.",
-      "options": ["ask", "auto", "off"],
-      "default": "ask",
+      "options": [
+        "ask",
+        "auto",
+        "off"
+      ],
       "required": false,
-      "sensitive": false
+      "sensitive": false,
+      "title": "Clean sessions",
+      "type": "string"
     },
-    "builder_questions": {
-      "type": "string",
-      "title": "Builder questions",
-      "description": "ask, the default: in Build mode builder, the agent asks before it splits a unit too large for one builder and before it builds independent units at the same time. auto: it does both without asking and records each as a decision.",
-      "options": ["ask", "auto"],
-      "default": "ask",
+    "language": {
+      "description": "The language the agent talks to you in. The agent asks once when it is empty; leaving it empty after that lets the agent follow the language you write in.",
       "required": false,
-      "sensitive": false
+      "sensitive": false,
+      "title": "Language",
+      "type": "string"
     }
-  }
+  },
+  "version": "7.1.0"
 }
