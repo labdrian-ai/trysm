@@ -2,7 +2,9 @@
 
 Run on 2026-12-21, in the checkout of `feat/trysm-productivity`. The change is in `skills/close/references/steps.md` and its copy `plugins/trysm/skills/close/references/steps.md`, pinned by `engine/plugingen/skills_close_ci_test.go`: a paragraph under the title (read the files of a step with one command, send independent calls in one message), the wait for CI at the end of step 1, and "run `check-wiki.sh` once" at the end of step 5. The cut is in the number of calls, not in what they print (trysm-productivity-12). In the 14 runs of `close` of 2026-12-09 to 2026-12-21, 31 of the 68 `gh` calls came right after another `gh` call, mostly loops on `gh pr checks` and `gh run list`, and the steps said nothing about waiting.
 
-The check of the unit asks for the command the steps name, run on checks that are still running, with its output; the sections below hold it, and the last one says what was not run.
+The check of the unit asks for the command the steps name, run on checks that are still running, with its output. What ran is two things and not one: the live run of `gh pr checks 859 --watch --interval 10` with no redirect to `/dev/null`, on checks that were still running (section a), which shows the final state of every check in one call; and the exact command of step 1, with `--interval 30` and the redirect, only on checks that had ended (section b). So the exact text of step 1 on running checks was not run here; it is to be run live on the first push of this branch, when the checks of the pull request #859 run again. The last section says what else was not run.
+
+After the review of `e0ea9543` (fix round 1) the text of step 1 changed in four places, and the sections below were not run again for them since they change words and not commands: the run named `CI` is the one to wait for after a push to `main`, with the case of an empty list; the retry for `no checks reported` stops after one more run; `exit=1` says what it means; and the claim about `run_in_background` is cut to what the description of the tool says.
 
 ## (a) A live run of the watch, 2026-12-21 19:36 to 19:38 UTC
 
@@ -29,7 +31,7 @@ Finding: without a redirect the output repeats the table at every refresh. In th
 
 ## (b) The command of step 1, on the pull request 859
 
-The command of step 1 with `<n>` = 859, run at 2026-12-21T19:41:27Z. The checks of the pull request had ended, so it returned at once (2 seconds, `date` before and after). The output below is saved from a repeat of the command a few minutes later, and is the same as the first run printed:
+The command of step 1 with `<n>` = 859, run at 2026-12-21T19:41:27Z. The checks of the pull request had ended, so it returned at once (2 seconds, `date` before and after). The output of that first run was not saved; the output below is from a repeat of the command a few minutes later, when the checks had ended too:
 
 ```text
 exit=0
@@ -90,8 +92,9 @@ The command of the paragraph, `awk '{ printf "%s:%d: %s\n", FILENAME, FNR, $0 }'
 ## Not verified
 
 - The `gh run watch` form was run only on finished runs, one that passed and one that failed, not on a run that was still going.
-- The command of step 1, with `--interval 30` and the redirect, was run only on checks that had ended (the section b). On checks that were running, the live run of the section a used `--interval 10` and no redirect, so the exact text of the step was not run while checks were pending.
-- The message `no checks reported` is not reproduced here. It is recalled from the log of the session 4b4b36f3 of 2026-12-10, where an agent handled it in a loop, and the text of the steps ("the run has not started yet: run the command once more") is written from that.
-- The exit code 1 of `gh pr checks <n> --watch` on a failed check was not run, only that of `gh run watch --exit-status` on a finished failed run.
-- The Bash tool's limit of 10 minutes (`timeout` at 600000) is the one its description gives; no call here ran so long. Nor was it run that `run_in_background` has no limit, or that a watch that the limit cut can be run again in the background on checks that are still going: the background call of the section b ran for 2 seconds.
+- The exact command of step 1 was not run on checks that were still running: with `--interval 30` and the redirect it ran only on checks that had ended (the section b), and the live run of the section a used `--interval 10` and no redirect. It is to be run live on the first push of this branch, when the checks of the pull request #859 run again.
+- The message `no checks reported` is not reproduced here. It is recalled from the log of the session 4b4b36f3 of 2026-12-10, where an agent handled it in a loop, and the text of the steps ("the run has not started yet") is written from that. The retry that stops after one more run when `gh` prints `no checks reported` again was not run either.
+- An empty list of `gh run list --commit <sha>` because no run has started was not reproduced, nor the rule for it (run it once more after the next call of another task, then say that no run has started). The pick of the run named `CI` was run on one commit, the one of the section c, whose list held three runs.
+- `exit=1` was run only for `gh run watch --exit-status` on a finished failed run. That of `gh pr checks <n> --watch` on a failed check was not run, nor the case where `gh` could not read the checks; the text says that `exit=1` is either, and that the table or the error printed after it says which.
+- The Bash tool's limit of 10 minutes (`timeout` at 600000) and the sentence that `run_in_background` keeps the command running until it ends are what the descriptions of the tool say; no call here ran so long. A watch that the limit cut, run again in the background on checks that are still going, was not run: the background call of the section b ran for 2 seconds.
 - `gh` is installed in this session; the sentence for a session without `gh` was not run.

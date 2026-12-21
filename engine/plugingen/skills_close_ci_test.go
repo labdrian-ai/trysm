@@ -64,8 +64,8 @@ func TestTheCloseStepsReadInBatches(t *testing.T) {
 }
 
 // A run waits for the checks of a pull request with one call that blocks until they end, not with a call for each
-// look. The text names the command, the limit of the Bash tool, and what to do when the call stops before the checks
-// end, when no check has started, after a merge, and when gh is not there.
+// look. The text names the command, the limit of the Bash tool, and ends with the case of a missing gh. What the
+// command prints, what to do when it stops, when no check has started and after a push to main are the tests below.
 func TestTheCloseStepsWaitForCIInOneCall(t *testing.T) {
 	for _, rel := range closeStepsFiles {
 		step := closeStep(t, rel, 1)
@@ -74,13 +74,7 @@ func TestTheCloseStepsWaitForCIInOneCall(t *testing.T) {
 				"wait for them with ONE call that blocks until they end, not with a call for each look: ",
 			"`gh pr checks <n> --watch --interval 30 > /dev/null 2>&1; echo \"exit=$?\"; gh pr checks <n>`, " +
 				"with the Bash tool's `timeout` at 600000, its limit of 10 minutes.",
-			"It prints `exit=0` and the final state of every check when they all pass, and `exit=1` with the failed ones when one fails.",
-			"When the call stops before the checks end there is no `exit=` line: run the same command once more with " +
-				"`run_in_background` set, which has no limit, and read its output when the session is told it ended.",
-			"When `gh` prints `no checks reported`, the run has not started yet: run the command once more.",
-			"After a merge or a push to `main`, find the run with `gh run list --commit <sha> --json databaseId,name,status` " +
-				"and wait for it with `gh run watch <id> --exit-status --interval 30 > /dev/null 2>&1; echo \"exit=$?\"; " +
-				"gh run view <id> --json conclusion,jobs --jq '.conclusion, (.jobs[] | .conclusion + \" \" + .name)'`.",
+			"It prints `exit=0` and the final state of every check when they all pass, and `exit=1` ",
 			"When `gh` is not installed or the project is not on GitHub, say that the checks could not be read.",
 		} {
 			if !strings.Contains(step, want) {
@@ -93,6 +87,107 @@ func TestTheCloseStepsWaitForCIInOneCall(t *testing.T) {
 		}
 		if !strings.HasSuffix(step, "say that the checks could not be read.") {
 			t.Errorf("step 1 of %s does not end with the case of a missing gh", rel)
+		}
+	}
+}
+
+// After a push to main the run to wait for is the one named CI: a push starts other workflows too (u3-ci-watch.md,
+// section c, three runs), and right after it the list can hold none, which is said once more and then reported
+// (e0ea9543fbc0-2/F1, e0ea9543fbc0-3/F2).
+func TestTheCloseStepsTakeTheRunNamedCIAfterAPush(t *testing.T) {
+	for _, rel := range closeStepsFiles {
+		step := closeStep(t, rel, 1)
+		for _, want := range []string{
+			"After a merge or a push to `main`, find the run with `gh run list --commit <sha> --json databaseId,name,status`, " +
+				"take the one named `CI` (the commit also starts other workflows), " +
+				"and wait for it with `gh run watch <id> --exit-status --interval 30 > /dev/null 2>&1; echo \"exit=$?\"; " +
+				"gh run view <id> --json conclusion,jobs --jq '.conclusion, (.jobs[] | .conclusion + \" \" + .name)'`.",
+			"When that list is empty because no run has started, run it once more after the next call of another task, " +
+				"and if it is still empty say that no run has started.",
+		} {
+			if !strings.Contains(step, want) {
+				t.Errorf("step 1 of %s does not hold %q", rel, want)
+			}
+		}
+	}
+}
+
+// The retry for `no checks reported` is bounded: once more, then say that no check has started and stop, and not an
+// open "run again" that brings back a call for each look (e0ea9543fbc0-3/F1).
+func TestTheCloseStepsBoundTheRetryOfNoChecksReported(t *testing.T) {
+	for _, rel := range closeStepsFiles {
+		step := closeStep(t, rel, 1)
+		want := "When `gh` prints `no checks reported`, the run has not started yet: run the command once more; " +
+			"when it prints that again, say that no check has started and stop."
+		if !strings.Contains(step, want) {
+			t.Errorf("step 1 of %s does not hold %q", rel, want)
+		}
+		if strings.Contains(step, "run the command once more.") {
+			t.Errorf("step 1 of %s leaves an open retry: %q", rel, "run the command once more.")
+		}
+	}
+}
+
+// What `exit=1` means is said as far as it is known: a check failed or gh could not read the checks, and what is
+// printed after it says which. The background run claims what the tool's description says, that it keeps running
+// until the command ends, and no limit, and it is the same command run again, not a resumed watch
+// (e0ea9543fbc0-2/F2, e0ea9543fbc0-3/F4).
+func TestTheCloseStepsClaimOnlyWhatIsKnownOfExitOneAndTheBackgroundRun(t *testing.T) {
+	for _, rel := range closeStepsFiles {
+		step := closeStep(t, rel, 1)
+		for _, want := range []string{
+			"and `exit=1` when a check failed or `gh` could not read the checks; the table or the error printed after it says which.",
+			"When the call stops before the checks end there is no `exit=` line: run the same command again in the background, " +
+				"with `run_in_background` set, which keeps it running until the command ends, " +
+				"and read its output when the session is told it ended.",
+		} {
+			if !strings.Contains(step, want) {
+				t.Errorf("step 1 of %s does not hold %q", rel, want)
+			}
+		}
+		for _, claim := range []string{"has no limit", "with the failed ones", "resum"} {
+			if strings.Contains(step, claim) {
+				t.Errorf("step 1 of %s still claims %q, which was not run", rel, claim)
+			}
+		}
+	}
+}
+
+// The record says exactly what ran: the live watch with no redirect on checks that were still running, and the
+// exact command of step 1 only on checks that had ended, so the exact text on running checks is still to be run; the
+// first run of section b has no saved output, and "Not verified" lists what the new text of step 1 says and no run
+// showed (e0ea9543fbc0-2/F3, e0ea9543fbc0-3/F3, e0ea9543fbc0-3/F5).
+func TestTheRecordOfU3SaysExactlyWhatRan(t *testing.T) {
+	const rel = "docs/playbook/works/trysm-productivity/u3-ci-watch.md"
+	text := skillText(t, rel)
+	for _, want := range []string{
+		"the live run of `gh pr checks 859 --watch --interval 10` with no redirect to `/dev/null`, on checks that were still running (section a)",
+		"the exact command of step 1, with `--interval 30` and the redirect, only on checks that had ended (section b)",
+		"it is to be run live on the first push of this branch, when the checks of the pull request #859 run again",
+		"The output of that first run was not saved; the output below is from a repeat of the command a few minutes later",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("%s does not hold %q", rel, want)
+		}
+	}
+	for _, claim := range []string{"the sections below hold it", "is the same as the first run printed"} {
+		if strings.Contains(text, claim) {
+			t.Errorf("%s still says %q, which the record does not show", rel, claim)
+		}
+	}
+	_, notVerified, found := strings.Cut(text, "\n## Not verified\n")
+	if !found {
+		t.Fatalf("%s holds no section Not verified", rel)
+	}
+	for _, want := range []string{
+		"The exact command of step 1 was not run on checks that were still running",
+		"The retry that stops after one more run when `gh` prints `no checks reported` again was not run",
+		"An empty list of `gh run list --commit <sha>` because no run has started was not reproduced",
+		"`exit=1` was run only for `gh run watch --exit-status` on a finished failed run",
+		"that `run_in_background` keeps the command running until it ends are what the descriptions of the tool say",
+	} {
+		if !strings.Contains(notVerified, want) {
+			t.Errorf("the section Not verified of %s does not hold %q", rel, want)
 		}
 	}
 }
