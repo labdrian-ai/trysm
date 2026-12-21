@@ -1,0 +1,172 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "da7749cd7bb3692274edaaa63899b22a50318a03",
+    "head": "fff5d24d68dfde78223a6f2f6b44369e88d716e0",
+    "diff_sha256": "632352ddf39f36a5d6bc3fdf7a30b7c9881ab1870b430ff081abd53ec396ec22",
+    "paths": [
+      ".claude-plugin/marketplace.json",
+      ".github/scripts/acceptance.sh",
+      "CLAUDE.md",
+      "LICENSES/MIT-playbook.txt",
+      "NOTICE",
+      "README.md",
+      "bin/lib/plugin_migration.sh",
+      "bin/lib/targets.sh",
+      "docs/development.md",
+      "docs/playbook/README.md",
+      "docs/playbook/product.md",
+      "docs/playbook/skills.md",
+      "docs/playbook/technology.md",
+      "docs/playbook/works/trysm-standalone/decisions.md",
+      "docs/playbook/works/trysm-standalone/spec.md",
+      "docs/reference.md",
+      "engine/cmd/plugin_agent_names_test.go",
+      "engine/cmd/plugin_ask_first_docs_test.go",
+      "engine/cmd/plugin_builder_guard_hook_test.go",
+      "engine/cmd/plugin_standalone_docs_test.go",
+      "engine/cmd/roles_builder_guard_test.go",
+      "engine/cmd/usage.go",
+      "engine/plugingen/credit_test.go",
+      "engine/plugingen/memory_optional_test.go",
+      "engine/plugingen/plugingen.go",
+      "engine/plugingen/plugingen_test.go",
+      "engine/plugingen/release_test.go",
+      "engine/settings/plugin_hooks.go",
+      "engine/settings/plugin_test.go",
+      "engine/settings/settingsfile/golden_unix_test.go",
+      "engine/shelltest/migrate_to_plugin_test.go",
+      "engine/skills/issue_creation_artifact_test.go",
+      "engine/skills/procedure_learning_skill_test.go",
+      "engine/workspec/reason.go",
+      "engine/workspec/workspec_test.go",
+      "plugins/trysm/.claude-plugin/plugin.json",
+      "plugins/trysm/LICENSES/MIT-playbook.txt",
+      "plugins/trysm/NOTICE",
+      "plugins/trysm/hooks/builder-mode.md",
+      "plugins/trysm/skills/issue-creation/SKILL.md",
+      "plugins/trysm/skills/procedure-learning/SKILL.md",
+      "plugins/trysm/skills/role-chain/references/rounds.md",
+      "skills/issue-creation/.approval.json",
+      "skills/issue-creation/SKILL.md",
+      "skills/procedure-learning/.approval.json",
+      "skills/procedure-learning/SKILL.md",
+      "skills/role-chain/.approval.json",
+      "skills/role-chain/references/rounds.md",
+      "skills/trysm-plugin/.approval.json",
+      "skills/trysm-plugin/SKILL.md",
+      "skills/trysm-plugin/references/plugin-facts.md"
+    ]
+  },
+  "rows": [
+    "risk-line"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "da7749cd7bb3692274edaaa63899b22a50318a03",
+      "head": "fff5d24d68dfde78223a6f2f6b44369e88d716e0",
+      "diff_sha256": "632352ddf39f36a5d6bc3fdf7a30b7c9881ab1870b430ff081abd53ec396ec22"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        ".claude-plugin/marketplace.json",
+        ".github/scripts/acceptance.sh",
+        "CLAUDE.md",
+        "LICENSES/MIT-playbook.txt",
+        "NOTICE",
+        "README.md",
+        "bin/lib/plugin_migration.sh",
+        "bin/lib/targets.sh",
+        "docs/development.md",
+        "docs/playbook/README.md",
+        "docs/playbook/product.md",
+        "docs/playbook/skills.md",
+        "docs/playbook/technology.md",
+        "docs/playbook/works/trysm-standalone/decisions.md",
+        "docs/playbook/works/trysm-standalone/spec.md",
+        "docs/reference.md",
+        "engine/cmd/plugin_agent_names_test.go",
+        "engine/cmd/plugin_ask_first_docs_test.go",
+        "engine/cmd/plugin_builder_guard_hook_test.go",
+        "engine/cmd/plugin_standalone_docs_test.go",
+        "engine/cmd/roles_builder_guard_test.go",
+        "engine/cmd/usage.go",
+        "engine/plugingen/credit_test.go",
+        "engine/plugingen/memory_optional_test.go",
+        "engine/plugingen/plugingen.go",
+        "engine/plugingen/plugingen_test.go",
+        "engine/plugingen/release_test.go",
+        "engine/settings/plugin_hooks.go",
+        "engine/settings/plugin_test.go",
+        "engine/settings/settingsfile/golden_unix_test.go",
+        "engine/shelltest/migrate_to_plugin_test.go",
+        "engine/skills/issue_creation_artifact_test.go",
+        "engine/skills/procedure_learning_skill_test.go",
+        "engine/workspec/reason.go",
+        "engine/workspec/workspec_test.go",
+        "plugins/trysm/.claude-plugin/plugin.json",
+        "plugins/trysm/LICENSES/MIT-playbook.txt",
+        "plugins/trysm/NOTICE",
+        "plugins/trysm/hooks/builder-mode.md",
+        "plugins/trysm/skills/issue-creation/SKILL.md",
+        "plugins/trysm/skills/procedure-learning/SKILL.md",
+        "plugins/trysm/skills/role-chain/references/rounds.md",
+        "skills/issue-creation/.approval.json",
+        "skills/issue-creation/SKILL.md",
+        "skills/procedure-learning/.approval.json",
+        "skills/procedure-learning/SKILL.md",
+        "skills/role-chain/.approval.json",
+        "skills/role-chain/references/rounds.md",
+        "skills/trysm-plugin/.approval.json",
+        "skills/trysm-plugin/SKILL.md",
+        "skills/trysm-plugin/references/plugin-facts.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "engine/workspec/reason.go:12",
+        "claim": "The builder guard denial now tells the user to run /trysm:define, which writes the spec under docs/trysm/ in a project that starts with trysm (trysm-standalone-3). The guard accepts only docs/playbook/works/<work>/spec.md, so following its advice produces a spec the guard rejects. The spec's 'Left open' list records this, but the changed advice sends users straight into it.",
+        "evidence_class": "inferential",
+        "causal_disposition": "worsened",
+        "proof_refs": [
+          "engine/workspec/reason.go:12",
+          "docs/playbook/works/trysm-standalone/spec.md:50"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "WARNING",
+        "location": "plugins/trysm/skills/procedure-learning/SKILL.md:36",
+        "claim": "procedure-learning now runs check-wiki.sh with the hardcoded argument docs/playbook, though the skill and the plugin resolve the wiki folder with scripts/wiki-dir.sh (docs/trysm/ for new projects). In a docs/trysm project the check runs on a non-existent folder, or on the wrong one, so the wiki check silently passes or fails wrongly. The script path is also referenced with ${CLAUDE_PLUGIN_ROOT}, which is unset when the skill is deployed from a clone with trysm apply (a known Left open item). The 'with no such script' fallback does not cover a wrong folder.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "plugins/trysm/skills/procedure-learning/SKILL.md:36",
+          "skills/procedure-learning/SKILL.md:36"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "SUGGESTION",
+        "location": "README.md:38",
+        "claim": "The README says an old install's playbook plugin 'may stay' and tells users to run `claude plugin prune`, but the spec states that what an update does with a dropped dependency is not yet run (U7 pending). The instruction is stated as fact before it was verified, and the exact prune behavior (and the 'installed by trysm and nothing needs now' claim) is unconfirmed.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "README.md:38",
+          "docs/playbook/works/trysm-standalone/spec.md:46"
+        ]
+      }
+    ],
+    "evidence": [
+      "Diff reviewed in full; no tools available, so claims are from the diff text only.",
+      "The spec Left open entry for U6 records that the guard (documentShape) accepts only docs/playbook/works/ paths, while define writes docs/trysm/ in new projects.",
+      "The plugin.json and marketplace.json dependency removals are consistent with the tests added (TestTheManifestsDeclareNoDependency).",
+      "migrate-to-plugin drops the playbook marketplace from PLUGIN_MARKETPLACES; the stub test was updated accordingly."
+    ]
+  }
+}

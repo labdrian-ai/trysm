@@ -1,0 +1,25 @@
+{
+  "kind": "sweep",
+  "base": "899a21822e0e23eaff59d49ae65c9610a3044598",
+  "head": "875cbcee68132ebb61fe5243e4900e3fd33b4a0f",
+  "diff_sha256": "4b0bf26102b354dbfbcffb1407c3ef362cb0f201ae9b8fbb2fa025478896fe78",
+  "outcome": "fired",
+  "t1": {
+    "deleted_or_renamed": [],
+    "removed_names": []
+  },
+  "t2": [
+    {
+      "tool": "errcheck",
+      "module": "engine",
+      "new": [
+        "plugingen/hooks_test.go: unchecked error: broken.Close()"
+      ]
+    }
+  ],
+  "t3": [],
+  "t4": {
+    "leftovers": [],
+    "orphaned_fixtures": []
+  }
+}

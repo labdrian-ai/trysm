@@ -1,0 +1,204 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "1af68984fbe64ec18c4084dfccc9b8d0183df3ac",
+    "head": "72436079a931ec007790582a3f8db7e88e57c42d",
+    "diff_sha256": "f3e01150362377083ff7ddb6bd2a96dcdb7b41a2e823f2a7a0e022666f367487",
+    "paths": [
+      "bin/lib/usage.sh",
+      "docs/playbook/README.md",
+      "docs/playbook/works/trysm-standalone/decisions.md",
+      "docs/playbook/works/trysm-standalone/spec.md",
+      "docs/reference.md",
+      "engine/brand/brand.go",
+      "engine/cmd/review_anchor_test.go",
+      "engine/cmd/review_receipt.go",
+      "engine/cmd/review_stop_hook.go",
+      "engine/cmd/review_stop_hook_test.go",
+      "engine/cmd/roles_builder_guard.go",
+      "engine/cmd/roles_builder_guard_docs_test.go",
+      "engine/cmd/roles_builder_guard_test.go",
+      "engine/cmd/roles_builder_guard_wiki_test.go",
+      "engine/cmd/usage.go",
+      "engine/plugingen/plugingen.go",
+      "engine/plugingen/plugingen_test.go",
+      "engine/plugingen/skills_wiki_folder_test.go",
+      "engine/review/fsstore/features.go",
+      "engine/review/landing.go",
+      "engine/review/landing_test.go",
+      "engine/review/names.go",
+      "engine/reviewreceipt/fsstore/store.go",
+      "engine/reviewreceipt/reviewreceipt.go",
+      "engine/skills/procedure_learning_skill_test.go",
+      "engine/skills/role_chain_artifact_test.go",
+      "engine/workspec/reason.go",
+      "engine/workspec/workspec.go",
+      "engine/workspec/workspec_test.go",
+      "plugins/trysm/hooks/builder-mode.md",
+      "plugins/trysm/skills/branch-pr/SKILL.md",
+      "plugins/trysm/skills/procedure-learning/SKILL.md",
+      "plugins/trysm/skills/procedure-learning/references/reading.md",
+      "plugins/trysm/skills/role-chain/SKILL.md",
+      "plugins/trysm/skills/role-chain/references/rounds.md",
+      "plugins/trysm/skills/work-unit-commits/SKILL.md",
+      "skills/branch-pr/.approval.json",
+      "skills/branch-pr/SKILL.md",
+      "skills/procedure-learning/.approval.json",
+      "skills/procedure-learning/SKILL.md",
+      "skills/procedure-learning/references/reading.md",
+      "skills/role-chain/.approval.json",
+      "skills/role-chain/SKILL.md",
+      "skills/role-chain/references/rounds.md",
+      "skills/work-unit-commits/.approval.json",
+      "skills/work-unit-commits/SKILL.md"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "1af68984fbe64ec18c4084dfccc9b8d0183df3ac",
+      "head": "72436079a931ec007790582a3f8db7e88e57c42d",
+      "diff_sha256": "f3e01150362377083ff7ddb6bd2a96dcdb7b41a2e823f2a7a0e022666f367487"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "bin/lib/usage.sh",
+        "docs/playbook/README.md",
+        "docs/playbook/works/trysm-standalone/decisions.md",
+        "docs/playbook/works/trysm-standalone/spec.md",
+        "docs/reference.md",
+        "engine/brand/brand.go",
+        "engine/cmd/review_anchor_test.go",
+        "engine/cmd/review_receipt.go",
+        "engine/cmd/review_stop_hook.go",
+        "engine/cmd/review_stop_hook_test.go",
+        "engine/cmd/roles_builder_guard.go",
+        "engine/cmd/roles_builder_guard_docs_test.go",
+        "engine/cmd/roles_builder_guard_test.go",
+        "engine/cmd/roles_builder_guard_wiki_test.go",
+        "engine/cmd/usage.go",
+        "engine/plugingen/plugingen.go",
+        "engine/plugingen/plugingen_test.go",
+        "engine/plugingen/skills_wiki_folder_test.go",
+        "engine/review/fsstore/features.go",
+        "engine/review/landing.go",
+        "engine/review/landing_test.go",
+        "engine/review/names.go",
+        "engine/reviewreceipt/fsstore/store.go",
+        "engine/reviewreceipt/reviewreceipt.go",
+        "engine/skills/procedure_learning_skill_test.go",
+        "engine/skills/role_chain_artifact_test.go",
+        "engine/workspec/reason.go",
+        "engine/workspec/workspec.go",
+        "engine/workspec/workspec_test.go",
+        "plugins/trysm/hooks/builder-mode.md",
+        "plugins/trysm/skills/branch-pr/SKILL.md",
+        "plugins/trysm/skills/procedure-learning/SKILL.md",
+        "plugins/trysm/skills/procedure-learning/references/reading.md",
+        "plugins/trysm/skills/role-chain/SKILL.md",
+        "plugins/trysm/skills/role-chain/references/rounds.md",
+        "plugins/trysm/skills/work-unit-commits/SKILL.md",
+        "skills/branch-pr/.approval.json",
+        "skills/branch-pr/SKILL.md",
+        "skills/procedure-learning/.approval.json",
+        "skills/procedure-learning/SKILL.md",
+        "skills/procedure-learning/references/reading.md",
+        "skills/role-chain/.approval.json",
+        "skills/role-chain/SKILL.md",
+        "skills/role-chain/references/rounds.md",
+        "skills/work-unit-commits/.approval.json",
+        "skills/work-unit-commits/SKILL.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "skills/role-chain/SKILL.md:20",
+        "claim": "branch-pr, role-chain, work-unit-commits and procedure-learning used to name docs/playbook/works directly. They now tell the agent to resolve <wiki> with `sh -c '. \"${CLAUDE_PLUGIN_ROOT}/scripts/wiki-dir.sh\"; wiki_dir .'`. When `trysm apply` deploys these skills from a clone to ~/.claude/skills, CLAUDE_PLUGIN_ROOT is unset. The command then sources /scripts/wiki-dir.sh and fails, and the skill gives no fallback for resolving <wiki>. A deploy in which these four skills worked before this commit now leaves the agent without the works path. The spec's Left open list records this, but no decision accepts it, and the commit causes it.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "skills/role-chain/SKILL.md:20",
+          "skills/branch-pr/SKILL.md:35",
+          "skills/work-unit-commits/SKILL.md:69",
+          "skills/procedure-learning/SKILL.md:19",
+          "docs/playbook/works/trysm-standalone/spec.md:55"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "WARNING",
+        "location": "skills/procedure-learning/references/reading.md:7",
+        "claim": "The reading subagent's brief changed from grepping `docs/playbook/works` (every work) to grepping 'the folder that holds those works'. The subagent only receives the paths of the pending works, so it can read this as each pending work's own folder (<wiki>/works/<work>). A repetition needs two works, and only one of them must be pending. Under that reading the grep misses the non-pending work, so repetitions against already-learned works go unfound. Nothing in the brief tells the subagent to grep the parent <wiki>/works or what <wiki> is.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "skills/procedure-learning/references/reading.md:7",
+          "plugins/trysm/skills/procedure-learning/references/reading.md:7"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "WARNING",
+        "location": "engine/review/landing.go:66",
+        "claim": "FeaturesOf now also scans docs/trysm/works. A merge that adds docs/trysm/works/<name>/spec.md, where <name> passes the guard's featureName but fails CheckFeature (contains '..' or is over 100 bytes), makes `review anchor` refuse the whole merge. The same merge passed as no-feature before. The spec's Left open records the featureName/CheckFeature mismatch, but this commit extends it to the new folder.",
+        "evidence_class": "inferential",
+        "causal_disposition": "behavior-activated",
+        "proof_refs": [
+          "engine/review/landing.go:66-85",
+          "docs/playbook/works/trysm-standalone/spec.md:56"
+        ]
+      },
+      {
+        "id": "F4",
+        "severity": "SUGGESTION",
+        "location": "docs/playbook/works/trysm-standalone/decisions.md:29-30",
+        "claim": "Decisions trysm-standalone-25 and -26 are dated 2026-12-20. U6b is recorded as done 2026-12-20, and the approvals are stamped 2026-12-20T18:20:36Z. Yet decision trysm-standalone-24, which creates unit U6b, is dated 2026-12-21. The record shows the unit decided and done before it was created, which makes the audit trail of the work inconsistent.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "docs/playbook/works/trysm-standalone/decisions.md:28-30",
+          "docs/playbook/works/trysm-standalone/spec.md:45",
+          "skills/role-chain/.approval.json:5"
+        ]
+      },
+      {
+        "id": "F5",
+        "severity": "SUGGESTION",
+        "location": "engine/workspec/workspec.go:95-97",
+        "claim": "documentShape builds the wiki folder from exactly two path segments (parts[n-5]+\"/\"+parts[n-4]) and compares it to brand.WikiDir and brand.OldWikiDir. If either constant ever has a different number of segments, the guard silently rejects every citation of that folder. Nothing ties the two-segment assumption to the constants.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/workspec/workspec.go:95-97",
+          "engine/brand/brand.go:62-63"
+        ]
+      },
+      {
+        "id": "F6",
+        "severity": "SUGGESTION",
+        "location": "engine/review/landing.go:66",
+        "claim": "The exported constant WorksDir became the exported mutable package variable WorksDirs. Any importer, including a test, can reassign or append to it and change what FeaturesOf treats as a feature for the whole process.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/review/landing.go:66"
+        ]
+      }
+    ],
+    "evidence": [
+      "The diff covers all 46 changed paths; no file outside the diff was read.",
+      "engine/workspec/workspec.go:95-97 accepts docs/playbook or docs/trysm as the two segments before works/<work>/spec.md.",
+      "engine/review/landing.go:66-75 defines WorksDirs and worksRest, and FeaturesOf now uses both folders.",
+      "The four skills (and their plugin copies) replace docs/playbook/works with <wiki> and resolve it via ${CLAUDE_PLUGIN_ROOT}/scripts/wiki-dir.sh.",
+      "spec.md Left open lists the CLAUDE_PLUGIN_ROOT clone-deploy gap and the featureName/CheckFeature mismatch as not changed.",
+      "decisions.md: trysm-standalone-24 is dated 2026-12-21, while -25 and -26, which follow from it, are dated 2026-12-20."
+    ]
+  }
+}

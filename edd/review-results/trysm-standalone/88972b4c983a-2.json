@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "72436079a931ec007790582a3f8db7e88e57c42d",
+    "head": "88972b4c983a4b693dee7ee4141d50b435e40cff",
+    "diff_sha256": "a87966708a7af7e13deda96a6675979924942ac57935163ab7928937d6d59f97",
+    "paths": [
+      ".github/scripts/acceptance.sh",
+      ".github/workflows/acceptance.yml",
+      "README.md",
+      "docs/development.md",
+      "docs/playbook/README.md",
+      "docs/playbook/works/trysm-standalone/decisions.md",
+      "docs/playbook/works/trysm-standalone/spec.md",
+      "docs/reference.md",
+      "engine/cmd/plugin_standalone_docs_test.go"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "72436079a931ec007790582a3f8db7e88e57c42d",
+      "head": "88972b4c983a4b693dee7ee4141d50b435e40cff",
+      "diff_sha256": "a87966708a7af7e13deda96a6675979924942ac57935163ab7928937d6d59f97"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        ".github/scripts/acceptance.sh",
+        ".github/workflows/acceptance.yml",
+        "README.md",
+        "docs/development.md",
+        "docs/playbook/README.md",
+        "docs/playbook/works/trysm-standalone/decisions.md",
+        "docs/playbook/works/trysm-standalone/spec.md",
+        "docs/reference.md",
+        "engine/cmd/plugin_standalone_docs_test.go"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": ".github/scripts/acceptance.sh:240-242",
+        "claim": "holds_dependencies treats every failure of `git show` as 'no dependencies'. The tag may be missing, or plugin.json may be missing at that tag. It also runs `git show | grep -q` under `set -o pipefail`, so if grep -q closes the pipe early, git can get SIGPIPE, exit 141, and make the function return false. When it wrongly returns false: install skips adding the playbook marketplace, so installing a release that depends on playbook fails; the prune transition check (line 568) is skipped without a message; and check_standalone runs against a release that still depends on playbook. The function also matches any '\"dependencies\"' text, so an empty `\"dependencies\": []` counts as holding dependencies and fails a candidate.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/scripts/acceptance.sh:241",
+          ".github/scripts/acceptance.sh:247-250",
+          ".github/scripts/acceptance.sh:540-549",
+          ".github/scripts/acceptance.sh:568"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "WARNING",
+        "location": ".github/scripts/acceptance.sh:571-572",
+        "claim": "`claude_in plugin list --json | grep -q ...` runs under pipefail. If grep -q exits on its first match while claude is still writing, claude gets EPIPE/SIGPIPE and the pipeline fails. The script then reports 'the update removed playbook@playbook', which is a false red that contradicts the observed behavior.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/scripts/acceptance.sh:571-572"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "WARNING",
+        "location": ".github/scripts/acceptance.sh:275-278",
+        "claim": "at_release now moves main to the tag `v$1` for every release, including published ones in runs without --candidate, and fails under set -e if that tag is missing. Before this change the lifecycle only moved stable using the `trysm--v*` tag. A published release that has a `trysm--v` tag but no `v` tag would now abort the run where it previously passed.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/scripts/acceptance.sh:276",
+          ".github/scripts/acceptance.sh:559",
+          ".github/scripts/acceptance.sh:564"
+        ]
+      },
+      {
+        "id": "F4",
+        "severity": "WARNING",
+        "location": ".github/scripts/acceptance.sh:581-582",
+        "claim": "After the update, main in the mirror stays on the newest release's commit, and in --candidate mode that commit's marketplace.json has no allowCrossMarketplaceDependenciesOn. The rollback then reinstalls a previous release that depends on playbook@playbook after `plugin prune -y` has removed it. The rollback code is not in the diff, so I cannot tell whether it moves main back or reinstalls the dependency. The rollback may fail, or may succeed without the dependency it needs.",
+        "evidence_class": "inferential",
+        "causal_disposition": "unknown",
+        "proof_refs": [
+          ".github/scripts/acceptance.sh:564",
+          ".github/scripts/acceptance.sh:577"
+        ]
+      },
+      {
+        "id": "F5",
+        "severity": "WARNING",
+        "location": ".github/scripts/acceptance.sh:342-344",
+        "claim": "The git push check runs the installed ask.sh with `sh` (dash on Ubuntu runners), not with the interpreter hooks.json uses. If ask.sh uses bash features, the check fails even though the hook works, or behaves differently from how Claude Code runs it. The claim 'run as the hook runs it' is not established.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/scripts/acceptance.sh:343"
+        ]
+      },
+      {
+        "id": "F6",
+        "severity": "SUGGESTION",
+        "location": ".github/scripts/acceptance.sh:337-341",
+        "claim": "The check of the installed plugin depends on file formatting. The plugin root is the first `installPath` that sed finds in installed_plugins.json, which may belong to another plugin or be wrong if the file is on one line. The hooks.json check needs the ask.sh command on the line just before the `Bash(git push*)` \"if\". Reordering keys or reformatting either file breaks the check while the behavior is unchanged.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/scripts/acceptance.sh:337",
+          ".github/scripts/acceptance.sh:340"
+        ]
+      },
+      {
+        "id": "F7",
+        "severity": "SUGGESTION",
+        "location": ".github/scripts/acceptance.sh:304-310",
+        "claim": "The candidate release commits only .claude-plugin/marketplace.json and plugins/trysm/.claude-plugin after plugin-release. Any other file that plugin-release or publish-release.sh writes is left out of the release commit. In that case the candidate differs from a real publication, even though the comment and docs say it is built 'as publish-release.sh makes it'. Also, the update target 0.0.0-candidate is lower than the previous version, so the update depends on Claude Code not comparing versions.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/scripts/acceptance.sh:308",
+          ".github/scripts/acceptance.sh:95"
+        ]
+      },
+      {
+        "id": "F8",
+        "severity": "SUGGESTION",
+        "location": ".github/scripts/acceptance.sh:326-330",
+        "claim": "check_standalone fails on any 'playbook' substring in the plugin list JSON or the session's skill and agent listing, for example in an install path or a description. That would be a false failure that does not mean playbook is installed.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/scripts/acceptance.sh:327",
+          ".github/scripts/acceptance.sh:330"
+        ]
+      }
+    ],
+    "evidence": [
+      "acceptance.sh head lines 240-253: holds_dependencies is a pipeline of git show and grep -q, under set -euo pipefail (line 33), and decides whether install adds the playbook marketplace.",
+      "acceptance.sh head lines 568-578: the transition check runs only when holds_dependencies is true for previous and false for newest; it pipes plugin list to grep -q, runs prune -y, then check_standalone.",
+      "acceptance.sh head lines 275-278, 559, 564: at_release moves main to refs/tags/v$1 and stable to trysm--v$1, and it now runs in the non-candidate lifecycle as well.",
+      "acceptance.sh head lines 337-344: the plugin root comes from sed over installed_plugins.json, the hooks.json check uses grep -B1, and ask.sh is run with sh.",
+      "acceptance.yml: the pull_request job passes --candidate, sets up Go from engine/go.mod, and no longer sets ACCEPT_REF.",
+      "decisions.md trysm-standalone-27/28/29 record the --candidate design, the fragility of the two-hooks count, and the manual cycle; these are not reported as defects."
+    ]
+  }
+}
