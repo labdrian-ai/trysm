@@ -4,7 +4,7 @@ A harness for one developer who works with Claude Code: it defines a change and 
 
 ## Open work
 
-- [trysm-productivity](works/trysm-productivity/spec.md): measures output and cost per unit, then cuts; U1 and U3 done, U2 closed with its check not met, next: the owner merges PR #859 and releases, then U4 measures 3 runs of `audit` and `close` after `trysm update`.
+- [trysm-productivity](works/trysm-productivity/spec.md): measures output and cost per unit, then cuts; U1 and U3 done, U2 closed with its check not met, released in 7.2.0; next: U4, after 3 runs of `audit` (1 done) and 3 of `close`.
 - [trysm-announce](works/trysm-announce/spec.md): LinkedIn post (trysm-announce-8), posted 2026-12-15; next, answer its reports on 2026-12-29 (U4).
 
 ## Closed works
@@ -17,4 +17,4 @@ In [works/README.md](works/README.md), newest first; each spec's "Left open" hol
 - [technology.md](technology.md): versions, how a change is checked, delivery.
 - [skills.md](skills.md): what the agent uses to build this repository.
 
-Last audit: 2026-12-21, after work trysm-standalone. Contradictions: 2, 2.
+Last audit: 2026-12-21 (second of the day), after work trysm-standalone. Contradictions: 2, 2.

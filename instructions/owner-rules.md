@@ -36,7 +36,7 @@ Tone, reply language and teaching style come from the trysm output style; this f
 ## CodeGraph
 
 - For structural or codebase questions (repository map, architecture, call flow, references, impact), use CodeGraph (`codegraph_explore`, or the read-only `codegraph` CLI commands) before broad Read, Glob or Grep.
-- In a real project with no `.codegraph/`, run `codegraph init` in the project root once, without asking; never in `$HOME`, a temporary directory or a non-project folder. Fall back to file tools only after init or use fails, and say so.
+- In a real project with no `.codegraph/`, ask the owner before running `codegraph init` in the project root, once; never in `$HOME`, a temporary directory or a non-project folder. Until it is indexed, or when init or use fails, fall back to file tools and say so.
 - Put worktrees that need CodeGraph under the home directory, as `<repo-parent>/<repo-name>-worktrees/<name>`, never under `/tmp` or `/var/tmp`; each worktree gets its own index, never a copied or linked one.
 - Never run `codegraph uninit`, `install`, `uninstall` or `upgrade`; run `codegraph index` only to recover a corrupt index. After edits rely on the watcher; run `codegraph sync` only when it is off or files stay stale.
 
