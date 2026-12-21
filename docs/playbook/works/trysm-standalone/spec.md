@@ -64,3 +64,5 @@ Each unit fits one short session, ends with its check passing and is one commit 
 A user with only `trysm@trysm` installed runs every copied skill as `/trysm:<skill>`, gets the rules at session start and the question before a push, a pull request, a merge or a release, and `claude plugin list` shows no playbook; and the owner's own instance works the same way.
 
 Delivery: one branch `feat/trysm-standalone` and one pull request for the whole work, one unit per commit, a merge commit to `main` with CI green (trysm-standalone-7; it differs from `technology.md` `Delivery default`).
+
+Next step (2026-12-21): close the work in a clean session, on the branch `feat/trysm-standalone-close` (PR #858, to be merged by the owner): `/trysm:close trysm-standalone` in the owner's instance, which now has `trysm@trysm` 7.1.0 and no playbook, so it also is the run of `/trysm:close` that U8 left. Then `trysm review proposals` lists what the owner may remove after the merge: 9 worktrees (the `review-*` ones among them) and 18 merged branches; relay it, and run a command only after the owner confirms it.
