@@ -68,7 +68,7 @@ func TestPluginHooksAreTheInstalledOnes(t *testing.T) {
 		t.Errorf("the plugin has SessionEnd hooks: %v", got)
 	}
 	for event, entries := range installed {
-		want := len(entries.([]interface{}))
+		want := len(entries.([]interface{})) + wantShellHooks[event]
 		if event == "SessionStart" {
 			want += 3 // the download of the engine, the ask-first rule and the builder-mode line, which are the plugin's own
 		}
@@ -110,7 +110,7 @@ func TestPluginHooksNameNoSessionEndAndNoSyncTrigger(t *testing.T) {
 func TestPluginHooksNameThePluginsFoldersAndNothingUnderTheHome(t *testing.T) {
 	for event, commands := range pluginCommands(t) {
 		for _, command := range commands {
-			if command != wantDownload && command != wantAskFirst && command != wantBuilderMode && !strings.Contains(command, wantEngine) {
+			if command != wantDownload && command != wantAskFirst && command != wantBuilderMode && !isShellHook(command) && !strings.Contains(command, wantEngine) {
 				t.Errorf("%s: the command does not run %s:\n%s", event, wantEngine, command)
 			}
 			for _, forbidden := range []string{"~/", "$HOME", ".claude/bin", ".claude/skills", "&>", "@"} {
@@ -126,6 +126,23 @@ func TestPluginHooksNameThePluginsFoldersAndNothingUnderTheHome(t *testing.T) {
 			}
 		}
 	}
+}
+
+// wantShellHooks is how many hooks of each event are the playbook layer's (trysm-standalone-2): scripts of the
+// plugin that run no engine.
+var wantShellHooks = map[string]int{"SessionStart": 2, "PreToolUse": 15, "PostToolUse": 1}
+
+// shellScripts are the scripts of the plugin's hooks folder that those hooks run.
+var shellScripts = []string{"session-start.sh", "adopt.sh", "ask.sh", "commit-check.sh", "capture.sh"}
+
+// isShellHook reports whether command is one of the playbook layer's hooks: sh and the path of its script.
+func isShellHook(command string) bool {
+	for _, script := range shellScripts {
+		if command == `sh "${CLAUDE_PLUGIN_ROOT}/hooks/`+script+`"` {
+			return true
+		}
+	}
+	return false
 }
 
 // wantDownload and wantAskFirst are the commands that do not run the engine: the first is what puts it there,
@@ -463,5 +480,114 @@ func TestThePluginsBuilderModeHookPrintsItsLineOnlyInTheModeBuilder(t *testing.T
 				t.Errorf("the hook printed %q, want %q", out, want)
 			}
 		})
+	}
+}
+
+// The playbook layer's hooks are those of andresfrei/playbook v5.11.5, with the same events, matchers and filters
+// (trysm-standalone-2): the rules and the wiki README at the start of a session, the advice to audit, the question
+// before a delivery, the check of the wiki before a commit, and the record of an answered dialog.
+func TestPluginHooksCarryThePlaybookLayersHooks(t *testing.T) {
+	data, err := PluginHooks()
+	if err != nil {
+		t.Fatal(err)
+	}
+	type hook struct {
+		Type      string
+		If        string `json:"if"`
+		Command   string
+		OnFailure string `json:"onFailure"`
+	}
+	var file struct {
+		Hooks map[string][]struct {
+			Matcher *string
+			Hooks   []hook
+		}
+	}
+	if err := json.Unmarshal(data, &file); err != nil {
+		t.Fatal(err)
+	}
+	run := func(script string) string { return `sh "${CLAUDE_PLUGIN_ROOT}/hooks/` + script + `"` }
+
+	// found collects the hooks of one event that run a script of the layer, with the matcher of their entry.
+	type found struct {
+		matcher *string
+		hook    hook
+		group   int
+	}
+	layer := map[string][]found{}
+	for event, entries := range file.Hooks {
+		for i, entry := range entries {
+			for _, h := range entry.Hooks {
+				if isShellHook(h.Command) {
+					layer[event] = append(layer[event], found{entry.Matcher, h, i})
+				}
+			}
+		}
+	}
+	for event, want := range wantShellHooks {
+		if got := len(layer[event]); got != want {
+			t.Errorf("%s has %d hooks of the layer, want %d", event, got, want)
+		}
+	}
+
+	start := layer["SessionStart"]
+	if len(start) == 2 {
+		if start[0].hook.Command != run("session-start.sh") || start[1].hook.Command != run("adopt.sh") || start[0].group != start[1].group {
+			t.Errorf("SessionStart: want session-start.sh and adopt.sh in one entry, got %+v", start)
+		}
+		for _, f := range start {
+			if f.matcher != nil || f.hook.If != "" {
+				t.Errorf("SessionStart: %s has a matcher or a filter, so it would not run in every session", f.hook.Command)
+			}
+		}
+	}
+
+	var asks, commits []string
+	for _, f := range layer["PreToolUse"] {
+		if f.matcher == nil || *f.matcher != "Bash" {
+			t.Errorf("PreToolUse: %s is not under the matcher Bash", f.hook.Command)
+		}
+		switch f.hook.Command {
+		case run("ask.sh"):
+			asks = append(asks, f.hook.If)
+			if f.hook.OnFailure != "block" {
+				t.Errorf("PreToolUse: ask.sh with %s does not block when it fails, so a failure would let a delivery through", f.hook.If)
+			}
+		case run("commit-check.sh"):
+			commits = append(commits, f.hook.If)
+			if f.hook.OnFailure != "" {
+				t.Errorf("PreToolUse: commit-check.sh blocks when it fails, but it lets a commit through on an error of its own")
+			}
+		default:
+			t.Errorf("PreToolUse: the layer's hook %s is not ask.sh or commit-check.sh", f.hook.Command)
+		}
+	}
+	wantAsks := []string{
+		"Bash(git push*)", "Bash(git * push*)", "Bash(gh pr create*)", "Bash(gh pr merge*)", "Bash(gh * pr create*)",
+		"Bash(gh * pr merge*)", "Bash(gh release create*)", "Bash(gh release edit*)", "Bash(gh release delete*)",
+		"Bash(gh release upload*)", "Bash(gh * release *)", "Bash(gh api*)", "Bash(gh * api*)",
+	}
+	if strings.Join(asks, "\n") != strings.Join(wantAsks, "\n") {
+		t.Errorf("ask.sh runs for %q, want %q", asks, wantAsks)
+	}
+	if got := strings.Join(commits, "\n"); got != "Bash(git commit*)\nBash(git * commit*)" {
+		t.Errorf("commit-check.sh runs for %q", commits)
+	}
+
+	for _, f := range layer["PostToolUse"] {
+		if f.matcher == nil || *f.matcher != "AskUserQuestion" || f.hook.Command != run("capture.sh") {
+			t.Errorf("PostToolUse: want capture.sh under AskUserQuestion, got %+v", f)
+		}
+	}
+
+	doc, err := Parse([]byte(`{}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := doc.Merge("/h/.claude/bin/" + brand.EngineBinaryName); err != nil {
+		t.Fatal(err)
+	}
+	if installed := commandsIn(t, doc); strings.Contains(installed, "ask.sh") || strings.Contains(installed, "session-start.sh") {
+		t.Errorf("an install writes the plugin's hooks:\n%s", installed)
 	}
 }

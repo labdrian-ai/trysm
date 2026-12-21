@@ -1,10 +1,10 @@
 name: Acceptance
 
-# The acceptance check of the plugin, on the releases already published (trysm-launch-12, -41):
-# after each release, on a pull request that changes the check or the marketplace, whose entry it
-# then takes from the branch, and by hand. It holds no secret. A pull request from a fork is
-# skipped: its branch is not in this repository, so a pass would not be of its change. The cycle that needs a login (--cycle) is by hand
-# (docs/development.md).
+# The acceptance check of the plugin (trysm-launch-12, -41): on the releases already published after
+# each release and by hand, and on a pull request that changes the check or the marketplace, on the
+# release of the pull request's own commit, built into a mirror (--candidate, trysm-standalone-27), which
+# nothing of GitHub holds. It holds no secret. A pull request from a fork is skipped, as it always was. The
+# cycle that needs a login (--cycle) is by hand (docs/development.md).
 
 on:
   pull_request:
@@ -42,11 +42,14 @@ jobs:
         with:
           node-version: 22
 
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: engine/go.mod
+
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code@2.1.337
 
       - name: Install, update, roll back and uninstall
-        env:
-          # The branch of a pull request; empty, the default branch, for the other events.
-          ACCEPT_REF: ${{ github.head_ref }}
-        run: .github/scripts/acceptance.sh
+        # The release of the pull request's commit, which is not published; the other events try the published ones.
+        run: .github/scripts/acceptance.sh ${{ github.event_name == 'pull_request' && '--candidate' || '' }}

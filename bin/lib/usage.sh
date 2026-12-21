@@ -270,7 +270,8 @@ Commands:
                                    builder-guard                              not run by a person: the Claude Code hook on the Agent tool
                                              that install-hooks wires (the builder guard); it denies launching
                                              the builder on a prompt that cites no unit of a work spec
-                                             (Spec: docs/playbook/works/<work>/spec.md, <unit>)
+                                             (Spec: <wiki>/works/<work>/spec.md, <unit>; <wiki> is
+                                             docs/playbook or docs/@NAME@)
                                              (exit 0 always, 1 usage error)
   review <verb>                    Forward review binding and storage verbs to the engine unchanged.
                                    bind --base REV --head REV [--cwd REPO]
@@ -353,7 +354,8 @@ Commands:
                                              every push to main): the merge must have exactly two parents, the first
                                              the base and the second the head of the pull request, and they exactly
                                              one merge base, or it is refused; the features are the work specs
-                                             docs/playbook/works/NAME/spec.md that the commits the pull request adds change, and a
+                                             <wiki>/works/NAME/spec.md (<wiki> is docs/playbook or
+                                             docs/@NAME@) that the commits the pull request adds change, and a
                                              merge that changes none passes as no-feature; the merge is reviewed when
                                              one feature's chain clears (checked as review check --base does), and
                                              then the tree of the merge must equal the tree of the head, or it is

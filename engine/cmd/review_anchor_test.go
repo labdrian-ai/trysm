@@ -29,6 +29,12 @@ func (w *reviewWorld) recordFeature(feature, base, head string) {
 // world on main, still at A.
 func (w *reviewWorld) reviewedBranch(unreviewed bool) (a, d string) {
 	w.t.Helper()
+	return w.reviewedBranchIn("docs/playbook", unreviewed)
+}
+
+// reviewedBranchIn is reviewedBranch with the spec of the work f in the wiki folder wiki (trysm-standalone-24).
+func (w *reviewWorld) reviewedBranchIn(wiki string, unreviewed bool) (a, d string) {
+	w.t.Helper()
 	a = w.head
 	w.git("checkout", "-q", "-b", "feature")
 	c := w.commitMore("d.txt")
@@ -37,7 +43,7 @@ func (w *reviewWorld) reviewedBranch(unreviewed bool) (a, d string) {
 	}
 	w.recordFeature("f", a, c)
 	w.sweepAll("f")
-	overlaytest.WriteFile(w.t, w.root, "docs/playbook/works/f/spec.md", "a feature\n")
+	overlaytest.WriteFile(w.t, w.root, wiki+"/works/f/spec.md", "a feature\n")
 	w.git("add", "-A")
 	w.git("commit", "-q", "-m", "docs: f", "-m", "Risk: none")
 	d = w.name("HEAD")
@@ -57,6 +63,34 @@ func (w *reviewWorld) mergeFeature() string {
 func TestReviewAnchorVerifiesTheMergeOfAReviewedBranch(t *testing.T) {
 	w := newCheckedWorld(t)
 	a, d := w.reviewedBranch(false)
+	m := w.mergeFeature()
+
+	stdout, stderr, exits := w.run("", "anchor", "--merge", "HEAD")
+
+	want := fmt.Sprintf(`{
+  "merge": %q,
+  "base": %q,
+  "head": %q,
+  "tree": %q,
+  "outcome": "verified",
+  "features": [
+    {
+      "feature": "f",
+      "outcome": "clear"
+    }
+  ]
+}
+`, m, a, d, w.name(d+"^{tree}"))
+	if stdout != want || stderr != "" || !equalInts(exits, []int{0}) {
+		t.Errorf("stdout = %q, stderr = %q, exits = %v; want %q, nothing, [0]", stdout, stderr, exits, want)
+	}
+}
+
+// The work of a project that starts with trysm lives in docs/trysm/works (trysm-standalone-24): the merge of its
+// branch has the feature f, and it is verified like the merge of a branch whose work lives in docs/playbook/works.
+func TestReviewAnchorVerifiesTheMergeOfABranchWhoseWorkIsInDocsTrysm(t *testing.T) {
+	w := newCheckedWorld(t)
+	a, d := w.reviewedBranchIn("docs/trysm", false)
 	m := w.mergeFeature()
 
 	stdout, stderr, exits := w.run("", "anchor", "--merge", "HEAD")

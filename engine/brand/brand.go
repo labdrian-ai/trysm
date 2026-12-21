@@ -56,6 +56,11 @@ const (
 	// the new one, so a session that has not installed again keeps its hooks.
 	EngineBinaryName       = "trysm"
 	LegacyEngineBinaryName = "gentle-ai-overlay"
+	// WikiDir is the wiki folder of a project that starts with the product, and OldWikiDir the folder a project
+	// that kept its wiki under the plugin the product was built on goes on reading and writing, with no cut-off
+	// date (trysm-standalone-3, -4): a project that holds both uses the one the wiki-dir.sh helper picks.
+	WikiDir    = "docs/trysm"
+	OldWikiDir = "docs/playbook"
 	// ProceduralAuthor is the metadata.author of a procedural skill in a project, and
 	// LegacyProceduralAuthor the one a skill made under the former name keeps when it is revised.
 	ProceduralAuthor       = "trysm procedural"

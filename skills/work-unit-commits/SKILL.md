@@ -66,7 +66,7 @@ Use work-unit commits as the foundation for chained PRs:
 
 ## Work Spec Relationship
 
-A change planned as a work keeps its units in `docs/playbook/works/<work>/spec.md`. Commit substantial work in reviewable slices on the feature branch, not one commit per task:
+A change planned as a work keeps its units in `<wiki>/works/<work>/spec.md`. `<wiki>` is the wiki folder of the project: run `sh -c '. "${CLAUDE_PLUGIN_ROOT}/scripts/wiki-dir.sh"; wiki_dir .'` from the project's root to read its path, and use that path wherever `<wiki>` appears. Commit substantial work in reviewable slices on the feature branch, not one commit per task:
 
 - Commit work units in reviewable slices of about 400 authored changed lines, branch first when on the default branch, with tests and docs alongside the behavior and a Conventional Commit message. A unit whose Risk line names a high-risk item gets its own commit so native review can take it alone, and the last slice closes the feature.
 - The native review candidate is that commit, or the PR slice it belongs to when review is deferred, against the previous reviewed boundary. It is never a TODO checkbox and never the accumulated feature branch.

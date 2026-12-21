@@ -89,8 +89,8 @@ func TestThePluginHoldsWhatItShipsAndNothingElse(t *testing.T) {
 	}
 }
 
-// A plugin's agents are named <plugin>:<agent>, and the playbook plugin it depends on has a builder and a
-// reviewer of its own, so a skill that names an agent says which one it means.
+// A plugin's agents are named <plugin>:<agent>, and another plugin may have a builder and a reviewer of its
+// own, so a skill that names an agent says which one it means.
 func TestASkillThatNamesAnAgentSaysItsPluginName(t *testing.T) {
 	files := planned(t)
 	var noted []string
@@ -103,7 +103,7 @@ func TestASkillThatNamesAnAgentSaysItsPluginName(t *testing.T) {
 		}
 	}
 	slices.Sort(noted)
-	if want := []string{"skills/judgment-day/SKILL.md", "skills/role-chain/SKILL.md"}; !slices.Equal(noted, want) {
+	if want := []string{"skills/audit/SKILL.md", "skills/close/SKILL.md", "skills/define/SKILL.md", "skills/judgment-day/SKILL.md", "skills/role-chain/SKILL.md"}; !slices.Equal(noted, want) {
 		t.Errorf("the note is in %v, want %v", noted, want)
 	}
 }
@@ -123,8 +123,8 @@ func TestThePluginHoldsTheAskFirstRuleOfTheOwnerRules(t *testing.T) {
 	}
 }
 
-// The plugin tells a session in the build mode `builder` to launch its own builder, the one its guard judges,
-// and not the builder of playbook (trysm-first-use-1). The line names both and the line a launch must hold.
+// The plugin tells a session in the build mode `builder` to launch its own builder, the one its guard judges
+// (trysm-first-use-1, trysm-standalone-20). The line names it and the line a launch must hold.
 func TestThePluginHoldsTheBuilderModeLine(t *testing.T) {
 	f, ok := planned(t)["hooks/builder-mode.md"]
 	if !ok {
@@ -134,7 +134,7 @@ func TestThePluginHoldsTheBuilderModeLine(t *testing.T) {
 	if strings.Count(got, "\n") != 1 || !strings.HasSuffix(got, "\n") {
 		t.Errorf("hooks/builder-mode.md = %q, want one line and a line break", got)
 	}
-	for _, want := range []string{"`builder`", "`" + brand.Name + ":builder`", "not `playbook:builder`", "Spec: docs/playbook/works/<work>/spec.md, <unit>"} {
+	for _, want := range []string{"`builder`", "`" + brand.Name + ":builder`", "not the `builder` of another plugin", "Spec: <wiki>/works/<work>/spec.md, <unit>", "`<wiki>` is `docs/playbook` or `docs/trysm`"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("hooks/builder-mode.md = %q, want it to hold %s", got, want)
 		}

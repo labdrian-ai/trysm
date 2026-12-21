@@ -17,7 +17,7 @@ Parent: the main session, frontier, medium effort. Tiers: `references/models.md`
 - `trysm roles append --project P --goal G --chain C --stdin`; `payload_kind`: `progress`, `review-report`, `verify-report`, `close-report`.
 - `partial` or `blocked`: record `interrupted` with `resume_reason`.
 - Fields: `references/record.json`, a first record. Later: `prev_sha256` is the SHA-256 of the file the last append printed.
-- Before the builder: its prompt holds one line `Spec: docs/playbook/works/<work>/spec.md, <unit>`; the builder guard refuses a launch that cites no unit of that spec's table.
+- Before the builder: its prompt holds one line `Spec: <wiki>/works/<work>/spec.md, <unit>`; the builder guard refuses a launch that cites no unit of that spec's table. `<wiki>` is the wiki folder of the project: run `sh -c '. "${CLAUDE_PLUGIN_ROOT}/scripts/wiki-dir.sh"; wiki_dir .'` from the project's root to read its path, and use that path wherever `<wiki>` appears.
 
 ## Triggers
 

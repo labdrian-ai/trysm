@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "72436079a931ec007790582a3f8db7e88e57c42d",
+    "head": "88972b4c983a4b693dee7ee4141d50b435e40cff",
+    "diff_sha256": "a87966708a7af7e13deda96a6675979924942ac57935163ab7928937d6d59f97",
+    "paths": [
+      ".github/scripts/acceptance.sh",
+      ".github/workflows/acceptance.yml",
+      "README.md",
+      "docs/development.md",
+      "docs/playbook/README.md",
+      "docs/playbook/works/trysm-standalone/decisions.md",
+      "docs/playbook/works/trysm-standalone/spec.md",
+      "docs/reference.md",
+      "engine/cmd/plugin_standalone_docs_test.go"
+    ]
+  },
+  "rows": [
+    "risk-line"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "72436079a931ec007790582a3f8db7e88e57c42d",
+      "head": "88972b4c983a4b693dee7ee4141d50b435e40cff",
+      "diff_sha256": "a87966708a7af7e13deda96a6675979924942ac57935163ab7928937d6d59f97"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        ".github/scripts/acceptance.sh",
+        ".github/workflows/acceptance.yml",
+        "README.md",
+        "docs/development.md",
+        "docs/playbook/README.md",
+        "docs/playbook/works/trysm-standalone/decisions.md",
+        "docs/playbook/works/trysm-standalone/spec.md",
+        "docs/reference.md",
+        "engine/cmd/plugin_standalone_docs_test.go"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": ".github/scripts/acceptance.sh:277-280",
+        "claim": "at_release now moves refs/heads/main to refs/tags/v$1^{commit} for every published release in the lifecycle. Before this change only stable moved, from the trysm--v tag. If a published release has no plain v<version> tag, update-ref fails and set -e aborts the whole run. The unflagged run (post-release job, by hand) therefore gained a dependency on a tag it did not need before. The decisions file says the run passed on 7.0.4 and 7.0.5, so this is a latent risk and not a shown failure.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/scripts/acceptance.sh:277-280 (at_release update-ref of main from tags/v$1)"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "SUGGESTION",
+        "location": ".github/scripts/acceptance.sh:240-242",
+        "claim": "holds_dependencies pipes `git show` into `grep -q` under `set -o pipefail`. If grep exits on its first match while git is still writing, git can get SIGPIPE and the pipeline reports failure. holds_dependencies would then return false for a manifest that does hold dependencies, and the clean-install checks and the playbook-kept check would be wrongly applied or skipped. The manifest is small, so this is unlikely in practice.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/scripts/acceptance.sh:240-242 (git show | grep -q)"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "SUGGESTION",
+        "location": ".github/scripts/acceptance.sh:318-319",
+        "claim": "The candidate's engine.release url is rewritten to a file:// directory, and the engine pins use a candidate.invalid assets URL first. The pull request job therefore never exercises the real HTTPS download path or the real URL layout of the release the candidate would publish. The check 'its engine downloaded and run' proves less for a candidate than for a published release.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/scripts/acceptance.sh:318-319 (sed -i url file://$dist)"
+        ]
+      },
+      {
+        "id": "F4",
+        "severity": "SUGGESTION",
+        "location": ".github/scripts/acceptance.sh:567-577",
+        "claim": "The two-hooks assertion after the update depends on the rules text of the live playbook marketplace on GitHub. A wording change upstream turns the pull request job red with no change in this repository. decisions.md records this as accepted.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/scripts/acceptance.sh:567-577 (rules_printed -eq 2)",
+          "docs/playbook/works/trysm-standalone/decisions.md (trysm-standalone-28)"
+        ]
+      }
+    ],
+    "evidence": [
+      "I read the full diff only and ran nothing. The change adds --candidate, builds the release of HEAD into the mirror, makes the install and update steps depend on holds_dependencies, and adds check_standalone.",
+      "The workflow change drops ACCEPT_REF and passes --candidate on pull_request. The script's guard against combining --candidate with ACCEPT_REF stays consistent with that.",
+      "The README and reference wording changes match the updated docs test sentences."
+    ]
+  }
+}

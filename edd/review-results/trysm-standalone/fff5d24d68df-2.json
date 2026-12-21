@@ -1,0 +1,207 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "da7749cd7bb3692274edaaa63899b22a50318a03",
+    "head": "fff5d24d68dfde78223a6f2f6b44369e88d716e0",
+    "diff_sha256": "632352ddf39f36a5d6bc3fdf7a30b7c9881ab1870b430ff081abd53ec396ec22",
+    "paths": [
+      ".claude-plugin/marketplace.json",
+      ".github/scripts/acceptance.sh",
+      "CLAUDE.md",
+      "LICENSES/MIT-playbook.txt",
+      "NOTICE",
+      "README.md",
+      "bin/lib/plugin_migration.sh",
+      "bin/lib/targets.sh",
+      "docs/development.md",
+      "docs/playbook/README.md",
+      "docs/playbook/product.md",
+      "docs/playbook/skills.md",
+      "docs/playbook/technology.md",
+      "docs/playbook/works/trysm-standalone/decisions.md",
+      "docs/playbook/works/trysm-standalone/spec.md",
+      "docs/reference.md",
+      "engine/cmd/plugin_agent_names_test.go",
+      "engine/cmd/plugin_ask_first_docs_test.go",
+      "engine/cmd/plugin_builder_guard_hook_test.go",
+      "engine/cmd/plugin_standalone_docs_test.go",
+      "engine/cmd/roles_builder_guard_test.go",
+      "engine/cmd/usage.go",
+      "engine/plugingen/credit_test.go",
+      "engine/plugingen/memory_optional_test.go",
+      "engine/plugingen/plugingen.go",
+      "engine/plugingen/plugingen_test.go",
+      "engine/plugingen/release_test.go",
+      "engine/settings/plugin_hooks.go",
+      "engine/settings/plugin_test.go",
+      "engine/settings/settingsfile/golden_unix_test.go",
+      "engine/shelltest/migrate_to_plugin_test.go",
+      "engine/skills/issue_creation_artifact_test.go",
+      "engine/skills/procedure_learning_skill_test.go",
+      "engine/workspec/reason.go",
+      "engine/workspec/workspec_test.go",
+      "plugins/trysm/.claude-plugin/plugin.json",
+      "plugins/trysm/LICENSES/MIT-playbook.txt",
+      "plugins/trysm/NOTICE",
+      "plugins/trysm/hooks/builder-mode.md",
+      "plugins/trysm/skills/issue-creation/SKILL.md",
+      "plugins/trysm/skills/procedure-learning/SKILL.md",
+      "plugins/trysm/skills/role-chain/references/rounds.md",
+      "skills/issue-creation/.approval.json",
+      "skills/issue-creation/SKILL.md",
+      "skills/procedure-learning/.approval.json",
+      "skills/procedure-learning/SKILL.md",
+      "skills/role-chain/.approval.json",
+      "skills/role-chain/references/rounds.md",
+      "skills/trysm-plugin/.approval.json",
+      "skills/trysm-plugin/SKILL.md",
+      "skills/trysm-plugin/references/plugin-facts.md"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "da7749cd7bb3692274edaaa63899b22a50318a03",
+      "head": "fff5d24d68dfde78223a6f2f6b44369e88d716e0",
+      "diff_sha256": "632352ddf39f36a5d6bc3fdf7a30b7c9881ab1870b430ff081abd53ec396ec22"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        ".claude-plugin/marketplace.json",
+        ".github/scripts/acceptance.sh",
+        "CLAUDE.md",
+        "LICENSES/MIT-playbook.txt",
+        "NOTICE",
+        "README.md",
+        "bin/lib/plugin_migration.sh",
+        "bin/lib/targets.sh",
+        "docs/development.md",
+        "docs/playbook/README.md",
+        "docs/playbook/product.md",
+        "docs/playbook/skills.md",
+        "docs/playbook/technology.md",
+        "docs/playbook/works/trysm-standalone/decisions.md",
+        "docs/playbook/works/trysm-standalone/spec.md",
+        "docs/reference.md",
+        "engine/cmd/plugin_agent_names_test.go",
+        "engine/cmd/plugin_ask_first_docs_test.go",
+        "engine/cmd/plugin_builder_guard_hook_test.go",
+        "engine/cmd/plugin_standalone_docs_test.go",
+        "engine/cmd/roles_builder_guard_test.go",
+        "engine/cmd/usage.go",
+        "engine/plugingen/credit_test.go",
+        "engine/plugingen/memory_optional_test.go",
+        "engine/plugingen/plugingen.go",
+        "engine/plugingen/plugingen_test.go",
+        "engine/plugingen/release_test.go",
+        "engine/settings/plugin_hooks.go",
+        "engine/settings/plugin_test.go",
+        "engine/settings/settingsfile/golden_unix_test.go",
+        "engine/shelltest/migrate_to_plugin_test.go",
+        "engine/skills/issue_creation_artifact_test.go",
+        "engine/skills/procedure_learning_skill_test.go",
+        "engine/workspec/reason.go",
+        "engine/workspec/workspec_test.go",
+        "plugins/trysm/.claude-plugin/plugin.json",
+        "plugins/trysm/LICENSES/MIT-playbook.txt",
+        "plugins/trysm/NOTICE",
+        "plugins/trysm/hooks/builder-mode.md",
+        "plugins/trysm/skills/issue-creation/SKILL.md",
+        "plugins/trysm/skills/procedure-learning/SKILL.md",
+        "plugins/trysm/skills/role-chain/references/rounds.md",
+        "skills/issue-creation/.approval.json",
+        "skills/issue-creation/SKILL.md",
+        "skills/procedure-learning/.approval.json",
+        "skills/procedure-learning/SKILL.md",
+        "skills/role-chain/.approval.json",
+        "skills/role-chain/references/rounds.md",
+        "skills/trysm-plugin/.approval.json",
+        "skills/trysm-plugin/SKILL.md",
+        "skills/trysm-plugin/references/plugin-facts.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "engine/workspec/reason.go:12",
+        "claim": "The builder-guard denial now sends the user to /trysm:define. In a project that starts with trysm, that skill writes the spec under docs/trysm/works/. The guard (and the same advice text) accepts only a Spec: line under docs/playbook/works/. Once playbook is no longer required, a fresh standalone user who follows the denial's advice gets a spec the guard still rejects, which is a denial loop. The README Use-it section (README.md:71) now advertises this exact flow without playbook. The spec lists this under Left open, but no decision of the work accepts it.",
+        "evidence_class": "inferential",
+        "causal_disposition": "behavior-activated",
+        "proof_refs": [
+          "engine/workspec/reason.go:12",
+          "README.md:71",
+          "docs/playbook/works/trysm-standalone/spec.md:50"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "WARNING",
+        "location": "skills/procedure-learning/SKILL.md:36",
+        "claim": "Step 5 now runs `sh \"${CLAUDE_PLUGIN_ROOT}/scripts/check-wiki.sh\"`. The source skill is also deployed by `trysm apply` to ~/.claude/skills, where CLAUDE_PLUGIN_ROOT is unset (the U3 Left-open item says the same). There the path expands to /scripts/check-wiki.sh and the wiki check is skipped. Before this change, the owner's instance (which keeps upstream playbook until U8) ran playbook's check-wiki.sh. The command also still hard-codes docs/playbook, so a project with a docs/trysm/ wiki is never checked.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "skills/procedure-learning/SKILL.md:36",
+          "plugins/trysm/skills/procedure-learning/SKILL.md:36"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "WARNING",
+        "location": "README.md:38",
+        "claim": "The notice tells the user that `claude plugin prune` removes the playbook copy that trysm installed. The spec says U7 has not yet run the update and the prune, so the README states as fact a behavior nobody has verified. If Claude Code still treats the old dependency as wanted, or prunes differently, the user is left with both plugins printing the rules and both asking before a delivery.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "README.md:38",
+          "docs/playbook/works/trysm-standalone/decisions.md:26"
+        ]
+      },
+      {
+        "id": "F4",
+        "severity": "SUGGESTION",
+        "location": "README.md:54",
+        "claim": "The uninstall instructions dropped `--prune`. A user who installed an older trysm, which pulled in playbook@playbook as a dependency, and now uninstalls with `claude plugin uninstall trysm` keeps an orphaned playbook plugin that still runs its hooks. The removal section does not point back to the prune notice.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "README.md:54"
+        ]
+      },
+      {
+        "id": "F5",
+        "severity": "SUGGESTION",
+        "location": "engine/shelltest/migrate_to_plugin_test.go:20-25",
+        "claim": "migrate-to-plugin no longer adds andresfrei/playbook (bin/lib/plugin_migration.sh:13-15), but the test only renames the stub's marketplace to `other`. Nothing asserts that the recorded claude calls exclude `plugin marketplace add andresfrei/playbook`, so a regression that adds the marketplace back would pass.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "bin/lib/plugin_migration.sh:13-15",
+          "engine/shelltest/migrate_to_plugin_test.go:20-25"
+        ]
+      },
+      {
+        "id": "F6",
+        "severity": "SUGGESTION",
+        "location": "engine/plugingen/credit_test.go:24-29",
+        "claim": "The commit and decision trysm-standalone-22 claim that LICENSES/MIT-playbook.txt matches the upstream LICENSE byte for byte. The test checks only three substrings, so drift in the rest of the license text (which the MIT terms require to travel intact) would go undetected. Pinning the sha256 the decision records would catch it.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/credit_test.go:24-29"
+        ]
+      }
+    ],
+    "evidence": [
+      "Diff of base da7749cd to head fff5d24d as provided; no repository files read beyond it.",
+      "The spec's Left open list (U6 entry) records that the guard and the shipped skills accept only docs/playbook/works/ while define writes docs/trysm/ in a new project.",
+      "Decision trysm-standalone-23 states that what an update does with a dropped dependency is U7's to run."
+    ]
+  }
+}

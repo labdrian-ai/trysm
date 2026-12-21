@@ -17,12 +17,12 @@ import (
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/overlaytest"
 )
 
-// stubClaude records its arguments, declares the marketplace of the dependency alone, and installs by
+// stubClaude records its arguments, declares a marketplace that is not ours alone, and installs by
 // putting the settings the test prepared in place of those of the config home.
 const stubClaude = `#!/bin/sh
 echo "$*" >> "$CLAUDE_RECORD"
 case "$*" in
-  "plugin marketplace list --json") echo '[{"name": "playbook"}]' ;;
+  "plugin marketplace list --json") echo '[{"name": "other"}]' ;;
   "plugin install trysm@trysm")
     [ "${CLAUDE_FAILS:-}" = 1 ] && exit 1
     cp "$INSTALLED_SETTINGS" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json" ;;

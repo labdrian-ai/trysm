@@ -2,7 +2,6 @@
   "name": "trysm",
   "owner": { "name": "labdrian-ai" },
   "description": "trysm, a harness for solo software development with Claude Code.",
-  "allowCrossMarketplaceDependenciesOn": ["playbook"],
   "plugins": [
     {
       "name": "trysm",

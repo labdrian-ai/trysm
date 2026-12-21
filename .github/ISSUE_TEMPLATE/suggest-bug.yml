@@ -1,0 +1,57 @@
+name: Bug sent by /trysm:suggest
+description: Something does not work as described.
+title: "Bug: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Put no code, paths, names, or data of your own project in this issue.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The concrete case. Include the exact error text, with your project's paths and names replaced by placeholders.
+    validations:
+      required: true
+  - type: textarea
+    id: piece
+    attributes:
+      label: The piece of trysm it is about
+      description: A rule, skill, hook, or agent, quoted.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Why it is a problem
+      description: What it cost.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose and what it solves
+    validations:
+      required: true
+  - type: input
+    id: trysm-version
+    attributes:
+      label: Trysm version
+    validations:
+      required: true
+  - type: input
+    id: claude-version
+    attributes:
+      label: Claude Code version
+      placeholder: Output of claude --version
+    validations:
+      required: true
+  - type: checkboxes
+    id: before-sending
+    attributes:
+      label: Before sending
+      options:
+        - label: It holds for any project, not only mine.
+          required: true
+        - label: It is one subject.
+          required: true

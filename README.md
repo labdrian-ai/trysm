@@ -1,6 +1,6 @@
 # trysm
 
-trysm is a Claude Code plugin for one developer, on top of the [playbook](https://github.com/andresfrei/playbook) plugin. playbook defines a change before it is built and records your decisions. trysm adds agents that build and review it, a stored review for each commit, and hooks that check some of the steps.
+trysm is a Claude Code plugin for one developer. It defines a change before it is built and records your decisions, adds agents that build and review it, a stored review for each commit, and hooks that check some of the steps. The part that defines, closes and audits a change is copied from [andresfrei/playbook](https://github.com/andresfrei/playbook) (MIT); see [NOTICE](NOTICE).
 
 ## What it does
 
@@ -12,27 +12,30 @@ Once installed, with nothing else to do:
 - **Asks for a missing review.** On a branch of a repository that already holds reviews (`edd/review-results/`, or the legacy `odd/review-results/`), it stops the agent from finishing, once for each thing a commit lacks, and says which command answers it.
 - **Marks who approved a skill.** An agent can approve a skill only under an `agent:` approver label.
 - **Asks before it writes code.** At the start of each session it adds one rule: before writing code the agent reads the repository, and when something that changes the result is still undefined, it asks and waits.
+- **Prints its rules.** At the start of each session it also prints the rules of how the agent works with you (reply in your language, define before code, record each decision, ask before what cannot be undone) and the README of the project's wiki, `docs/trysm/` or, in a project that already holds it, `docs/playbook/`.
+- **Asks before a delivery.** `git push`, `gh pr create`, `gh pr merge`, a `gh release` that writes, and a `gh api` write to a pull request, a merge or a release ask you first; a commit that changes the wiki is denied when the check of the wiki fails.
+- **Names its builder.** When your build mode is `builder`, one line tells the session to launch `trysm:builder` and not the `builder` of another plugin.
 
 When you ask for it:
 
+- **Define, close and audit a change:** `/trysm:define` writes the spec and the decisions before the code, `/trysm:close` checks the build against them, and `/trysm:audit` reads the wiki, the setup and the tools. `/trysm:release`, `/trysm:permissions`, `/trysm:presets`, `/trysm:suggest` and `/trysm:update` are the other five.
 - **Build and review with separate agents:** builder, sweeper, reviewer and verifier, with `/trysm:role-chain`. See [How work flows](#how-work-flows).
 - **Review each commit:** `trysm review bind`, `record`, `exempt` and `check` store every result under `edd/review-results/`, and read the legacy `odd/review-results/` of a repository that still has one.
 - **Skills** for test-first work, commits and pull requests, security review, dual blind review, and writing skills.
 - **An output style**, off until you pick it.
 
-What it does not do: it adds no other rule to your sessions, but one line when your build mode is `builder`, which says to launch `trysm:builder` and not `playbook:builder`; how the agent talks comes from playbook and your own `CLAUDE.md`. Its hooks catch skipped steps; they are not a security boundary, and without the engine they do nothing but add those two lines.
+What it does not do: its hooks catch skipped steps; they are not a security boundary, and without the engine the hooks that judge an agent or a review do nothing, while the rules, the check of the wiki and the question before a delivery need no engine. How the agent talks comes from those rules and your own `CLAUDE.md`.
 
 ## Install
 
-You need Claude Code on Linux (amd64 or arm64). trysm is a Claude Code plugin that depends on the playbook plugin (`playbook@playbook`).
+You need Claude Code 2.1.337 or later on Linux (amd64 or arm64). trysm is a Claude Code plugin and needs no other plugin.
 
 ```bash
-claude plugin marketplace add andresfrei/playbook   # where the dependency is
 claude plugin marketplace add labdrian-ai/trysm
-claude plugin install trysm@trysm                   # installs playbook too
+claude plugin install trysm@trysm
 ```
 
-Without the playbook marketplace trysm installs but does not load.
+**If you installed trysm before it carried the playbook layer:** it installed `playbook@playbook` with it, and that plugin stays after the update. While it is enabled beside trysm, both print the rules and both ask before a delivery. `claude plugin prune` removes the copy that trysm installed and nothing needs now, `claude plugin uninstall playbook@playbook` removes one you installed yourself, and `claude plugin marketplace remove playbook` removes its marketplace if you added it for trysm. trysm does not detect it.
 
 The first session after an install or an update downloads the engine, which the hooks run, for your machine's architecture and checks its sha256.
 
@@ -45,9 +48,8 @@ claude plugin update trysm@trysm      # applies in the next session, or after /r
 To remove it:
 
 ```bash
-claude plugin uninstall trysm --prune        # and the playbook it installed
+claude plugin uninstall trysm
 claude plugin marketplace remove trysm
-claude plugin marketplace remove playbook    # only if you added it for trysm: it removes playbook
 ```
 
 The `.atl/` folder with the skill registry stays in each project you used it in, and the state of the commands (workflows, review bindings, role chains) stays in `$XDG_STATE_HOME/trysm`, `~/.local/state/trysm` by default; delete both by hand. Claude Code keeps its cached copy of the plugin until its own cleanup.
@@ -65,7 +67,7 @@ The plugin brings an output style that stays off until you pick it: run `/output
 
 ## Use it
 
-Define a change with the playbook skill `/playbook:define`, build it, and close it with `/playbook:close`. To have the role agents build a risky unit, set playbook's line `Build mode: builder` in `~/.claude/CLAUDE.md` or in `CLAUDE.local.md` and type `/trysm:role-chain`: the line alone does not load the skill.
+Define a change with `/trysm:define`, build it, and close it with `/trysm:close`. To have the role agents build a risky unit, set the line `Build mode: builder` in `~/.claude/CLAUDE.md` or in `CLAUDE.local.md` and type `/trysm:role-chain`: the line alone does not load the skill.
 
 ## How work flows
 

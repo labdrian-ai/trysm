@@ -102,7 +102,7 @@ func (s *stopWorld) requireReason(session, reason string) {
 func blockReasonOf(head, base string, lines ...string) string {
 	return "Commit " + head + " of branch feature/stop has unfinished review steps. Before you stop, for that commit alone (base " + base + "):\n\n" +
 		strings.Join(lines, "\n") + "\n\n" +
-		"<feature> is the work whose docs/playbook/works/<feature>/spec.md holds the unit of the commit. A record counts once it is stored and binds the commit, " +
+		"<feature> is the work whose <wiki>/works/<feature>/spec.md (<wiki> is docs/playbook or docs/trysm) holds the unit of the commit. A record counts once it is stored and binds the commit, " +
 		"whatever its outcome; 'trysm review check' judges the outcome. The stop hook asks for each thing a commit misses once for each session and commit."
 }
 

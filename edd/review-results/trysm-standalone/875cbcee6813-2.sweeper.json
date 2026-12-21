@@ -1,0 +1,15 @@
+{
+  "kind": "sweeper",
+  "base": "899a21822e0e23eaff59d49ae65c9610a3044598",
+  "head": "875cbcee68132ebb61fe5243e4900e3fd33b4a0f",
+  "diff_sha256": "4b0bf26102b354dbfbcffb1407c3ef362cb0f201ae9b8fbb2fa025478896fe78",
+  "sweep": "875cbcee6813-1.sweep.json",
+  "commit": null,
+  "candidates": [
+    {
+      "candidate": "T2 errcheck engine: plugingen/hooks_test.go: unchecked error: broken.Close()",
+      "disposition": "finding",
+      "evidence": "git show 875cbcee:engine/plugingen/hooks_test.go lines 132-139 open readme with os.OpenFile(O_APPEND|O_WRONLY), check the WriteString error, then call broken.Close() and drop its error. It is test code only and the error is never read; a failed Close would leave the broken link unwritten, so the case of the folder the project does not read could pass without the link being there. It reaches no product path. Left as it is: the commit is in the middle of the branch and a chore(sweep) commit would have to have it as its first parent; the reviewer reads it."
+    }
+  ]
+}

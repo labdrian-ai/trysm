@@ -9,7 +9,7 @@ package plugingen
 
 import (
 	"bytes"
-	_ "embed"
+	"embed"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -34,14 +34,15 @@ const manifestDir = ".claude-plugin"
 // (trysm-launch-17). A skill or agent in neither list fails the package's tests.
 var (
 	Skills = []string{
-		"_shared", "anti-generic-design", "branch-pr", "chained-pr", "cognitive-doc-design", "comment-writer",
-		"go-testing", "issue-creation", "judgment-day", "procedure-learning", "role-chain", "security-audit", "skill-creator",
-		"skill-improver", "skill-registry", "sweeper", "systemic-issue-triage", "test-first", "work-unit-commits",
+		"_shared", "anti-generic-design", "audit", "audit-learning", "branch-pr", "chained-pr", "close", "cognitive-doc-design", "comment-writer",
+		"define", "go-testing", "issue-creation", "judgment-day", "permissions", "presets", "procedure-learning", "release", "role-chain",
+		"security-audit", "skill-creator", "skill-improver", "skill-registry", "suggest", "sweeper", "systemic-issue-triage", "test-first",
+		"update", "work-unit-commits",
 	}
 	LeftOutSkills = []string{
 		"adhd-output", "chat-thread-analyzer", "memory-plan", brand.Name + "-plugin",
 	}
-	Agents        = []string{"builder", "reviewer", "sweeper", "verifier"}
+	Agents        = []string{"auditor", "builder", "reviewer", "sweeper", "verifier"}
 	LeftOutAgents = []string{"Explore"}
 )
 
@@ -75,12 +76,22 @@ var command []byte
 //go:embed fetch-engine.sh
 var fetchEngine []byte
 
+// shellLayer is the playbook layer's shell, copied from andresfrei/playbook v5.11.5 (MIT; trysm-standalone-1,
+// -2): its scripts, its rules and the helper of the hooks. Each file is written at the same path under the
+// plugin's root, as a text that a hook runs with sh, so none is a program.
+//
+//go:embed shell
+var shellLayer embed.FS
+
+// shellRoot is the folder of shellLayer whose tree the plugin takes whole.
+const shellRoot = "shell"
+
 // namesAnAgent finds a skill that names one of the agents. "sweeper" is also the name of a skill, so it
 // is not what is looked for.
-var namesAnAgent = regexp.MustCompile("`(builder|reviewer|verifier)`")
+var namesAnAgent = regexp.MustCompile("`(auditor|builder|reviewer|verifier)`")
 
-// agentNames is appended to a skill that names an agent: a plugin's agents are namespaced, and the
-// playbook plugin has a builder and a reviewer of its own.
+// agentNames is appended to a skill that names an agent: a plugin's agents are namespaced, and another
+// plugin may have a builder and a reviewer of its own.
 func agentNames() string {
 	names := make([]string, len(Agents))
 	for i, a := range Agents {
@@ -117,7 +128,7 @@ func askFirstRule(repoRoot string) ([]byte, error) {
 }
 
 // builderModeRule is the line the plugin adds to a session whose build mode is `builder` (trysm-first-use-1).
-const builderModeRule = "When the build mode is `builder`, launch the agent `" + brand.Name + ":builder`, not `playbook:builder`: only the first is judged by the plugin's guard, which denies a launch whose prompt lacks one line `Spec: docs/playbook/works/<work>/spec.md, <unit>` that cites a row of the `## Units` table of that spec.\n"
+const builderModeRule = "When the build mode is `builder`, launch the agent `" + brand.Name + ":builder`, not the `builder` of another plugin: only the first is judged by the plugin's guard, which denies a launch whose prompt lacks one line `Spec: <wiki>/works/<work>/spec.md, <unit>` (`<wiki>` is `" + brand.OldWikiDir + "` or `" + brand.WikiDir + "`, the folder of the project's wiki) that cites a row of the `## Units` table of that spec.\n"
 
 // File is a file of the plugin: its path under the plugin's root, with forward slashes, what it holds,
 // and whether it is a program.
@@ -176,6 +187,20 @@ func Files(repoRoot string) ([]File, error) {
 		if err := from(source); err != nil {
 			return nil, fmt.Errorf("plugin: read %s: %w", source, err)
 		}
+	}
+	err := fs.WalkDir(shellLayer, shellRoot, func(p string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		content, err := shellLayer.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		files = append(files, File{Path: strings.TrimPrefix(p, shellRoot+"/"), Content: content})
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("plugin: read the shell layer: %w", err)
 	}
 	hooks, err := settings.PluginHooks()
 	if err != nil {

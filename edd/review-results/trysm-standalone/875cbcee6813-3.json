@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "899a21822e0e23eaff59d49ae65c9610a3044598",
+    "head": "875cbcee68132ebb61fe5243e4900e3fd33b4a0f",
+    "diff_sha256": "4b0bf26102b354dbfbcffb1407c3ef362cb0f201ae9b8fbb2fa025478896fe78",
+    "paths": [
+      "docs/playbook/README.md",
+      "docs/playbook/works/trysm-standalone/decisions.md",
+      "docs/playbook/works/trysm-standalone/spec.md",
+      "docs/reference.md",
+      "engine/cmd/plugin_shell_hooks_docs_test.go",
+      "engine/plugingen/hooks_test.go",
+      "engine/plugingen/shell/hooks/adopt.sh",
+      "engine/plugingen/shell/hooks/ask.sh",
+      "engine/plugingen/shell/hooks/capture.sh",
+      "engine/plugingen/shell/hooks/commit-check.sh",
+      "engine/plugingen/shell/hooks/session-start.sh",
+      "engine/plugingen/testdata/hooks_test.sh",
+      "engine/settings/plugin_hooks.go",
+      "engine/settings/plugin_hooks_test.go",
+      "plugins/trysm/.claude-plugin/plugin.json",
+      "plugins/trysm/hooks/adopt.sh",
+      "plugins/trysm/hooks/ask.sh",
+      "plugins/trysm/hooks/capture.sh",
+      "plugins/trysm/hooks/commit-check.sh",
+      "plugins/trysm/hooks/hooks.json",
+      "plugins/trysm/hooks/session-start.sh"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "899a21822e0e23eaff59d49ae65c9610a3044598",
+      "head": "875cbcee68132ebb61fe5243e4900e3fd33b4a0f",
+      "diff_sha256": "4b0bf26102b354dbfbcffb1407c3ef362cb0f201ae9b8fbb2fa025478896fe78"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/playbook/README.md",
+        "docs/playbook/works/trysm-standalone/decisions.md",
+        "docs/playbook/works/trysm-standalone/spec.md",
+        "docs/reference.md",
+        "engine/cmd/plugin_shell_hooks_docs_test.go",
+        "engine/plugingen/hooks_test.go",
+        "engine/plugingen/shell/hooks/adopt.sh",
+        "engine/plugingen/shell/hooks/ask.sh",
+        "engine/plugingen/shell/hooks/capture.sh",
+        "engine/plugingen/shell/hooks/commit-check.sh",
+        "engine/plugingen/shell/hooks/session-start.sh",
+        "engine/plugingen/testdata/hooks_test.sh",
+        "engine/settings/plugin_hooks.go",
+        "engine/settings/plugin_hooks_test.go",
+        "plugins/trysm/.claude-plugin/plugin.json",
+        "plugins/trysm/hooks/adopt.sh",
+        "plugins/trysm/hooks/ask.sh",
+        "plugins/trysm/hooks/capture.sh",
+        "plugins/trysm/hooks/commit-check.sh",
+        "plugins/trysm/hooks/hooks.json",
+        "plugins/trysm/hooks/session-start.sh"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "plugins/trysm/.claude-plugin/plugin.json:10-12",
+        "claim": "At this head the manifest keeps the dependency on playbook@playbook, and it also ships copies of playbook's session-start, adopt, ask, commit-check and capture hooks. Both plugins' hooks therefore run in every session until U6. The rules print twice into the context and use the budget twice. The language question is asked twice, because each plugin keeps its own language-asked record in its own data folder. A delivery triggers two ask prompts. Each AskUserQuestion answer, holding whatever the redaction filter misses, is appended to two dialogs.jsonl files. The adopt advice also appears twice, once under each plugin's name. This conflicts with the work's goal that the rules print once (U7 check). It holds on any branch build or install of this commit.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "plugins/trysm/.claude-plugin/plugin.json:10-12",
+          "plugins/trysm/hooks/hooks.json:234-245",
+          "engine/settings/plugin_hooks.go:219-222"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "WARNING",
+        "location": "plugins/trysm/hooks/adopt.sh:13-17",
+        "claim": "adopt.sh now runs at every session start in a git repository without an audited wiki. It tells the person to run /trysm:audit or /trysm:define, but those skills only arrive in U3 and U4 and are still Pending at this head. The person is pointed at slash commands that do not exist in the plugin. The same holds for docs/reference.md, which documents this recommendation.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "plugins/trysm/hooks/adopt.sh:13-17",
+          "engine/settings/plugin_hooks.go:174"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "WARNING",
+        "location": "plugins/trysm/hooks/commit-check.sh:49-52",
+        "claim": "With wiki_dir able to name docs/trysm/, a project that uses a docs/trysm/ folder for something else and has no README there gets its commits denied whenever a file in that folder changes, because check-wiki.sh fails on the missing README. The spec lists this under Left open and no decision accepts it. The defect widens upstream behaviour to a folder name that was never a wiki before.",
+        "evidence_class": "inferential",
+        "causal_disposition": "worsened",
+        "proof_refs": [
+          "plugins/trysm/hooks/commit-check.sh:49-52",
+          "docs/playbook/works/trysm-standalone/spec.md:50"
+        ]
+      },
+      {
+        "id": "F4",
+        "severity": "WARNING",
+        "location": "engine/plugingen/testdata/hooks_test.sh:411-422",
+        "claim": "The suite that go test now runs calls jq in redact_case and in the later capture cases, but the Go test checks for neither jq nor git. Under a plain go test where jq is missing, every redaction case reports 'not ok', and TestTheHooksPassTheSuiteTheyWereCopiedWith fails with a misleading 'invalid JSON' message instead of a skip naming the missing tool.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/testdata/hooks_test.sh:421",
+          "engine/plugingen/hooks_test.go:160-178"
+        ]
+      },
+      {
+        "id": "F5",
+        "severity": "WARNING",
+        "location": "engine/plugingen/testdata/hooks_test.sh:22-24",
+        "claim": "The suite copies this repository's own docs/playbook/README.md and asserts it loads within the 9,000/10,000 budget (lines 269-271, 291-293, 308-310). Normal growth of the project's Open work or Closed works lists can therefore make go test fail with no change to any hook. This couples a unit test of the hooks to mutable project documentation.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/testdata/hooks_test.sh:22-24",
+          "engine/plugingen/testdata/hooks_test.sh:269-271"
+        ]
+      },
+      {
+        "id": "F6",
+        "severity": "SUGGESTION",
+        "location": "engine/plugingen/testdata/hooks_test.sh:4",
+        "claim": "The header says the suite is 'Run by hooks_suite_test.go', but no such file exists. It is run by TestTheHooksPassTheSuiteTheyWereCopiedWith in engine/plugingen/hooks_test.go, so the comment sends a maintainer to the wrong file.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/testdata/hooks_test.sh:4",
+          "engine/plugingen/hooks_test.go:160"
+        ]
+      }
+    ],
+    "evidence": [
+      "plugin.json at head keeps \"dependencies\": [\"playbook@playbook\"] while hooks.json adds the same five hooks playbook ships.",
+      "spec.md marks U3 and U4 (define, close, audit) Pending, while adopt.sh recommends /trysm:audit and /trysm:define.",
+      "spec.md 'Left open' records the commit-check denial for a docs/trysm/ folder with no README as unchanged.",
+      "hooks_test.sh redact_case pipes into jq -e; hooks_test.go sets only PATH, REPO_ROOT and PLUGIN_ROOT and checks no tool.",
+      "hooks_test.sh copies $real/docs/playbook/README.md into thisrepo and asserts the output stays under 10,000 and 9,000 bytes."
+    ]
+  }
+}

@@ -6,7 +6,7 @@ Read this before you open a fix round, brief its builder or reviewer, or approve
 
 - Only a WARNING or worse opens a fix round.
 - In a fix round, a text imprecision is a SUGGESTION unless it leads an agent or a person to a wrong action.
-- A SUGGESTION goes to the work's backlog: the main session lists it as an open unit in `docs/playbook/works/<name>/spec.md`, or the owner discards it.
+- A SUGGESTION goes to the work's backlog: the main session lists it as an open unit in `<wiki>/works/<name>/spec.md` (`<wiki>` as `SKILL.md` says), or the owner discards it.
 
 ## The fix round
 
@@ -14,7 +14,7 @@ Read this before you open a fix round, brief its builder or reviewer, or approve
 - The builder's brief names the finding ids only. The builder does RED then GREEN and tests the touched packages only, with no mutation table.
 - The commit names the finding ids it fixes in one `Review-Fix:` trailer, so the gates know it is a fix round.
 - One reviewer. Its brief says "correctness only, skip style", sends `recall` as its only row, and asks it to check that the fix closes the finding and breaks nothing. No blind second launch. The sweep still runs.
-- Two fix rounds at most. What is left after the second goes to the owner. Once the cap is spent, redefine the unit with `/playbook:define` instead of patching.
+- Two fix rounds at most. What is left after the second goes to the owner. Once the cap is spent, redefine the unit with `/trysm:define` instead of patching.
 - A delegation to decide technical questions does not lift the cap: stop and report what is left.
 
 ## Once per batch

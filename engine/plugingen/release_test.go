@@ -30,9 +30,9 @@ func releaseRepo(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
 	write(t, filepath.Join(root, filepath.FromSlash(plugingen.Dir), ".claude-plugin", "plugin.json"),
-		`{"name":"`+brand.Name+`","description":"d","dependencies":["playbook@playbook"]}`)
+		`{"name":"`+brand.Name+`","description":"d","dependencies":["other@other"]}`)
 	write(t, filepath.Join(root, ".claude-plugin", "marketplace.json"),
-		`{"name":"m","allowCrossMarketplaceDependenciesOn":["playbook"],"plugins":[{"name":"`+brand.Name+
+		`{"name":"m","allowCrossMarketplaceDependenciesOn":["other"],"plugins":[{"name":"`+brand.Name+
 			`","source":{"source":"git-subdir","url":"o/r","path":"plugins/x","ref":"stable"},"description":"d"}]}`)
 	return root
 }

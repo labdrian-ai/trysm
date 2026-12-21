@@ -1,6 +1,7 @@
 // Package workspec is the vocabulary of the builder guard: what a prompt cites as the unit to build, what a
 // work spec says about that unit, and the pure rule that decides whether the builder may be launched on it.
-// A work is planned in docs/playbook/works/<work>/spec.md, whose "## Units" table has one row per unit
+// A work is planned in <wiki>/works/<work>/spec.md, where <wiki> is docs/playbook or docs/trysm, whichever folder
+// the project's wiki is in (trysm-standalone-3, -4), and whose "## Units" table has one row per unit
 // ("| <unit> | ..."); the guard refuses a builder launch whose prompt does not cite a unit of such a table
 // (playbook-v5-convergence-27).
 //
@@ -13,6 +14,8 @@ import (
 	"path"
 	"regexp"
 	"strings"
+
+	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/brand"
 )
 
 // Reason is why a builder launch is refused, worded to follow "trysm builder guard: ". The empty
@@ -42,7 +45,7 @@ var (
 
 // ParseCitation reads the "Spec:" line of a prompt: exactly one line that, after its leading white
 // space and a trailing carriage return are dropped, starts "Spec: " and reads
-// "Spec: <path>, <unit>[, <unit>...]". The path, cleaned, ends in docs/playbook/works/<work>/spec.md; a unit
+// "Spec: <path>, <unit>[, <unit>...]". The path, cleaned, ends in <wiki>/works/<work>/spec.md; a unit
 // is an id as unitPattern says, and at least one is cited. The Reason is empty when the prompt cites units.
 func ParseCitation(prompt string) (Citation, Reason) {
 	var line string
@@ -81,15 +84,17 @@ func ParseCitation(prompt string) (Citation, Reason) {
 	return c, ""
 }
 
-// documentShape is whether p, cleaned, ends in docs/playbook/works/<work>/spec.md.
+// documentShape is whether p, cleaned, ends in <wiki>/works/<work>/spec.md, with <wiki> docs/playbook or docs/trysm
+// (trysm-standalone-24).
 func documentShape(p string) bool {
 	parts := strings.Split(p, "/")
 	n := len(parts)
 	if n < 5 {
 		return false
 	}
+	wiki := parts[n-5] + "/" + parts[n-4]
 	return parts[n-1] == "spec.md" && featureName.MatchString(parts[n-2]) &&
-		parts[n-3] == "works" && parts[n-4] == "playbook" && parts[n-5] == "docs"
+		parts[n-3] == "works" && (wiki == brand.OldWikiDir || wiki == brand.WikiDir)
 }
 
 // Document is what the guard keeps of a work spec: the rows of its ## Units table by unit id.

@@ -2,7 +2,7 @@ package main
 
 // In a plugin install Claude Code names the product's agents <plugin>:<agent>, so the hooks that judge an
 // Agent call by its agent see "trysm:builder" where an installed copy says "builder". The two are the same
-// role. An agent of another plugin with the same name, such as playbook:builder, is not ours.
+// role. An agent of another plugin with the same name, such as other:builder, is not ours.
 
 import (
 	"bytes"
@@ -18,7 +18,7 @@ func TestBuilderGuardJudgesThePluginsBuilderAsTheBuilder(t *testing.T) {
 
 	decodeGuardDenial(t, bgRun(bgCall(t, root, ours, "just build it")))
 	assertGuardSilent(t, "a unit of the spec", bgRun(bgCall(t, root, ours, "Spec: docs/playbook/works/f/spec.md, U1")))
-	for _, other := range []string{"playbook:builder", brand.Name + ":reviewer", brand.Name + ":" + brand.Name + ":builder"} {
+	for _, other := range []string{"other:builder", brand.Name + ":reviewer", brand.Name + ":" + brand.Name + ":builder"} {
 		assertGuardSilent(t, other, bgRun(bgCall(t, root, other, "just build it")))
 	}
 }
@@ -35,7 +35,7 @@ func TestGateTaskGivesThePluginsAgentTheContractOfItsRoleAndKeepsItsName(t *test
 	if !strings.Contains(answer, `"subagent_type":"`+ours+`"`) {
 		t.Errorf("the call no longer names the agent it was launched with:\n%s", answer)
 	}
-	foreign := gateTaskAnswer(t, buildAgentInput("playbook:sdd-apply", "d", prompt, false), contractContentForE2E)
+	foreign := gateTaskAnswer(t, buildAgentInput("other:sdd-apply", "d", prompt, false), contractContentForE2E)
 	if strings.Contains(foreign, absoluteContractPath) {
 		t.Errorf("another plugin's agent got our contract:\n%s", foreign)
 	}

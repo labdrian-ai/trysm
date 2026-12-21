@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "899a21822e0e23eaff59d49ae65c9610a3044598",
+    "head": "875cbcee68132ebb61fe5243e4900e3fd33b4a0f",
+    "diff_sha256": "4b0bf26102b354dbfbcffb1407c3ef362cb0f201ae9b8fbb2fa025478896fe78",
+    "paths": [
+      "docs/playbook/README.md",
+      "docs/playbook/works/trysm-standalone/decisions.md",
+      "docs/playbook/works/trysm-standalone/spec.md",
+      "docs/reference.md",
+      "engine/cmd/plugin_shell_hooks_docs_test.go",
+      "engine/plugingen/hooks_test.go",
+      "engine/plugingen/shell/hooks/adopt.sh",
+      "engine/plugingen/shell/hooks/ask.sh",
+      "engine/plugingen/shell/hooks/capture.sh",
+      "engine/plugingen/shell/hooks/commit-check.sh",
+      "engine/plugingen/shell/hooks/session-start.sh",
+      "engine/plugingen/testdata/hooks_test.sh",
+      "engine/settings/plugin_hooks.go",
+      "engine/settings/plugin_hooks_test.go",
+      "plugins/trysm/.claude-plugin/plugin.json",
+      "plugins/trysm/hooks/adopt.sh",
+      "plugins/trysm/hooks/ask.sh",
+      "plugins/trysm/hooks/capture.sh",
+      "plugins/trysm/hooks/commit-check.sh",
+      "plugins/trysm/hooks/hooks.json",
+      "plugins/trysm/hooks/session-start.sh"
+    ]
+  },
+  "rows": [
+    "risk-line"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "899a21822e0e23eaff59d49ae65c9610a3044598",
+      "head": "875cbcee68132ebb61fe5243e4900e3fd33b4a0f",
+      "diff_sha256": "4b0bf26102b354dbfbcffb1407c3ef362cb0f201ae9b8fbb2fa025478896fe78"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/playbook/README.md",
+        "docs/playbook/works/trysm-standalone/decisions.md",
+        "docs/playbook/works/trysm-standalone/spec.md",
+        "docs/reference.md",
+        "engine/cmd/plugin_shell_hooks_docs_test.go",
+        "engine/plugingen/hooks_test.go",
+        "engine/plugingen/shell/hooks/adopt.sh",
+        "engine/plugingen/shell/hooks/ask.sh",
+        "engine/plugingen/shell/hooks/capture.sh",
+        "engine/plugingen/shell/hooks/commit-check.sh",
+        "engine/plugingen/shell/hooks/session-start.sh",
+        "engine/plugingen/testdata/hooks_test.sh",
+        "engine/settings/plugin_hooks.go",
+        "engine/settings/plugin_hooks_test.go",
+        "plugins/trysm/.claude-plugin/plugin.json",
+        "plugins/trysm/hooks/adopt.sh",
+        "plugins/trysm/hooks/ask.sh",
+        "plugins/trysm/hooks/capture.sh",
+        "plugins/trysm/hooks/commit-check.sh",
+        "plugins/trysm/hooks/hooks.json",
+        "plugins/trysm/hooks/session-start.sh"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "plugins/trysm/.claude-plugin/plugin.json:10",
+        "claim": "The manifest still depends on playbook@playbook while this commit ships copies of the same hooks (session-start, adopt, ask, commit-check, capture). Until U6 drops the dependency, a session with both plugins runs both sets. The rules and wiki README print twice, a push is asked twice, commit-check runs twice, and each answered dialog is captured twice. The two plugins use different data folders, so the double capture is not deduplicated. This intermediate state is reachable on any install of this version, and no decision records it as accepted.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "plugins/trysm/.claude-plugin/plugin.json:10",
+          "plugins/trysm/hooks/hooks.json:230-243"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "SUGGESTION",
+        "location": "engine/plugingen/testdata/hooks_test.sh:7",
+        "claim": "The suite run by go test depends on tools and repository state that the Go test does not check. It needs jq, since the redact cases call `jq -e` and a missing jq reports 'not ok'. It also copies the live docs/playbook/README.md and asserts it fits the 9000-byte budget with the rules, so normal growth of this repository's README makes the unit test fail without any hook change.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/testdata/hooks_test.sh:25-29",
+          "engine/plugingen/hooks_test.go:152-168"
+        ]
+      }
+    ],
+    "evidence": [
+      "The diff adds hook entries to hooks.json and copies the hook scripts, while the dependencies line in plugin.json is unchanged context.",
+      "The decisions and spec say the dependency is dropped in U6, so the double-run window exists at this head.",
+      "The hook scripts are byte-identical between engine/plugingen/shell/hooks and plugins/trysm/hooks.",
+      "The Left open item on commit-check with a README-less docs folder is documented in the spec, so I did not report it."
+    ]
+  }
+}

@@ -1,0 +1,172 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "1af68984fbe64ec18c4084dfccc9b8d0183df3ac",
+    "head": "72436079a931ec007790582a3f8db7e88e57c42d",
+    "diff_sha256": "f3e01150362377083ff7ddb6bd2a96dcdb7b41a2e823f2a7a0e022666f367487",
+    "paths": [
+      "bin/lib/usage.sh",
+      "docs/playbook/README.md",
+      "docs/playbook/works/trysm-standalone/decisions.md",
+      "docs/playbook/works/trysm-standalone/spec.md",
+      "docs/reference.md",
+      "engine/brand/brand.go",
+      "engine/cmd/review_anchor_test.go",
+      "engine/cmd/review_receipt.go",
+      "engine/cmd/review_stop_hook.go",
+      "engine/cmd/review_stop_hook_test.go",
+      "engine/cmd/roles_builder_guard.go",
+      "engine/cmd/roles_builder_guard_docs_test.go",
+      "engine/cmd/roles_builder_guard_test.go",
+      "engine/cmd/roles_builder_guard_wiki_test.go",
+      "engine/cmd/usage.go",
+      "engine/plugingen/plugingen.go",
+      "engine/plugingen/plugingen_test.go",
+      "engine/plugingen/skills_wiki_folder_test.go",
+      "engine/review/fsstore/features.go",
+      "engine/review/landing.go",
+      "engine/review/landing_test.go",
+      "engine/review/names.go",
+      "engine/reviewreceipt/fsstore/store.go",
+      "engine/reviewreceipt/reviewreceipt.go",
+      "engine/skills/procedure_learning_skill_test.go",
+      "engine/skills/role_chain_artifact_test.go",
+      "engine/workspec/reason.go",
+      "engine/workspec/workspec.go",
+      "engine/workspec/workspec_test.go",
+      "plugins/trysm/hooks/builder-mode.md",
+      "plugins/trysm/skills/branch-pr/SKILL.md",
+      "plugins/trysm/skills/procedure-learning/SKILL.md",
+      "plugins/trysm/skills/procedure-learning/references/reading.md",
+      "plugins/trysm/skills/role-chain/SKILL.md",
+      "plugins/trysm/skills/role-chain/references/rounds.md",
+      "plugins/trysm/skills/work-unit-commits/SKILL.md",
+      "skills/branch-pr/.approval.json",
+      "skills/branch-pr/SKILL.md",
+      "skills/procedure-learning/.approval.json",
+      "skills/procedure-learning/SKILL.md",
+      "skills/procedure-learning/references/reading.md",
+      "skills/role-chain/.approval.json",
+      "skills/role-chain/SKILL.md",
+      "skills/role-chain/references/rounds.md",
+      "skills/work-unit-commits/.approval.json",
+      "skills/work-unit-commits/SKILL.md"
+    ]
+  },
+  "rows": [
+    "risk-line"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "1af68984fbe64ec18c4084dfccc9b8d0183df3ac",
+      "head": "72436079a931ec007790582a3f8db7e88e57c42d",
+      "diff_sha256": "f3e01150362377083ff7ddb6bd2a96dcdb7b41a2e823f2a7a0e022666f367487"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "bin/lib/usage.sh",
+        "docs/playbook/README.md",
+        "docs/playbook/works/trysm-standalone/decisions.md",
+        "docs/playbook/works/trysm-standalone/spec.md",
+        "docs/reference.md",
+        "engine/brand/brand.go",
+        "engine/cmd/review_anchor_test.go",
+        "engine/cmd/review_receipt.go",
+        "engine/cmd/review_stop_hook.go",
+        "engine/cmd/review_stop_hook_test.go",
+        "engine/cmd/roles_builder_guard.go",
+        "engine/cmd/roles_builder_guard_docs_test.go",
+        "engine/cmd/roles_builder_guard_test.go",
+        "engine/cmd/roles_builder_guard_wiki_test.go",
+        "engine/cmd/usage.go",
+        "engine/plugingen/plugingen.go",
+        "engine/plugingen/plugingen_test.go",
+        "engine/plugingen/skills_wiki_folder_test.go",
+        "engine/review/fsstore/features.go",
+        "engine/review/landing.go",
+        "engine/review/landing_test.go",
+        "engine/review/names.go",
+        "engine/reviewreceipt/fsstore/store.go",
+        "engine/reviewreceipt/reviewreceipt.go",
+        "engine/skills/procedure_learning_skill_test.go",
+        "engine/skills/role_chain_artifact_test.go",
+        "engine/workspec/reason.go",
+        "engine/workspec/workspec.go",
+        "engine/workspec/workspec_test.go",
+        "plugins/trysm/hooks/builder-mode.md",
+        "plugins/trysm/skills/branch-pr/SKILL.md",
+        "plugins/trysm/skills/procedure-learning/SKILL.md",
+        "plugins/trysm/skills/procedure-learning/references/reading.md",
+        "plugins/trysm/skills/role-chain/SKILL.md",
+        "plugins/trysm/skills/role-chain/references/rounds.md",
+        "plugins/trysm/skills/work-unit-commits/SKILL.md",
+        "skills/branch-pr/.approval.json",
+        "skills/branch-pr/SKILL.md",
+        "skills/procedure-learning/.approval.json",
+        "skills/procedure-learning/SKILL.md",
+        "skills/procedure-learning/references/reading.md",
+        "skills/role-chain/.approval.json",
+        "skills/role-chain/SKILL.md",
+        "skills/role-chain/references/rounds.md",
+        "skills/work-unit-commits/.approval.json",
+        "skills/work-unit-commits/SKILL.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "engine/review/landing.go:62-66",
+        "claim": "The exported constant review.WorksDir was removed and replaced by the variable WorksDirs. Any other package or caller that referenced review.WorksDir would no longer compile. The diff cannot show that no other caller exists; decision 25 asserts FeaturesOf is the only caller. Also WorksDirs is a mutable exported slice, so a caller can alter which folders count as features at runtime.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/review/landing.go:62-66"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "WARNING",
+        "location": "engine/review/landing.go:73-84",
+        "claim": "FeaturesOf now takes a work from either folder, but the feature's stored review results and the later 'review check --feature' take only the feature name. A work with the same name in both docs/playbook and docs/trysm is silently merged into one feature, so the merge's review covers one chain for two different specs. Also, a path such as docs/trysm/works/a/spec.md is matched after only a prefix cut; the rest handling is unchanged, but nested forms like docs/trysm/works/sub/c/spec.md rely on code outside the diff to be ignored.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/review/landing.go:62-84",
+          "engine/review/landing_test.go:93-106"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "WARNING",
+        "location": "engine/workspec/workspec.go:92-98",
+        "claim": "documentShape accepts the docs/trysm folder, but the guard's denial text is static and tells the agent '<wiki> is docs/playbook or docs/trysm' without saying which exists. In a project that holds both folders the guard accepts a Spec from either, even though wiki-dir.sh picks one; a builder can be launched on a spec in the folder the project's wiki helper does not use, and the tooling that reads the works through wiki-dir.sh will not see that work.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/workspec/workspec.go:87-98",
+          "engine/brand/brand.go:59-63"
+        ]
+      },
+      {
+        "id": "F4",
+        "severity": "SUGGESTION",
+        "location": "skills/branch-pr/SKILL.md:35",
+        "claim": "The four skills now depend on ${CLAUDE_PLUGIN_ROOT} to learn the wiki folder, which is unset when trysm apply deploys the skills to ~/.claude/skills from a clone; the command fails and the skill has no fallback text. The spec records this as left open, so it is a known, widened gap rather than a hidden one.",
+        "evidence_class": "inferential",
+        "causal_disposition": "worsened",
+        "proof_refs": [
+          "skills/branch-pr/SKILL.md:35",
+          "docs/playbook/works/trysm-standalone/spec.md:52-54"
+        ]
+      }
+    ],
+    "evidence": [
+      "Reviewed the full diff of 47 paths: guard (workspec), review anchor (landing), usage and doc text, the four skills with their approvals, and the new tests.",
+      "The guard test covers five layouts, absolute and relative paths, both agent names; the anchor test covers a merge of a docs/trysm work.",
+      "No test builds a project holding both folders where the same work name appears in both with different content, nor one that checks the guard against the folder wiki-dir.sh picks."
+    ]
+  }
+}

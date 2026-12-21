@@ -10,6 +10,10 @@
 #      local mirror stands in for GitHub there, so that the branch stable can be moved from one
 #      release to the next.
 #
+# With --candidate, the newest release is the one of this checkout's HEAD, built into the mirror the
+# way publish-release.sh builds it, and nothing of it is on GitHub: the way to run all of this on a
+# version before it is released (trysm-standalone-27). It needs go. The other versions come from GitHub.
+#
 # claude cannot use SSH here: ssh reads the keys of your account whatever HOME says, and whoever
 # installs may have none.
 #
@@ -25,20 +29,23 @@
 #   CLAUDE_BIN   the claude executable, when the one on PATH is a wrapper that looks under HOME
 #   ACCEPT_REPO  owner/name on GitHub (default: the one .claude-plugin/marketplace.json names)
 #   ACCEPT_REF   take the marketplace from this branch or tag of it, to try an entry before it is
-#                on the default branch
+#                on the default branch (not with --candidate, whose marketplace is the checkout's)
 set -euo pipefail
 
 cycle=false
 builder=false
-case "${1:-}" in
-    "") ;;
-    --cycle) cycle=true ;;
-    --cycle-builder) cycle=true builder=true ;;
-    *)
-        echo "usage: acceptance.sh [--cycle | --cycle-builder]" >&2
-        exit 2
-        ;;
-esac
+try_candidate=false
+for arg in "$@"; do
+    case "$arg" in
+        --cycle) cycle=true ;;
+        --cycle-builder) cycle=true builder=true ;;
+        --candidate) try_candidate=true ;;
+        *)
+            echo "usage: acceptance.sh [--candidate] [--cycle | --cycle-builder]" >&2
+            exit 2
+            ;;
+    esac
+done
 
 fail() {
     echo "FAIL: $*" >&2
@@ -49,6 +56,12 @@ step() { printf '\n== %s\n' "$*"; }
 
 if $cycle && [ ! -t 0 ]; then
     fail "--cycle opens a session you drive, so it needs a terminal"
+fi
+if $try_candidate && ! command -v go >/dev/null 2>&1; then
+    fail "--candidate builds the engine of this checkout, and there is no go on PATH"
+fi
+if $try_candidate && [ -n "${ACCEPT_REF:-}" ]; then
+    fail "--candidate takes the marketplace of the checkout, so ACCEPT_REF has nothing to choose"
 fi
 if $builder && ! command -v jq >/dev/null 2>&1; then
     fail "--cycle-builder reads the transcripts of the session with jq, and there is none on PATH"
@@ -78,6 +91,8 @@ esac
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/plugin-acceptance.XXXXXX")"
 login_box="" # the home a person may be logged in to
+playbook_marketplace=false
+candidate_version=0.0.0-candidate
 finish() {
     status=$?
     if [ -n "$login_box" ]; then
@@ -220,8 +235,19 @@ check_loaded() {
     ok "$version: installed, its skills and agents listed, no hook failed, its engine downloaded and run"
 }
 
+# Whether the release $1 depends on another plugin: before trysm-standalone, on playbook@playbook, whose
+# marketplace the installer then has to add, and whose copy stays after an update that drops it.
+holds_dependencies() {
+    git -C "$mirror" show "trysm--v$1:plugins/trysm/.claude-plugin/plugin.json" | grep -q '"dependencies"'
+}
+
+# Installs what the marketplace holds, which is the release $1; the marketplace of playbook is added only
+# when that release names it.
 install() {
-    must plugin marketplace add andresfrei/playbook
+    if holds_dependencies "$1"; then
+        must plugin marketplace add andresfrei/playbook
+        playbook_marketplace=true
+    fi
     must plugin marketplace add "$repo${ACCEPT_REF:+#$ACCEPT_REF}"
     must plugin install trysm@trysm
 }
@@ -230,7 +256,94 @@ install() {
 uninstall_all() {
     must plugin uninstall trysm --prune -y
     must plugin marketplace remove trysm
-    must plugin marketplace remove playbook
+    if $playbook_marketplace; then
+        must plugin marketplace remove playbook
+        playbook_marketplace=false
+    fi
+}
+
+# The mirror stands in for GitHub in the home under test.
+use_mirror() {
+    local url
+    for url in "https://github.com/$repo.git" "https://github.com/$repo" "git@github.com:$repo.git"; do
+        git config --file "$box/home/.gitconfig" --add "url.file://$mirror.insteadOf" "$url"
+    done
+}
+
+# Where GitHub stands when the release $1 is the newest: main on its commit, which holds the marketplace a
+# user adds, and stable on the commit of its plugin.
+at_release() {
+    git -C "$mirror" update-ref refs/heads/main "refs/tags/v$1^{commit}"
+    git -C "$mirror" update-ref refs/heads/stable "refs/tags/trysm--v$1^{commit}"
+}
+
+# The release of this checkout's HEAD (--candidate), as publish-release.sh makes it, in the mirror: the tree of
+# HEAD in a repository of its own, so that a shallow checkout works and no history is fetched; the engine built
+# there for both targets; plugin-release over it; and a tag v$candidate_version on the commit of the tree and
+# trysm--v$candidate_version on the commit of the release, both pushed to the mirror. Only the place of the
+# binaries differs from a publication: a file here, since nothing is on GitHub. The tree of HEAD is all of it,
+# so a change not committed is not tried.
+add_candidate() {
+    local tree="$work/candidate" dist="$work/dist" target
+    local bot=(-c user.name=acceptance -c user.email=acceptance@localhost)
+    [ -z "$(git -C "$repo_root" status --porcelain)" ] || echo "note: the candidate is HEAD; what is not committed is not in it" >&2
+
+    mkdir "$tree" "$dist"
+    git -C "$repo_root" archive HEAD | tar -x -C "$tree"
+    git -C "$tree" init -q
+    git -C "$tree" add -A
+    git -C "$tree" "${bot[@]}" commit -q -m "candidate: $(git -C "$repo_root" rev-parse HEAD)"
+    git -C "$tree" tag "v$candidate_version"
+
+    for target in linux-amd64 linux-arm64; do
+        (cd "$tree/engine" && CGO_ENABLED=0 GOOS="${target%-*}" GOARCH="${target#*-}" \
+            go build -trimpath -ldflags='-s -w' -o "$dist/trysm-$target" ./cmd/) ||
+            fail "could not build the engine for $target"
+    done
+    (cd "$dist" && sha256sum trysm-* >checksums.txt)
+    (cd "$tree/engine" && OVERLAY_DIR="$tree" go run ./cmd/ plugin-release --version "$candidate_version" \
+        --assets-url "https://candidate.invalid/dist" --checksums "$dist/checksums.txt") ||
+        fail "plugin-release failed on this checkout"
+    sed -i "s|^url .*|url file://$dist|" "$tree/plugins/trysm/.claude-plugin/engine.release"
+    git -C "$tree" add .claude-plugin/marketplace.json plugins/trysm/.claude-plugin
+    git -C "$tree" "${bot[@]}" commit -q -m "chore(release): publish trysm $candidate_version"
+    git -C "$tree" tag "trysm--v$candidate_version"
+    git -C "$tree" push -q "$mirror" "refs/tags/v$candidate_version" "refs/tags/trysm--v$candidate_version"
+}
+
+# How many hooks of the last session printed the rules. One event holds them twice, in "output" and in
+# "stdout", so it counts events and not matches.
+rules_printed() {
+    grep '"subtype":"hook_response"' "$box/session.jsonl" | grep -c 'R1\. Reply in the' || true
+}
+
+# What a user with only trysm installed gets (trysm-standalone, U7): no other plugin, the nine skills of
+# the playbook layer under trysm:, the rules printed once, and the question before a push. The question is
+# the decision of the installed ask.sh, run as the hook runs it: a session with no login cannot call the tool.
+check_standalone() {
+    local name list root count
+
+    list="$(claude_in plugin list --json </dev/null)" || fail "claude plugin list failed"
+    case "$list" in *playbook*) fail "plugin list shows playbook" ;; esac
+    session
+    list="$(listed skills)$(listed agents)"
+    case "$list" in *playbook*) fail "the session lists something of playbook: $list" ;; esac
+    for name in audit audit-learning close define permissions presets release suggest update; do
+        case "$list" in *"\"trysm:$name\""*) ;; *) fail "the session lists no skill trysm:$name" ;; esac
+    done
+    count="$(rules_printed)"
+    [ "$count" -eq 1 ] || fail "the rules are printed by $count hooks, not one"
+
+    root="$(sed -n 's/.*"installPath": *"\([^"]*\)".*/\1/p' "$box/claude/plugins/installed_plugins.json" | head -n 1)"
+    [ -f "$root/hooks/ask.sh" ] || fail "no hooks/ask.sh in the installed plugin: $root"
+    # The entry that runs it before a push, as hooks.json writes it: the command, then its "if".
+    grep -B1 'Bash(git push\*)' "$root/hooks/hooks.json" | grep -q 'hooks/ask\.sh' ||
+        fail "the installed hooks.json runs no ask.sh before a git push"
+    printf '{"tool_name":"Bash","tool_input":{"command":"git push origin main"}}' |
+        CLAUDE_PLUGIN_ROOT="$root" sh "$root/hooks/ask.sh" | grep -q '"permissionDecision":"ask"' ||
+        fail "git push does not get the question"
+
+    ok "only trysm: no playbook, trysm:define and the eight others listed, the rules once, a hook entry and its answer for git push"
 }
 
 # What counts as "nothing left" in the home under test. Claude Code keeps its own cached copy,
@@ -309,6 +422,8 @@ run_cycle() {
     local sample="$box/sample" answer mode=main base
     $builder && mode=builder
 
+    # The prompts say /trysm:define and /trysm:close, which a release that still depends on playbook does not have.
+    ! holds_dependencies "$newest" || fail "--cycle needs a release without the dependency on playbook"
     rm -rf "$sample/.atl"
     cat >"$sample/greet.sh" <<'EOS'
 #!/bin/sh
@@ -321,8 +436,8 @@ echo ok
 EOS
     # define offers to adopt a repository that has code and no wiki, and stops on a no: the sample
     # comes adopted, with the lines it would otherwise ask for.
-    mkdir -p "$sample/docs/playbook"
-    cat >"$sample/docs/playbook/README.md" <<'EOS'
+    mkdir -p "$sample/docs/trysm"
+    cat >"$sample/docs/trysm/README.md" <<'EOS'
 # greet
 
 A shell script that prints a greeting. Owner: acceptance.
@@ -335,7 +450,7 @@ None.
 
 - [technology.md](technology.md): how a change is checked and delivered.
 EOS
-    cat >"$sample/docs/playbook/technology.md" <<'EOS'
+    cat >"$sample/docs/trysm/technology.md" <<'EOS'
 # Technology
 
 - A POSIX shell script. `sh test.sh` checks it.
@@ -354,10 +469,10 @@ EOS
 
 A session opens on a sample repository, in Build mode: builder. In it:
   1. /login
-  2. /playbook:define add a --shout option: `sh greet.sh --shout Ada` prints HELLO ADA. Write its spec, with a table of units, and its decisions even though it is small
+  2. /trysm:define add a --shout option: `sh greet.sh --shout Ada` prints HELLO ADA. Write its spec, with a table of units, and its decisions even though it is small
   3. accept the spec; when it offers to continue in a clean session, say no
   4. /trysm:role-chain to build the first unit of the spec (ask for it if it stops); do not build it yourself
-  5. /playbook:close, and say no to what it offers afterwards
+  5. /trysm:close, and say no to what it offers afterwards
   6. /exit
 
 EOF
@@ -366,10 +481,10 @@ EOF
 
 A session opens on a sample repository. In it:
   1. /login
-  2. /playbook:define add a --shout option: `sh greet.sh --shout Ada` prints HELLO ADA. Write its spec and decisions even though it is small
+  2. /trysm:define add a --shout option: `sh greet.sh --shout Ada` prints HELLO ADA. Write its spec and decisions even though it is small
   3. accept the spec; when it offers to continue in a clean session, say no
   4. let it build and commit (ask for it if it stops)
-  5. /playbook:close, and say no to what it offers afterwards
+  5. /trysm:close, and say no to what it offers afterwards
   6. /exit
 
 EOF
@@ -381,12 +496,12 @@ EOF
     must auth logout
     login_box=""
 
-    ls "$sample"/docs/playbook/works/*/spec.md >/dev/null 2>&1 || fail "define left no spec.md"
-    ls "$sample"/docs/playbook/works/*/decisions.md >/dev/null 2>&1 || fail "define left no decisions.md"
+    ls "$sample"/docs/trysm/works/*/spec.md >/dev/null 2>&1 || fail "define left no spec.md"
+    ls "$sample"/docs/trysm/works/*/decisions.md >/dev/null 2>&1 || fail "define left no decisions.md"
     [ "$(cd "$sample" && sh greet.sh --shout Ada)" = "HELLO ADA" ] || fail "sh greet.sh --shout Ada does not print HELLO ADA"
     (cd "$sample" && sh test.sh >/dev/null) || fail "the sample's test.sh fails"
     git -C "$sample" diff --quiet HEAD -- greet.sh || fail "greet.sh is not committed"
-    read -r -p "Did /playbook:close finish and report its result? [y/N] " answer
+    read -r -p "Did /trysm:close finish and report its result? [y/N] " answer
     case "$answer" in y | Y) ;; *) fail "close did not finish" ;; esac
 
     ok "define, build and close on the sample repository"
@@ -401,15 +516,36 @@ git clone -q --mirror "https://github.com/$repo.git" "$mirror"
 released="$(git -C "$mirror" tag --list 'trysm--v*' |
     sed -n 's|^trysm--v\([0-9]*\.[0-9]*\.[0-9]*\)$|\1|p' |
     sort -t. -k1,1n -k2,2n -k3,3n)"
-[ "$(printf '%s\n' "$released" | grep -c .)" -ge 2 ] || fail "an update needs two published releases"
-newest="$(printf '%s\n' "$released" | tail -n 1)"
-previous="$(printf '%s\n' "$released" | tail -n 2 | head -n 1)"
-ok "newest $newest, previous $previous"
+if $try_candidate; then
+    [ "$(printf '%s\n' "$released" | grep -c .)" -ge 1 ] || fail "a candidate needs a published release to update from"
+    newest="$candidate_version"
+    previous="$(printf '%s\n' "$released" | tail -n 1)"
+    add_candidate
+    ok "candidate $newest on $(git -C "$repo_root" rev-parse --short HEAD), previous $previous"
+else
+    [ "$(printf '%s\n' "$released" | grep -c .)" -ge 2 ] || fail "an update needs two published releases"
+    newest="$(printf '%s\n' "$released" | tail -n 1)"
+    previous="$(printf '%s\n' "$released" | tail -n 2 | head -n 1)"
+    ok "newest $newest, previous $previous"
+fi
 
 step "install from GitHub"
 new_box published
-install
+if $try_candidate; then
+    use_mirror
+    at_release "$newest"
+fi
+# A candidate is what U7 proves standalone: one that names a dependency again is a failure, not a skip.
+if $try_candidate && holds_dependencies "$newest"; then
+    fail "the candidate declares dependencies in plugins/trysm/.claude-plugin/plugin.json"
+fi
+install "$newest"
 check_loaded "$newest"
+if holds_dependencies "$newest"; then
+    echo "skip: $newest declares dependencies, so the clean-install checks of a plugin alone do not apply"
+else
+    check_standalone
+fi
 if $cycle; then
     step "define, build, close"
     run_cycle
@@ -419,17 +555,28 @@ check_nothing_left
 
 step "install $previous"
 new_box lifecycle
-for url in "https://github.com/$repo.git" "https://github.com/$repo" "git@github.com:$repo.git"; do
-    git config --file "$box/home/.gitconfig" --add "url.file://$mirror.insteadOf" "$url"
-done
-git -C "$mirror" update-ref refs/heads/stable "refs/tags/trysm--v$previous^{commit}"
-install
+use_mirror
+at_release "$previous"
+install "$previous"
 check_loaded "$previous"
 
 step "update to $newest"
-git -C "$mirror" update-ref refs/heads/stable "refs/tags/trysm--v$newest^{commit}"
+at_release "$newest"
+must plugin marketplace update trysm
 must plugin update trysm@trysm
 check_loaded "$newest"
+if holds_dependencies "$previous" && ! holds_dependencies "$newest"; then
+    # What Claude Code does with a dependency that an update drops: the docs say it stays until
+    # `claude plugin prune` (plugins/install.md); this is what was observed (trysm-standalone, U7).
+    claude_in plugin list --json </dev/null | grep -q '"id": *"playbook@playbook"' ||
+        fail "the update removed playbook@playbook: the docs say it stays until prune"
+    ok "the update kept playbook@playbook, which trysm no longer depends on"
+    session
+    [ "$(rules_printed)" -eq 2 ] || fail "with playbook beside trysm the rules are printed by $(rules_printed) hooks, not two"
+    ok "while it stays, both plugins print the rules (README, trysm-standalone-5)"
+    must plugin prune -y
+    check_standalone
+fi
 
 step "roll back to $previous"
 must plugin uninstall trysm

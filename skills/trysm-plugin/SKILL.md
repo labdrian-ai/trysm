@@ -17,9 +17,9 @@ Use when a change touches how trysm ships as a Claude Code plugin: the plugin la
 - Keep every component path relative to the plugin root, starting with `./`, with forward slashes and no `..`; files outside the plugin root are not copied at install.
 - Write state only under `${CLAUDE_PLUGIN_DATA}`; `${CLAUDE_PLUGIN_ROOT}` changes on every update.
 - Do not set `version` by hand: `release.yml` writes it into the `plugin.json` of the release's own commit, never on `main` (trysm-launch-13, -37).
-- Declare `playbook@playbook` in `dependencies` and list `playbook` in the marketplace's `allowCrossMarketplaceDependenciesOn`; without the allowlist the plugin installs and then fails to load.
+- The plugin declares no `dependencies` and the marketplace no `allowCrossMarketplaceDependenciesOn` (trysm-standalone-1); a dependency on a plugin of another marketplace would need both, and without the allowlist the plugin installs and then fails to load.
 - Quote `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_PLUGIN_DATA}` inside shell-form hook commands.
-- The plugin ships the core only: skills, agents, the output style, and the engine with its hooks (trysm-launch-11).
+- The plugin ships the core only: skills, agents, the output style, the rules and hooks of the playbook layer, and the engine with its hooks (trysm-launch-11, trysm-standalone-1).
 
 ## Decision Gates
 

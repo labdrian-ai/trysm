@@ -74,7 +74,7 @@ trysm install-hooks
     made before this one holds a SessionEnd entry that runs sync-trigger, a verb that is gone: install-hooks
     removes the SessionEnd entry that an older version wrote to run sync-trigger, and no other SessionEnd entry is
     touched. It writes no "agent" key and no
-    "outputStyle" key: the playbook plugin owns them. It does change an "outputStyle" key that holds
+    "outputStyle" key: the user picks them. It does change an "outputStyle" key that holds
     "labdrian", the style an older install wrote, to "trysm", once ~/.claude/output-styles/trysm.md is deployed
     (run apply first); any other value is the owner's and stays. Backs up settings.json to
     settings.json.bak before modifying. Run once to activate; inert until then.
@@ -502,7 +502,7 @@ trysm review <verb>
         GitHub prepares of the pull request into its base, and on every push to `main`. M must have exactly two
         parents, the first P (the base) and the second H (the head of the pull request), and P and H exactly one
         merge base B; a squash or rebase landing, or a direct push, is refused, never passed. The features are the
-        `<f>` of the paths `docs/playbook/works/<f>/spec.md` among the paths of B..H, each once; a
+        `<f>` of the paths `<wiki>/works/<f>/spec.md` (`<wiki>` is `docs/playbook` or `docs/trysm`) among the paths of B..H, each once; a
         merge that changes none has no feature and passes with the outcome `no-feature`. Each feature is checked as
         `review check --feature <f> --base B --head H` checks it, every one also after one clears, and the merge is
         reviewed when at least one feature's chain clears: a chain that clears covers every commit of B..H. When none
@@ -736,7 +736,7 @@ engine <verb>
 engine plugin-generate [--check]
     Engine verb, for who builds trysm: run it from a checkout as `OVERLAY_DIR=<repo-root> go run ./cmd/ plugin-generate`
     in `engine/`. It writes plugins/trysm/, the root of the Claude Code plugin, from the shipped skills and agents, the
-    output style, LICENSE, NOTICE, LICENSES/, the ask-first line of the owner rules, the builder-mode line, the hooks and the command `trysm` of a plugin install. Every file there but
+    output style, LICENSE, NOTICE, LICENSES/, the ask-first line of the owner rules, the builder-mode line, the hooks, the shell layer (`scripts/`, the scripts of `hooks/` and `rules.md`, copied from andresfrei/playbook v5.11.5 and kept in `engine/plugingen/shell/`; its scripts read the wiki folder `docs/playbook/` where a project holds it and `docs/trysm/` otherwise) and the command `trysm` of a plugin install. Every file there but
     .claude-plugin/ is the generator's: it removes what it did not write. --check writes nothing and names each file that
     is missing, differs or is not part of the plugin (exit 1). Any other argument is a usage error.
     The plugin it writes downloads its engine: `hooks/fetch-engine.sh`, the first SessionStart hook, puts the binary of
@@ -751,9 +751,22 @@ engine plugin-generate [--check]
     directory (`CLAUDE_CONFIG_DIR`, else `~/.claude`) already holds that line, as the owner rules block of `trysm apply`
     does, so a machine with both gets it once.
     A third SessionStart hook runs no engine either: when the build mode is `builder`, it prints `hooks/builder-mode.md`, one line that says
-    to launch `trysm:builder`, not `playbook:builder`, with the `Spec:` line the guard asks for; in any other mode it prints nothing. The mode
+    to launch `trysm:builder`, not the `builder` of another plugin, with the `Spec:` line the guard asks for; in any other mode it prints nothing. The mode
     is the last line that holds nothing but `Build mode: <word>` (a list marker may come first) in the `CLAUDE.local.md` of the project, else in
     the `CLAUDE.md` of the Claude directory, so the local file wins. The line is a constant of the generator (trysm-first-use-1, -7).
+    The hooks of the playbook layer, copied with its shell from andresfrei/playbook v5.11.5 (trysm-standalone-2), run no engine either:
+    each is a script of `hooks/` that `sh` runs. `session-start.sh` and `adopt.sh` (SessionStart) print the rules and the README of the
+    project's wiki, and recommend `/trysm:audit` while the project has no wiki or no audit. `ask.sh` (PreToolUse, Bash, 13 filters: `git push`,
+    `gh pr create`, `gh pr merge`, `gh release create|edit|delete|upload` and `gh api`, each also with options before the verb) asks before
+    a delivery and blocks the call when it fails. `commit-check.sh` (PreToolUse, Bash, `git commit*` and `git * commit*`) denies a commit
+    when the check of the wiki fails. `capture.sh` (PostToolUse, AskUserQuestion) appends each answered dialog to `dialogs.jsonl` in the
+    plugin's data folder, on every install, after a best-effort filter (`scripts/redact.sed`) covers what looks like a secret; the variable
+    `PLAYBOOK_CAPTURE=off`, set in the `env` key of a settings file, stops it. The wiki folder is the one `scripts/wiki-dir.sh` names: `docs/playbook/` where a project holds it, `docs/trysm/`
+    otherwise (trysm-standalone-3, -4, -9). The options `language`, `clean_sessions` and `builder_questions`, declared as `userConfig` in
+    plugin.json, reach `session-start.sh` as `CLAUDE_PLUGIN_OPTION_<KEY>`; the variables `PLAYBOOK_DRIVEN_BY` and `PLAYBOOK_CAPTURE` keep their names. The manifest declares `engines.claude-code` `>=2.1.337`, the floor of the hook fields (`if`, `onFailure`) and the `userConfig` options these hooks use.
+    The skills of the playbook layer, copied from the same release, are `define`, `close`, `audit`, `audit-learning`, `permissions`, `presets`, `release`, `suggest` and `update`, with the agent `auditor` that `audit` launches (trysm-standalone-2): the first four and `suggest` keep their rules in `SKILL.md` and their steps in `references/steps.md`, so that the body stays within the lint budget and the lint baseline does not grow (trysm-standalone-14); `audit` also keeps the steps of its first run in `references/first-run.md`. They read the wiki folder with `scripts/wiki-dir.sh`, and spell no name of playbook but the credit line of each `SKILL.md` and of `agents/auditor.md`.
+    `update` updates `trysm@<marketplace>`, and `suggest` sends its issue to the repository that the field `repository` of `plugin.json` names, with the issue forms `suggest-bug.yml` and `suggest-idea.yml` of `.github/ISSUE_TEMPLATE/` (trysm-standalone-19). `permissions` and `presets` keep a preset in `presets/NAME/` of the folder that `scripts/presets.sh base` prints: `$PLAYBOOK_HOME` when it is set, else `~/.claude/playbook` where it exists, else `~/.claude/trysm` (trysm-standalone-18).
+    The manifest of the plugin declares no `dependencies`, and the marketplace no `allowCrossMarketplaceDependenciesOn`, since the plugin carries the playbook layer itself and needs no other plugin (trysm-standalone-1). An install that held `playbook@playbook` when this version arrived keeps it until `claude plugin prune` removes it (`acceptance.sh` runs the update and the prune, U7 of trysm-standalone), and while both plugins are enabled their hooks run in parallel with no de-duplication (docs `hooks.md`), so both print the rules and both ask before a delivery. trysm does not detect it (trysm-standalone-5); the README tells that user to run `claude plugin prune`, or `claude plugin uninstall playbook@playbook` for a copy installed by hand, and `claude plugin marketplace remove playbook` for its marketplace.
     The two `propagate` hooks name the plugin's copy of their contract (`--contract-path`), so the row they write in
     `.atl/skill-registry.md` points at a file that exists: a project of a plugin install holds no `skills/_shared/`.
 
@@ -1144,16 +1157,16 @@ engine roles builder-guard
     The plugin's hooks run it, and the two entries of gate-task, with `--plugin`: they then judge only the plugin's own
     agents, so "trysm:builder" is guarded and given the contracts, and an agent named "builder" is the user's and is left
     alone. The
-    prompt must hold exactly one line `Spec: docs/playbook/works/<work>/spec.md, <unit>[, <unit>...]` (the path is absolute,
+    prompt must hold exactly one line `Spec: <wiki>/works/<work>/spec.md, <unit>[, <unit>...]` (`<wiki>` is `docs/playbook` or `docs/trysm`, the folder of the project's wiki; the path is absolute,
     or relative to the root of the git worktree that holds the session cwd; a relative path that leaves the worktree,
     or one with no git repository holding the cwd, is refused). Each cited unit is exactly one row of the `## Units`
     table of that spec, a line that starts `| <unit> |`. A unit id is a word of letters, digits,
     `.`, `-` and `_` that starts with a letter or a digit and holds at least one digit, such as `U1`, `1b`, `A3`, `U5.1`
     or `gate-validation-U1`. It is matched whole: `1` is the row `| 1 |` and not the row `| U1 |`.
     An id of the form `U1` counts in any table of the `## Units` section; any other id counts only in its first table.
-    Defining the work with `/playbook:define` writes the spec and its units; the builder never writes them. Every builder launch needs a unit, review fix rounds included. A denial says
+    Defining the work with `/trysm:define` writes the spec and its units; the builder never writes them. Every builder launch needs a unit, review fix rounds included. A denial says
     why and to define the work first, then to launch the builder with the line
-    `Spec: docs/playbook/works/<work>/spec.md, <unit>`. The launch is not held to a workflow.
+    `Spec: <wiki>/works/<work>/spec.md, <unit>`, where `<wiki>` is `docs/playbook` or `docs/trysm`. The launch is not held to a workflow.
     Once the call is decoded as a builder launch, every failure denies: a spec that cannot be read (not found, not
     a regular file, a link, over 8 MiB), a prompt that cites nothing, an internal error. Input it cannot decode, or a
     failing stdin, is allowed with one line on stderr, because denying it would block every Agent call of the session.

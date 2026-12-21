@@ -90,6 +90,31 @@ func TestFeaturesOfNamesTheWorksWhoseSpecTheChangeTouches(t *testing.T) {
 	}
 }
 
+// A work of a project that starts with trysm is a feature as one of docs/playbook is, and a work of both folders is
+// one feature (trysm-standalone-24).
+func TestFeaturesOfReadsTheWorksOfEitherWikiFolder(t *testing.T) {
+	got, err := review.FeaturesOf([]string{
+		"docs/trysm/works/a/spec.md", "docs/playbook/works/b/spec.md", "docs/trysm/works/b/spec.md",
+		"docs/trysm/works/a/decisions.md", "docs/trysm/works/sub/c/spec.md", "docs/other/works/d/spec.md",
+		"src/trysm/works/e/spec.md",
+	})
+
+	if err != nil || !reflect.DeepEqual(got, []string{"a", "b"}) {
+		t.Errorf("FeaturesOf() = %q, %v; want [a b] in order, each once", got, err)
+	}
+}
+
+func TestFeaturesOfRefusesABadNameOfADocsTrysmWork(t *testing.T) {
+	bad := "-bad"
+
+	got, err := review.FeaturesOf([]string{"docs/trysm/works/" + bad + "/spec.md"})
+
+	want := "docs/trysm/works/" + bad + "/spec.md: " + review.CheckFeature(bad).Error()
+	if !errors.Is(err, review.ErrInvalidFeature) || err == nil || err.Error() != want || got != nil {
+		t.Errorf("FeaturesOf() = %q, %v; want no names and the refusal %q", got, err, want)
+	}
+}
+
 func TestFeaturesOfGivesNoFeatureForPathsThatAreNoWorkSpec(t *testing.T) {
 	got, err := review.FeaturesOf([]string{"README.md", "odd/tasks/x.md", "docs/playbook/works/x/decisions.md"})
 

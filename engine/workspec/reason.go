@@ -9,9 +9,16 @@ import (
 // guardPrefix and guardAdvice frame every reason into the one message of a denial.
 const (
 	guardPrefix = brand.Name + " builder guard: "
-	guardAdvice = `. The builder never designs: define the work and its units first (/playbook:define), ` +
-		`then launch the builder with the line "Spec: docs/playbook/works/<work>/spec.md, <unit>" in its prompt. ` +
+	guardAdvice = `. The builder never designs: define the work and its units first (/` + brand.Name + `:define), ` +
+		`then launch the builder with the line "` + SpecLine + `" in its prompt, where ` + WikiNote + `. ` +
 		`This guard reads text only, so it is a speed bump, not a security boundary.`
+)
+
+// SpecLine is the line a builder prompt holds, and WikiNote says what its <wiki> is: the wiki folder of the project,
+// which the guard does not resolve, since a denial is worded with no repository (trysm-standalone-24, -25).
+const (
+	SpecLine = "Spec: <wiki>/works/<work>/spec.md, <unit>"
+	WikiNote = "<wiki> is " + brand.OldWikiDir + " or " + brand.WikiDir + ", the folder of the project's wiki"
 )
 
 // Message is the whole text of a denial: the reason, and what to do.
@@ -19,9 +26,9 @@ func Message(r Reason) string { return guardPrefix + string(r) + guardAdvice }
 
 // The reasons that need nothing from the document.
 const (
-	ReasonNoCitation    Reason = `the prompt cites no unit (it has no line "Spec: docs/playbook/works/<work>/spec.md, <unit>")`
+	ReasonNoCitation    Reason = `the prompt cites no unit (it has no line "` + SpecLine + `")`
 	ReasonManyCitations Reason = `the prompt has more than one "Spec:" line`
-	ReasonBadCitation   Reason = `the "Spec:" line does not name a work spec docs/playbook/works/<work>/spec.md and at least one unit id, a word with a digit`
+	ReasonBadCitation   Reason = `the "Spec:" line does not name a work spec <wiki>/works/<work>/spec.md and at least one unit id, a word with a digit`
 	ReasonInternal      Reason = "the guard hit an internal error and could not check this launch"
 )
 

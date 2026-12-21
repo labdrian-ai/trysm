@@ -108,8 +108,8 @@ func pluginAskFirstEntry() map[string]interface{} {
 }
 
 // PluginBuilderModeFile is the path, under the plugin's root, of the line that tells a session with the build
-// mode `builder` which builder to launch (trysm-first-use-1). With playbook installed too, the name `builder`
-// is that of `playbook:builder`, which the guard does not judge (trysm-cleanup-10).
+// mode `builder` which builder to launch (trysm-first-use-1). With another plugin that has a `builder`
+// installed too, the name is that of its agent, which the guard does not judge (trysm-cleanup-10).
 const PluginBuilderModeFile = "hooks/builder-mode.md"
 
 // pluginBuilderModeCommand prints the line only in the build mode `builder`. A mode is a line that holds nothing
@@ -127,6 +127,54 @@ func pluginBuilderModeEntry() map[string]interface{} {
 		"type":    "command",
 		"command": pluginBuilderModeCommand(),
 	}}}
+}
+
+// The hooks of the playbook layer, copied with its shell from andresfrei/playbook v5.11.5 (trysm-standalone-1, -2).
+// They run no engine: each is a script of the plugin that sh runs, so they work in the session that downloads the
+// engine too. A hook with an "if" runs only for a command that matches it; Claude Code lets through a command
+// that holds $(), backticks or $VAR, and the script itself decides whether the command delivers (ask.sh).
+const pluginShellHookDir = pluginRoot + "/hooks/"
+
+// shellHook is a command hook that runs the script name of the plugin's hooks folder.
+func shellHook(name string, filter string, block bool) map[string]interface{} {
+	hook := map[string]interface{}{"type": "command", "command": `sh "` + pluginShellHookDir + name + `"`}
+	if filter != "" {
+		hook["if"] = "Bash(" + filter + ")"
+	}
+	if block {
+		hook["onFailure"] = "block"
+	}
+	return hook
+}
+
+// shellAskFilters are the commands that ask.sh judges: a push, a pull request created or merged, a release
+// created, edited, deleted or uploaded to, and a gh api call, each also with options before the verb. The script
+// asks only when the command delivers (ask-gh-api-1).
+var shellAskFilters = []string{
+	"git push*", "git * push*",
+	"gh pr create*", "gh pr merge*", "gh * pr create*", "gh * pr merge*",
+	"gh release create*", "gh release edit*", "gh release delete*", "gh release upload*", "gh * release *",
+	"gh api*", "gh * api*",
+}
+
+// shellCommitFilters are the commands that commit-check.sh judges.
+var shellCommitFilters = []string{"git commit*", "git * commit*"}
+
+// pluginShellHooks are the entries of the playbook layer, by event. The SessionStart entry holds two hooks, as
+// upstream's does; the PreToolUse one is one entry for Bash, whose hooks are filtered by "if".
+func pluginShellHooks() map[string][]interface{} {
+	var bash []interface{}
+	for _, filter := range shellAskFilters {
+		bash = append(bash, shellHook("ask.sh", filter, true))
+	}
+	for _, filter := range shellCommitFilters {
+		bash = append(bash, shellHook("commit-check.sh", filter, false))
+	}
+	return map[string][]interface{}{
+		"SessionStart": {map[string]interface{}{"hooks": []interface{}{shellHook("session-start.sh", "", false), shellHook("adopt.sh", "", false)}}},
+		"PreToolUse":   {map[string]interface{}{"matcher": "Bash", "hooks": bash}},
+		"PostToolUse":  {map[string]interface{}{"matcher": "AskUserQuestion", "hooks": []interface{}{shellHook("capture.sh", "", false)}}},
+	}
 }
 
 // homeContract finds a shared contract an entry names under the home, quoted after $HOME or bare
@@ -169,6 +217,9 @@ func pluginCommand(command string) string {
 // PluginHooks is the content of the plugin's hooks/hooks.json.
 func PluginHooks() ([]byte, error) {
 	hooks := map[string][]interface{}{"SessionStart": {pluginDownloadEntry(), pluginAskFirstEntry(), pluginBuilderModeEntry()}}
+	for event, entries := range pluginShellHooks() {
+		hooks[event] = append(hooks[event], entries...)
+	}
 	for _, family := range installedFamilies {
 		for _, spec := range family.specs {
 			entry := family.build(pluginPlaceholder, spec)
