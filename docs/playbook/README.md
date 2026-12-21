@@ -4,7 +4,6 @@ A harness for one developer who works with Claude Code: it defines a change and 
 
 ## Open work
 
-- [trysm-standalone](works/trysm-standalone/spec.md): trysm without playbook, accepted 2026-12-19, on the branch `feat/trysm-standalone` (one pull request for the whole work); next, the owner's merge and the release, then U8 (U1 to U7 done; PR #857, CI green).
 - [trysm-announce](works/trysm-announce/spec.md): LinkedIn post (trysm-announce-8), posted 2026-12-15; next, answer its reports on 2026-12-29 (U4).
 
 ## Closed works
@@ -17,4 +16,4 @@ In [works/README.md](works/README.md), newest first; each spec's "Left open" hol
 - [technology.md](technology.md): versions, how a change is checked, delivery.
 - [skills.md](skills.md): what the agent uses to build this repository.
 
-Last audit: 2026-12-16, after work builder-guard-fail-closed. Contradictions: 3, 3.
+Last audit: 2026-12-21, after work trysm-standalone. Contradictions: 2, 2.
