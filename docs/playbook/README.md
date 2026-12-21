@@ -4,7 +4,7 @@ A harness for one developer who works with Claude Code: it defines a change and 
 
 ## Open work
 
-- [trysm-productivity](works/trysm-productivity/spec.md): measures output and cost per unit, then cuts; next, U1, the baseline.
+- [trysm-productivity](works/trysm-productivity/spec.md): measures output and cost per unit, then cuts; U1 baseline done, next: pick the first cut and define U2.
 - [trysm-announce](works/trysm-announce/spec.md): LinkedIn post (trysm-announce-8), posted 2026-12-15; next, answer its reports on 2026-12-29 (U4).
 
 ## Closed works
