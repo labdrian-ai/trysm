@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "5795bbf968d01ffdff3e7de9decd234f6e7a6f7c",
+    "head": "19436891c2dafc68444f1221a94c405375c393fd",
+    "diff_sha256": "95b709f963eff65f142d9be28997541f32fea97889cf27880e9dbcb0b4bff0bf",
+    "paths": [
+      "agents/auditor.md",
+      "engine/plugingen/skills_audit_batch_test.go",
+      "plugins/trysm/agents/auditor.md",
+      "plugins/trysm/skills/audit/references/steps.md",
+      "skills/audit/references/steps.md"
+    ]
+  },
+  "rows": [
+    "risk-line"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "5795bbf968d01ffdff3e7de9decd234f6e7a6f7c",
+      "head": "19436891c2dafc68444f1221a94c405375c393fd",
+      "diff_sha256": "95b709f963eff65f142d9be28997541f32fea97889cf27880e9dbcb0b4bff0bf"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "agents/auditor.md",
+        "engine/plugingen/skills_audit_batch_test.go",
+        "plugins/trysm/agents/auditor.md",
+        "plugins/trysm/skills/audit/references/steps.md",
+        "skills/audit/references/steps.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "agents/auditor.md:13",
+        "claim": "The awk template prints FNR relative to each file, but with `awk '{...}' f1 f2 ...` it works only if the explorer substitutes real paths; more importantly, it is the sole prescribed reading command and the prompt tells the explorer to read the whole part before checking anything. For large parts (wiki with many files) this loads everything into one output that may be truncated by the tool's output limit, so the explorer can silently miss files or lines it used to read file by file, producing missed findings. No fallback is given for truncated output.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "agents/auditor.md:13"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "WARNING",
+        "location": "agents/auditor.md:13",
+        "claim": "The prompt says to list files with the Glob tool and check statements with `rg`, but step 1 of the same file still says to run only commands that read and the agent's tool allowance is not shown to include Glob/Grep. If the agent's tools list in the frontmatter lacks Glob or Grep, the instruction misleads. Also `rg` may not be installed, with no fallback to Grep. The diff does not show the frontmatter, so this is unverified.",
+        "evidence_class": "inferential",
+        "causal_disposition": "unknown",
+        "proof_refs": [
+          "agents/auditor.md:13"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "SUGGESTION",
+        "location": "engine/plugingen/skills_audit_batch_test.go:55-59",
+        "claim": "The test denies the substrings `ls`, `cat`, etc. only in backticked form, so it pins nothing about the unquoted use of denied commands, and the awk command itself is not checked against the hook; the claim that awk is not denied is asserted in a comment without verification. The test also pins prose strings verbatim, so any rewording fails it.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/skills_audit_batch_test.go:55-59"
+        ]
+      }
+    ],
+    "evidence": [
+      "The diff changes the auditor prompt (both copies are identical: index 91d2af01..057f8110) and the steps.md copies (both identical: 9f3292e4..029beced), so source and plugin copies agree.",
+      "The awk command in the prompt is a valid awk invocation; FILENAME and FNR are standard.",
+      "The change only adds guidance on batching; the findings format and the no-findings rule are kept."
+    ]
+  }
+}
