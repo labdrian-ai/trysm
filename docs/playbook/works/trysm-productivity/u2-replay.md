@@ -47,7 +47,7 @@ Not findings: the four returns all say that `CLAUDE.md` has no `Checks` line and
 
 ## Checks of the unit, at `19436891`
 
-- `go test ./...` in `engine/`: 72 packages `ok` and 1 `FAIL`, `engine/skills`, test `TestRegistryLockE2E_ValidateLeavesTheRealTreeUntouched`: `[APPROVAL_STALE] audit`, the record of `skills/audit/.approval.json` is stale because the skill changed. The same test passes at `5795bbf9`. Approving the skill is the step reserved to the owner (`trysm skills approve --id audit`), so the suite stays red until it is done.
+- `go test ./...` in `engine/` at `19436891`: 72 packages `ok` and 1 `FAIL`, `engine/skills`, test `TestRegistryLockE2E_ValidateLeavesTheRealTreeUntouched`: `[APPROVAL_STALE] audit`, the record of `skills/audit/.approval.json` was stale because the skill changed. The same test passes at `5795bbf9`. The main session then read the three files of the skill, ran `trysm skills approve --id audit --approver agent:claude` (commit `56fe38af`) and ran the suite again: 73 packages `ok`, none failed.
 - `plugin-generate --check`: `OK (plugins/trysm matches its sources)`.
 - The new tests, `TestTheAuditExplorerKeepsWhatItReadsAndReturns` (passed before the text) and `TestTheAuditExplorerReadsInBatches` (failed before it, passes now), and `go vet ./plugingen/` pass; gofmt of Go 1.21 over `engine/` prints nothing.
 
