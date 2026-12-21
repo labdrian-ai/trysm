@@ -33,6 +33,13 @@ A missing default root is skipped; an explicit missing root is an error.
   --skip-work NAME   Leave a work out, as a holder of rule rows and as a source of later rows (repeatable)
   --ids              Add the IDs of the later rows to each line
   --json             Print exactly LoopReport.JSON(); stats stay on stderr
+
+       telemetry units [--claude-root DIR]... [--repo DIR] [--project TEXT]... [--since YYYY-MM-DD] [--json]
+  --claude-root DIR  Claude logs (default $HOME/.claude/projects); repeat it for each instance that ran the repository
+  --repo DIR         Repository whose work specs and git history say when each unit was closed (default .)
+  --project TEXT     Only the projects whose folder name holds TEXT; repeat it for each checkout or clone of the repository
+  --since YYYY-MM-DD Report the units closed on or after that day, and leave out the calls before it
+  --json             Print exactly UnitReport.JSON(); stats stay on stderr
 `
 
 func main() {
@@ -47,6 +54,9 @@ func run(args []string, stdout, stderr io.Writer, home string) int {
 	}
 	if len(args) > 0 && args[0] == "loop" {
 		return runLoop(args[1:], stdout, stderr)
+	}
+	if len(args) > 0 && args[0] == "units" {
+		return runUnits(args[1:], stdout, stderr, home)
 	}
 	if len(args) == 0 || args[0] != "report" {
 		return badUsage()

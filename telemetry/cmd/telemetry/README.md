@@ -116,3 +116,26 @@ rows. `--json` emits the library's complete `LoopReport.JSON()` (`later` is alwa
 Only IDs, works, dates, one flag and counts are emitted, never the text of a row.
 
 The tests use a temporary repository and a replaced git reader; there is no golden file.
+
+# telemetry units
+
+Run `telemetry units [--claude-root DIR]... [--repo DIR] [--project TEXT]... [--since YYYY-MM-DD] [--json]`.
+`--claude-root` (default `$HOME/.claude/projects`) and `--project` repeat: each root is read in turn, and a call
+is kept when its project folder holds any of the texts (all of them with none). `--repo` (default `.`) is the
+repository whose `docs/playbook/works` folders and `git log` say when each unit was closed; a missing works
+folder or a failed `git log` exits 1. `--since` keeps the units closed on or after the day, and leaves out the
+calls before it that no kept window holds. An invalid flag, an argument or a `--since` that is not a day exits
+2 with the same usage; a missing log root, or no call that matches the projects, exits 1.
+
+The stats line on stderr is `claude: files=F lines=L calls=C ...` for each root, then
+`units: calls=K of C windows=W closed=U works=N` (K kept by the projects, C read, W windows kept by `--since`,
+U units the specs wrote as done, N work folders).
+
+Human output has one row for each window (the work, its units, the day it closed, the calls, the context read
+and the context for each unit, the questions, the share of the context read by subagents, the sessions that made
+the calls and `yes` when the window is partial), the table of calls in a window, outside every window and
+ambiguous, and the summary lines: the calls left out by `--since`, the units closed, the sessions with how many
+closed 0, 1, 2 and 3 or more units, the units closed per session, and the context read and the questions asked
+for each unit. `--json` emits the library's complete `UnitReport.JSON()`, with the opening time of each window and
+the usage of each agent type. Only counts, work and unit names, commit hashes and times are emitted, never the
+text of a message or of a tool call. The rule that closes a unit and assigns a call is in `telemetry/README.md`.

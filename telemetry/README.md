@@ -12,6 +12,7 @@ go run ./cmd/telemetry report --prices prices.json --top 5
 go run ./cmd/telemetry reviews --repo ..      # review yield and fix rounds of a repository
 go run ./cmd/telemetry reviews --repo .. --json
 go run ./cmd/telemetry loop --repo .. --skip-work NAME --ids   # rows of the audit-learning rules and the rows after them
+go run ./cmd/telemetry units --repo .. --claude-root DIR --project TEXT --since 2026-12-09   # context read and questions asked for each unit closed
 ```
 
 Usage details, exit codes and the price-table format: `cmd/telemetry/README.md`.
@@ -37,9 +38,17 @@ Counts are grouped by feature (the folder name), by month, and for the fix commi
 
 It decides nothing: whether a later row is a recurrence of the rule, and whether a row names a rule of the loop at all, is read by a person (`docs/playbook/works/self-improvement-loop/baseline.md` says how it was counted).
 
+`units` reads three things (work `trysm-productivity`, unit U1):
+
+- The git history of the repository, with one read-only `git log -p` from HEAD over `docs/playbook/works/*/spec.md`: a unit is *closed* by the first commit that adds a line writing it as done, either a row of the units table whose state cell starts with `Done`, `Built` or `Closed`, or a progress bullet that opens with the unit and the word (`- U2, 2026-12-15: done on ...`, `- U10, U11 and U14 done on ...`). The commit time is the committer's. The first commit that touched a spec is the start of its work. A unit that the spec wrote in some other way is not closed for the report, and a unit that only a branch outside HEAD closed is not in it.
+- The window of a unit is the time from the previous closing commit of the work (or the start of the work) to its own, `(start, end]`; units closed by one commit share one window and one row. The log lines come from every `--claude-root` and every `--project` (a repository can be several folders: its checkout, its worktrees and a clone of it), main thread and subagents, with the time of each call.
+- A call goes to the window that holds its time. A call on a branch that names a work (the rule of `--works` above) can only go to a window of that work; one on any other branch goes to the only window that holds its time, and is *ambiguous* when two or more do. A call no window holds is *outside*. A call is in one place only, and the windows plus outside plus ambiguous add up to the total. A call from before `--since` that no window holds is left out and counted apart.
+
+For each window it reports the calls, the context read (input, cache read and cache write tokens), the output, the questions (the `AskUserQuestion` tool calls of the messages, so a question asked in plain text is not counted), the split between main thread and subagents, the usage of each agent type and the number of sessions that made the calls; a window is *partial* when it opens before the first log read. Over the whole period it reports the sessions (a session id, subagents included, with the span from its first call to its last), the units closed inside the span of one session and outside every span, and how many sessions closed 0, 1, 2 and 3 or more units. It decides nothing about which unit a call was *for*: the window is the derivation (trysm-productivity-4), and its coarseness shows in the share of calls that are outside or ambiguous.
+
 ## Guarantees
 
-- Logs are opened read-only; output never contains conversation or tool content. The review report holds counts, category keys, feature names, months and one date, and the cost report adds branch names, work names and unit names, and never the text of a finding, a verdict, a location, a command, an output or a file path (the readers do not decode those fields).
+- Logs are opened read-only; output never contains conversation or tool content. Of a content block the reader decodes only its type, its id and the name of the tool it calls, to count the `AskUserQuestion` calls. The review report holds counts, category keys, feature names, months and one date, and the cost report adds branch names, work names and unit names, and never the text of a finding, a verdict, a location, a command, an output or a file path (the readers do not decode those fields).
 - No network access. No built-in prices: unknown cost prints `n/a`, an estimate is marked `~`.
 - Unchanged input gives byte-identical output. The only process it starts is `git log` (with `GIT_OPTIONAL_LOCKS=0`), and only for `reviews` and `loop`. `loop` prints IDs, works, dates and counts, never the text of a row.
 
@@ -53,4 +62,6 @@ It decides nothing: whether a later row is a recurrence of the rule, and whether
 | `reviews.go` | Review results, verifier verdicts and fix rounds, counted by feature and month |
 | `history.go` | The two `git log` queries and their parsers |
 | `loop.go` | The rows an `audit-learning` commit added, and the later rows of other works |
-| `cmd/telemetry` | The `report`, `reviews` and `loop` commands |
+| `unitcommits.go` | The unit closes and work starts that the history of the specs holds |
+| `units.go` | The windows of the closing commits, the assignment of each call to one window, and the session counts |
+| `cmd/telemetry` | The `report`, `reviews`, `loop` and `units` commands |
