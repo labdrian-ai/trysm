@@ -109,6 +109,7 @@ type SessionStats struct {
 type UnitReport struct {
 	Since     string       `json:"since"`
 	LogStart  string       `json:"log_start"`
+	LogEnd    string       `json:"log_end"` // the last call read: the logs are live, so a later run reads more
 	Before    int64        `json:"calls_before_since"`
 	Units     int          `json:"units_closed"`
 	Rows      []UnitRow    `json:"windows"`
@@ -147,6 +148,7 @@ type UnitAggregator struct {
 	total    Usage
 	before   int64
 	logStart time.Time // the first call, whatever its day: a window that opens before it is partial
+	logEnd   time.Time
 	spans    map[string]*span
 }
 
@@ -170,6 +172,9 @@ func NewUnitAggregator(windows []Window, works []string, since time.Time) *UnitA
 func (u *UnitAggregator) Add(c Call) {
 	if !c.At.IsZero() && (u.logStart.IsZero() || c.At.Before(u.logStart)) {
 		u.logStart = c.At
+	}
+	if c.At.After(u.logEnd) {
+		u.logEnd = c.At
 	}
 	hit, n := -1, 0
 	if !c.At.IsZero() {
@@ -234,6 +239,7 @@ func (u *UnitAggregator) Report() UnitReport {
 	}
 	if !u.logStart.IsZero() {
 		r.LogStart = u.logStart.UTC().Format(time.RFC3339)
+		r.LogEnd = u.logEnd.UTC().Format(time.RFC3339)
 	}
 	for i, w := range u.windows {
 		a := u.accs[i]

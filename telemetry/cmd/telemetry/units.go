@@ -133,7 +133,7 @@ func humanUnits(out io.Writer, r telemetry.UnitReport) error {
 	if since == "" {
 		since = "the start of the logs"
 	}
-	fmt.Fprintf(w, "Units closed since %s; the log starts at %s\n", since, r.LogStart)
+	fmt.Fprintf(w, "Units closed since %s; the logs hold calls from %s to %s\n", since, r.LogStart, r.LogEnd)
 	fmt.Fprintln(w, "Work\tUnits\tClosed\tCalls\tContext\tCtx/unit\tQuestions\tSub ctx\tSessions\tPartial\t")
 	var inWindows telemetry.Usage
 	for _, row := range r.Rows {
