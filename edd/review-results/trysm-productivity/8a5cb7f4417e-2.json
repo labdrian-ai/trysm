@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "7fba82428ae6dd1604f9f933e5f7903f317abbc3",
+    "head": "8a5cb7f4417eff512ca4eb3ed299e663f7eed6b6",
+    "diff_sha256": "09dc799ec44fd04d3ad869dc62ef2bcce66878bff27178f61557d6b621cb77f0",
+    "paths": [
+      "docs/playbook/works/trysm-productivity/u3-ci-watch.md",
+      "engine/plugingen/skills_close_ci_test.go",
+      "plugins/trysm/skills/close/references/steps.md",
+      "skills/close/references/steps.md"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "7fba82428ae6dd1604f9f933e5f7903f317abbc3",
+      "head": "8a5cb7f4417eff512ca4eb3ed299e663f7eed6b6",
+      "diff_sha256": "09dc799ec44fd04d3ad869dc62ef2bcce66878bff27178f61557d6b621cb77f0"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/playbook/works/trysm-productivity/u3-ci-watch.md",
+        "engine/plugingen/skills_close_ci_test.go",
+        "plugins/trysm/skills/close/references/steps.md",
+        "skills/close/references/steps.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "skills/close/references/steps.md:5",
+        "claim": "The new retry rules have no usable delay. For `no checks reported`, the retry is \"run the command once more\", and it runs at once. A run that has just been pushed may still not exist a second later, so the agent stops and says \"no check has started\" when checks would have appeared a moment later. For the empty `gh run list`, the delay is \"after the next call of another task\". That is undefined when no other task is pending, and an agent can read it as an immediate retry or as permission to stop. The two retries are also worded differently for the same situation.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "skills/close/references/steps.md:5 \"run the command once more; when it prints that again, say that no check has started and stop\"",
+          "skills/close/references/steps.md:5 \"run it once more after the next call of another task\""
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "SUGGESTION",
+        "location": "skills/close/references/steps.md:5",
+        "claim": "The text defines `exit=1` as \"a check failed or `gh` could not read the checks\", and says the table or error after it tells which. The watch's output goes to /dev/null, so `no checks reported` also surfaces only from the final `gh pr checks <n>`, after an `exit=1` line (or another nonzero code). That third case is covered by a separate sentence placed elsewhere, so the `exit=1` definition is incomplete and a reader may take it for a failed check. The record admits that neither this case nor the message was reproduced.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "skills/close/references/steps.md:5 \"and `exit=1` when a check failed or `gh` could not read the checks\"",
+          "docs/playbook/works/trysm-productivity/u3-ci-watch.md Not verified: message `no checks reported` is not reproduced"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "SUGGESTION",
+        "location": "docs/playbook/works/trysm-productivity/u3-ci-watch.md:7",
+        "claim": "The record says the four text changes were not re-run \"since they change words and not commands\". The pick of the run named `CI` and the new retry and stop rules change what the agent executes and when it stops. The tests pin only the wording, not that a run follows it. The record's own Not verified section says the CI pick was exercised on one commit and the stop rules were not run at all.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "docs/playbook/works/trysm-productivity/u3-ci-watch.md: \"the sections below were not run again for them since they change words and not commands\"",
+          "engine/plugingen/skills_close_ci_test.go: new tests use strings.Contains on the step text and the record"
+        ]
+      }
+    ],
+    "evidence": [
+      "Compared the head text of step 1 with the base and with the new tests; the plugin and source copies are identical (same blob index 812e8de9).",
+      "The shell sequence `watch >/dev/null 2>&1; echo \"exit=$?\"; gh pr checks <n>` captures the watch's exit code correctly, since `$?` is read right after the watch.",
+      "The 600000 ms timeout and the 10-minute limit are consistent with each other in the text.",
+      "The record's claims match its listed outputs, and it admits that the exact step command was not run on running checks."
+    ]
+  }
+}

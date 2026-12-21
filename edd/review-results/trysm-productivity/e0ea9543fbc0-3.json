@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "39b8bf10203b5a1d39a1a8ac9afc20ebad6c37f6",
+    "head": "e0ea9543fbc00c168e355fb98c3ecea446db6da0",
+    "diff_sha256": "c9c3e2da156f3ce15b6bd39d96c839dd24fafd91ba2ebfec18864c5d684b62ef",
+    "paths": [
+      "docs/playbook/works/trysm-productivity/u3-ci-watch.md",
+      "engine/plugingen/skills_close_ci_test.go",
+      "plugins/trysm/skills/close/references/steps.md",
+      "skills/close/references/steps.md"
+    ]
+  },
+  "rows": [
+    "risk-line"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "39b8bf10203b5a1d39a1a8ac9afc20ebad6c37f6",
+      "head": "e0ea9543fbc00c168e355fb98c3ecea446db6da0",
+      "diff_sha256": "c9c3e2da156f3ce15b6bd39d96c839dd24fafd91ba2ebfec18864c5d684b62ef"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/playbook/works/trysm-productivity/u3-ci-watch.md",
+        "engine/plugingen/skills_close_ci_test.go",
+        "plugins/trysm/skills/close/references/steps.md",
+        "skills/close/references/steps.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "skills/close/references/steps.md:5",
+        "claim": "The text says that when `gh` prints `no checks reported`, the agent should run the command once more, with no wait. The first `gh pr checks --watch` has its stderr sent to /dev/null, so the message shows only from the second plain `gh pr checks <n>`. Before that message the command prints `exit=1`, which the same step maps to 'one fails'. An agent can read this as a failure and stop. If it follows the retry sentence instead, an immediate rerun while the run has not started gets the same answer again. That brings back the call-per-look loop the unit set out to remove. The record says this case was never reproduced. The same text is in the plugin copy at plugins/trysm/skills/close/references/steps.md:5.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "skills/close/references/steps.md:5",
+          "plugins/trysm/skills/close/references/steps.md:5",
+          "docs/playbook/works/trysm-productivity/u3-ci-watch.md:94"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "WARNING",
+        "location": "skills/close/references/steps.md:5",
+        "claim": "For a push to `main`, the step says to 'find the run' with `gh run list --commit <sha> --json databaseId,name,status`, using the singular. The record shows this lists one run per workflow (Acceptance, Release Tagging, CI). Only the record, not the steps, says the run to wait for is the one named `CI`. An agent may watch the wrong workflow and report its result as the check. The step also does not cover an empty list right after a push, when no run has been created yet.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "skills/close/references/steps.md:5",
+          "docs/playbook/works/trysm-productivity/u3-ci-watch.md:56-59"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "WARNING",
+        "location": "docs/playbook/works/trysm-productivity/u3-ci-watch.md:9",
+        "claim": "S2 asks for the output of the command the steps name, run on checks that are still running. The record has no such output. The live run in section (a) used `--interval 10` with no redirect. The exact step command, with `--interval 30`, the redirect, echo and the second `gh pr checks`, was run only on checks that had already ended (section b). The record admits this in 'Not verified'. So the accepted check S2 is met only by a different command.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "docs/playbook/works/trysm-productivity/u3-ci-watch.md:9",
+          "docs/playbook/works/trysm-productivity/u3-ci-watch.md:32",
+          "docs/playbook/works/trysm-productivity/u3-ci-watch.md:93"
+        ]
+      },
+      {
+        "id": "F4",
+        "severity": "WARNING",
+        "location": "skills/close/references/steps.md:5",
+        "claim": "The steps state as fact two behaviors the record says were never run. First, that `run_in_background` 'has no limit'. Second, that a watch cut off at the 600000 ms timeout can be resumed in the background. They also say a failing check gives `exit=1` 'with the failed ones'. In fact the trailing plain `gh pr checks <n>` prints every check, and the `--watch` exit code on a failed check was not run. An agent steered by these claims has no fallback if the background run is also limited.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "skills/close/references/steps.md:5",
+          "docs/playbook/works/trysm-productivity/u3-ci-watch.md:95-96"
+        ]
+      },
+      {
+        "id": "F5",
+        "severity": "SUGGESTION",
+        "location": "docs/playbook/works/trysm-productivity/u3-ci-watch.md:32",
+        "claim": "Section (b) says the saved output 'is the same as the first run printed'. The output shown comes from a later repeat, and the first run's output was not saved. The sameness is asserted, not shown by the record's own output.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "docs/playbook/works/trysm-productivity/u3-ci-watch.md:32"
+        ]
+      },
+      {
+        "id": "F6",
+        "severity": "SUGGESTION",
+        "location": "engine/plugingen/skills_close_ci_test.go:116-139",
+        "claim": "The denied-command test reads only the first word of each backtick span split at `;`, `|` and `&&`. It does not catch a denied command used as an argument (`xargs grep`, `sh -c 'cat f'`), inside `$(...)`, or after `||` or a newline. Backtick parity also breaks on fenced code blocks. A later edit could tell an agent to run a hook-denied command and the test would still pass.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/skills_close_ci_test.go:116-139"
+        ]
+      }
+    ],
+    "evidence": [
+      "Step 1, head line 5 in both copies: `gh pr checks <n> --watch --interval 30 > /dev/null 2>&1; echo \"exit=$?\"; gh pr checks <n>` sends the watch's stderr to /dev/null. The `;` sequence always runs echo and the second call. `$?` is the watch's exit code.",
+      "u3-ci-watch.md lines 56-59 show three workflow runs for one commit. The steps do not say which one to pick.",
+      "u3-ci-watch.md lines 92-97 list the unverified claims: running checks with the exact command, `no checks reported`, exit 1 of `--watch`, the timeout and `run_in_background` limits.",
+      "The two steps.md copies share blob 39a127e5, so they are identical. Step 5's new sentence does not contradict the rest of the file."
+    ]
+  }
+}

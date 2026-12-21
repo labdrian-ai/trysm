@@ -116,3 +116,60 @@ rows. `--json` emits the library's complete `LoopReport.JSON()` (`later` is alwa
 Only IDs, works, dates, one flag and counts are emitted, never the text of a row.
 
 The tests use a temporary repository and a replaced git reader; there is no golden file.
+
+# telemetry units
+
+Run `telemetry units [--claude-root DIR]... [--repo DIR] [--project TEXT]... [--since YYYY-MM-DD] [--json]`.
+`--claude-root` (default `$HOME/.claude/projects`) and `--project` repeat: each root is read in turn, and a call
+is kept when its project folder holds any of the texts (all of them with none). `--repo` (default `.`) is the
+repository whose `docs/playbook/works` folders and `git log` say when each unit was closed; a missing works
+folder or a failed `git log` exits 1. `--since` keeps the units closed on or after the day, and leaves out the
+calls before it that no kept window holds. An invalid flag, an argument or a `--since` that is not a day exits
+2 with the same usage; a missing log root, or no call that matches the projects, exits 1.
+
+The stats line on stderr is `claude: files=F lines=L calls=C ...` for each root, then
+`units: calls=K of C windows=W closed=U works=N` (K kept by the projects, C read, W windows kept by `--since`,
+U units the specs wrote as done, N work folders).
+
+Human output has one row for each window (the work, its units, the day it closed, the calls, the context read
+and the context for each unit, the questions, the share of the context read by subagents, the sessions that made
+the calls and `yes` when the window is partial), the table of calls in a window, outside every window and
+ambiguous, and the summary lines: the calls left out by `--since`, the units closed, the sessions with how many
+closed 0, 1, 2 and 3 or more units, the units closed per session, and the context read and the questions asked
+for each unit. `--json` emits the library's complete `UnitReport.JSON()`, with the opening time of each window and
+the usage of each agent type. Only counts, work and unit names, commit hashes and times are emitted, never the
+text of a message or of a tool call. The rule that closes a unit and assigns a call is in `telemetry/README.md`.
+
+# telemetry launches
+
+Run `telemetry launches [--repo DIR] [--since YYYY-MM-DD] [--json]`. `--repo` (default `.`) is a repository
+whose `edd/review-results/` and git history are read; a missing results folder or a failed `git log` exits 1.
+`--since` keeps the reviewed commits made on or after the day. An invalid flag, an argument or a `--since` that
+is not a day exits 2 with the same usage.
+
+The stats line on stderr is `launches: commits=C heads=H not_in_history=N before_since=B`: the commits of the
+history, the heads kept, the heads whose commit the history no longer holds, and the heads of commits before
+`--since`.
+
+Human output has one line for each kind of commit (a risk item, `Risk: none`, no `Risk:` trailer) with its
+heads, launches, heads with a blind launch, and the findings as BLOCKER/CRITICAL/WARNING/SUGGESTION of the main
+launches, of the blind ones and of the blind ones in a file no main launch names, and then one row for each
+commit with a risk item. `--json` emits the library's complete `LaunchReport.JSON()`. Only counts, feature
+names, dates and the first 12 characters of a head are emitted, never a finding's text or location.
+
+# telemetry skills
+
+Run `telemetry skills [--claude-root DIR]... [--project TEXT]... [--skill NAME]... [--since YYYY-MM-DD] [--json]`.
+`--claude-root` and `--project` repeat and mean what they mean for `units`. `--skill` repeats and names a skill
+without its plugin (default `audit` and `close`). `--since` keeps the calls on or after the day. An invalid flag,
+an argument or a `--since` that is not a day exits 2 with the same usage; a missing log root, or no call that
+matches the projects, exits 1.
+
+The stats line on stderr is one `claude: ...` line for each root and `skills: calls=K of C`.
+
+Human output has one line for each skill (the runs, the calls, the context read, the context for each run, the
+context read by subagents and its share) and one row for each run (when it started, the skill, the minutes, why
+it ended, the calls, the context, the subagent context, the questions and the context of each agent type).
+`--json` emits the library's complete `SkillRunReport.JSON()`. Only counts, skill and agent names and times are
+emitted, never the text of a message or the arguments of a skill. The rule that cuts a run is in
+`telemetry/README.md`.

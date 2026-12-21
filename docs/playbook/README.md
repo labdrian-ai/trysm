@@ -4,6 +4,7 @@ A harness for one developer who works with Claude Code: it defines a change and 
 
 ## Open work
 
+- [trysm-productivity](works/trysm-productivity/spec.md): measures output and cost per unit, then cuts; U1 and U3 done, U2 closed with its check not met, next: the owner merges PR #859 and releases, then U4 measures 3 runs of `audit` and `close` after `trysm update`.
 - [trysm-announce](works/trysm-announce/spec.md): LinkedIn post (trysm-announce-8), posted 2026-12-15; next, answer its reports on 2026-12-29 (U4).
 
 ## Closed works

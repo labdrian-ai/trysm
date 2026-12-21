@@ -1,0 +1,32 @@
+{
+  "verdicts": [
+    {
+      "id": "F1",
+      "result": "not-reproduced",
+      "command": "cd /home/labdrian/labdrian-sdd-overlay-worktrees/review-fc611a7933dd && wc -c docs/reference.md docs/playbook/works/trysm-productivity/decisions.md docs/playbook/works/trysm-productivity/baseline.md docs/playbook/works/trysm-productivity/spec.md ; awk '{ printf \"%s:%d: %s\\n\", FILENAME, FNR, $0 }' docs/reference.md docs/playbook/works/trysm-productivity/decisions.md docs/playbook/works/trysm-productivity/baseline.md docs/playbook/works/trysm-productivity/spec.md",
+      "output": "wc -c printed 163689 total (121837 + 9312 + 20932 + 11608), which is well over 30,000. The awk call's tool result was a <persisted-output> block. It said 'Output too large (203.8KB). Full output saved to: /home/labdrian/.claude-instances/playbook/projects/-home-labdrian-labdrian-sdd-overlay/2c36dc81-fc98-4ac2-963b-07ad18aa14e6/tool-results/b8ufu7dgj.txt' and then showed 'Preview (first 2KB):'. The first visible prefix was docs/reference.md:1 and the last was docs/reference.md:27, followed by '...'. The cut is at the end only: no lines after the cut were visible and no span was dropped from the middle. All missing lines come after the last visible prefix, and the notice names the file that holds the full output. 'wc -l -c' on that file printed 1510 lines and 208680 bytes, which matches the 1510 lines of the four files. Nothing is lost from the middle, and reading the files after the last printed prefix (or the saved file) covers everything that is missing.",
+      "base_result": "not-run"
+    },
+    {
+      "id": "F2",
+      "result": "not-reproduced",
+      "command": "cd /home/labdrian/labdrian-sdd-overlay-worktrees/review-fc611a7933dd && wc -c docs/reference.md docs/playbook/works/trysm-productivity/decisions.md docs/playbook/works/trysm-productivity/baseline.md docs/playbook/works/trysm-productivity/spec.md ; awk '{ printf \"%s:%d: %s\\n\", FILENAME, FNR, $0 }' docs/reference.md docs/playbook/works/trysm-productivity/decisions.md docs/playbook/works/trysm-productivity/baseline.md docs/playbook/works/trysm-productivity/spec.md",
+      "output": "Same check as F1, so the same verdict. Total size was 163689 bytes. The tool result was 'Output too large (203.8KB). Full output saved to: .../tool-results/b8ufu7dgj.txt' with a 'Preview (first 2KB)' running from docs/reference.md:1 to docs/reference.md:27. The cut is at the end only and nothing is dropped from the middle. The saved file holds all 1510 lines (208680 bytes).",
+      "base_result": "not-run"
+    },
+    {
+      "id": "F3",
+      "result": "reproduced",
+      "command": "d=$(mktemp -d); cd \"$d\" && printf 'x\\n' > 'a=b.md' && printf 'y\\n' > c.md && awk '{ printf \"%s:%d: %s\\n\", FILENAME, FNR, $0 }' 'a=b.md' 'c.md'; echo \"exit=$?\"   (scratch /tmp/tmp.bJliAAE47f); base: git -C /home/labdrian/labdrian-sdd-overlay show 22095beaf5ec8f14629c617184f2b99f49cd4a6c:agents/auditor.md | grep -n awk",
+      "output": "Head: the command printed only 'c.md:1: y' and exit=0. a=b.md was skipped silently: no line came from it, nothing went to stderr and the exit status was zero. Base: line 13 (step 2) of agents/auditor.md at 22095bea has the same form, awk '{ printf \"%s:%d: %s\\n\", FILENAME, FNR, $0 }' f1 f2 ... ('List files with the Glob tool.', without the quoted-paths clause). Because the behaviour comes from the command, the same run gives the same result for base: 'c.md:1: y', exit=0, a=b.md skipped.",
+      "base_result": "reproduced"
+    },
+    {
+      "id": "F4",
+      "result": "not-run",
+      "command": "",
+      "output": "No deterministic check exists. F4 is a judgment about wording ('one Grep tool call' narrows the earlier 'as few calls as possible'), so I ran no check on head or on base.",
+      "base_result": "not-run"
+    }
+  ]
+}

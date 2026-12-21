@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "5795bbf968d01ffdff3e7de9decd234f6e7a6f7c",
+    "head": "19436891c2dafc68444f1221a94c405375c393fd",
+    "diff_sha256": "95b709f963eff65f142d9be28997541f32fea97889cf27880e9dbcb0b4bff0bf",
+    "paths": [
+      "agents/auditor.md",
+      "engine/plugingen/skills_audit_batch_test.go",
+      "plugins/trysm/agents/auditor.md",
+      "plugins/trysm/skills/audit/references/steps.md",
+      "skills/audit/references/steps.md"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "5795bbf968d01ffdff3e7de9decd234f6e7a6f7c",
+      "head": "19436891c2dafc68444f1221a94c405375c393fd",
+      "diff_sha256": "95b709f963eff65f142d9be28997541f32fea97889cf27880e9dbcb0b4bff0bf"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "agents/auditor.md",
+        "engine/plugingen/skills_audit_batch_test.go",
+        "plugins/trysm/agents/auditor.md",
+        "plugins/trysm/skills/audit/references/steps.md",
+        "skills/audit/references/steps.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "agents/auditor.md:13",
+        "claim": "The new step tells the explorer to print all files of its part with ONE Bash command and to read the whole part before checking. It gives no size bound and no fallback. The Bash tool truncates long output, so on a large part the later files may silently not arrive. The explorer can then check against content it never saw and return \"no findings\" or a missing-definition finding for text that exists. This works against S1 (the cut must not reduce what is read) and S3.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "agents/auditor.md:13",
+          "plugins/trysm/agents/auditor.md:13",
+          "skills/audit/references/steps.md:3"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "WARNING",
+        "location": "agents/auditor.md:13",
+        "claim": "The batch form `awk '...' f1 f2 ...` is fragile when one file fails to open. If one path is missing, unreadable or a directory, several awks (for example mawk, the default awk on Debian/Ubuntu) stop with a fatal error, so the files after it are not printed. The text does not warn about this, so the explorer can lose the content of the remaining files and the findings in them (S2).",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "agents/auditor.md:13",
+          "plugins/trysm/agents/auditor.md:13"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "SUGGESTION",
+        "location": "agents/auditor.md:13",
+        "claim": "The `f1 f2 ...` placeholder gives no quoting guidance. A path with a space, if written unquoted, is split into two nonexistent paths, which hits the failure in F2. Even when quoted, the `file:line:` prefix then contains a space, which makes the quoted file ambiguous to parse (S2). A file with no final newline is handled correctly by awk.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "agents/auditor.md:13"
+        ]
+      },
+      {
+        "id": "F4",
+        "severity": "WARNING",
+        "location": "agents/auditor.md:13",
+        "claim": "The text tells the explorer to use `rg` through Bash. A plugin install guarantees the Grep tool, but not an `rg` binary on PATH, so S5 is not met. Separately, \"several patterns joined by `|`\" applied to literal statements that contain regex metacharacters (such as `.` `(` `*`) can fail to match text that is present. That produces false findings or missed checks.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "agents/auditor.md:13",
+          "plugins/trysm/agents/auditor.md:13"
+        ]
+      },
+      {
+        "id": "F5",
+        "severity": "SUGGESTION",
+        "location": "agents/auditor.md:13",
+        "claim": "\"read the whole part before you check anything\" may conflict with part steps the brief copies that discover further files while checking, such as following links or reading a file named in a setting. The Wiki, Setup and Tools steps are not in the diff, so the conflict cannot be confirmed (S3). The new step also sits uneasily with step 1's \"reading the files as files\", which a reader may take to mean the Read tool rather than a Bash awk dump.",
+        "evidence_class": "inferential",
+        "causal_disposition": "unknown",
+        "proof_refs": [
+          "agents/auditor.md:12-13"
+        ]
+      },
+      {
+        "id": "F6",
+        "severity": "SUGGESTION",
+        "location": "engine/plugingen/skills_audit_batch_test.go:20-25",
+        "claim": "The guard for S1 pins only the first sentence of the findings form. The one-source finding sentence (\"gives its quote with file and line, and the number or the limit\") and \"Say when a side is inferred rather than read\" are not pinned, so dropping them would not fail the test.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/skills_audit_batch_test.go:20-25",
+          "agents/auditor.md:14"
+        ]
+      },
+      {
+        "id": "F7",
+        "severity": "SUGGESTION",
+        "location": "engine/plugingen/skills_audit_batch_test.go:47-53",
+        "claim": "The test pins the exact awk command string and several exact phrasings. This means a harmless fix, such as quoting paths or switching to a more robust command for F2/F3, breaks the test, which pins text it need not (S4). The deny-list check also does not cover `awk` usage that could write files, although none is shown.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/skills_audit_batch_test.go:48"
+        ]
+      }
+    ],
+    "evidence": [
+      "agents/auditor.md head line 13 adds the batch-read instruction with `awk '{ printf \"%s:%d: %s\\n\", FILENAME, FNR, $0 }' f1 f2 ...`, \"read the whole part before you check anything\", and \"one Grep or `rg`\".",
+      "plugins/trysm/agents/auditor.md has the same blob index 91d2af01..057f8110 as the source, so the copy equals its source.",
+      "plugins/trysm/skills/audit/references/steps.md has the same blob index 9f3292e4..029beced as skills/audit/references/steps.md; step 2 at head line 3 adds the brief sentence.",
+      "The test file pins exact strings at lines 21-24, 33-34, 48-53 and 75-76; the findings-form pin covers only the first sentence of auditor step 3.",
+      "Findings form and \"no findings\" text are unchanged apart from renumbering (head lines 14-15)."
+    ]
+  }
+}

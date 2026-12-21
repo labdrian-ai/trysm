@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "39b8bf10203b5a1d39a1a8ac9afc20ebad6c37f6",
+    "head": "e0ea9543fbc00c168e355fb98c3ecea446db6da0",
+    "diff_sha256": "c9c3e2da156f3ce15b6bd39d96c839dd24fafd91ba2ebfec18864c5d684b62ef",
+    "paths": [
+      "docs/playbook/works/trysm-productivity/u3-ci-watch.md",
+      "engine/plugingen/skills_close_ci_test.go",
+      "plugins/trysm/skills/close/references/steps.md",
+      "skills/close/references/steps.md"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "39b8bf10203b5a1d39a1a8ac9afc20ebad6c37f6",
+      "head": "e0ea9543fbc00c168e355fb98c3ecea446db6da0",
+      "diff_sha256": "c9c3e2da156f3ce15b6bd39d96c839dd24fafd91ba2ebfec18864c5d684b62ef"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/playbook/works/trysm-productivity/u3-ci-watch.md",
+        "engine/plugingen/skills_close_ci_test.go",
+        "plugins/trysm/skills/close/references/steps.md",
+        "skills/close/references/steps.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "skills/close/references/steps.md:5",
+        "claim": "The main-branch form says to find the run with `gh run list --commit <sha> --json databaseId,name,status` and watch `<id>`. The record shows that this call returns one run per workflow (Acceptance, Release Tagging, CI), but the text never says to pick the `CI` run. An agent can watch Acceptance or Release Tagging, or the wrong one of several. Right after a merge the list can also be empty because no run has started yet, and the text gives no retry for that case, unlike the `no checks reported` case for pull requests.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "skills/close/references/steps.md:5",
+          "docs/playbook/works/trysm-productivity/u3-ci-watch.md:(c) the three-run listing"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "WARNING",
+        "location": "skills/close/references/steps.md:5",
+        "claim": "The shipped text states as fact several behaviors that the record says were never run: `exit=1` on a failed check under `gh pr checks --watch`, `run_in_background` having no limit, and a cut watch being rerunnable in the background. The Go test pins these words, so a wrong claim is locked in. The `exit=` line also does not separate a failed check from other `gh` errors (not logged in, no checks reported, no network), which all give 1. The text reads `exit=1` as 'failed ones', and the trailing `gh pr checks` output is the only way to tell them apart, which the text does not say.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "skills/close/references/steps.md:5",
+          "docs/playbook/works/trysm-productivity/u3-ci-watch.md:Not verified bullets 3-5"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "WARNING",
+        "location": "docs/playbook/works/trysm-productivity/u3-ci-watch.md:5",
+        "claim": "The record says 'the sections below hold' the command the steps name, run on checks still running, with its output (S1/S2). Its own 'Not verified' section says the exact text of step 1 (`--interval 30` plus the redirect) was only run on finished checks. The live run used `--interval 10` and no redirect. The opening sentence therefore claims more than was run. Section (b) also says its saved output 'is the same as the first run printed', but the first run's output is not shown.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "docs/playbook/works/trysm-productivity/u3-ci-watch.md:5",
+          "docs/playbook/works/trysm-productivity/u3-ci-watch.md:32",
+          "docs/playbook/works/trysm-productivity/u3-ci-watch.md:Not verified bullet 2"
+        ]
+      },
+      {
+        "id": "F4",
+        "severity": "SUGGESTION",
+        "location": "plugins/trysm/skills/close/references/steps.md:3",
+        "claim": "The paragraph tells the agent to read files with one `awk` over several paths. With some awks (for example mawk) a missing or unreadable file aborts the command and drops the output of the files after it. The text only says to fall back to the Read tool. The test pins the exact sentence but does not check that a run follows it. The record's check ran it only on two files that exist.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "plugins/trysm/skills/close/references/steps.md:3",
+          "docs/playbook/works/trysm-productivity/u3-ci-watch.md:The paragraph: the batch read"
+        ]
+      },
+      {
+        "id": "F5",
+        "severity": "SUGGESTION",
+        "location": "skills/close/references/steps.md:5",
+        "claim": "The condition 'when the check includes the checks of a pull request that are still running' is vague. Step 2 also says 'Run the check again', and the new wait text does not say whether that repeats the 10-minute blocking watch. The `; gh pr checks <n>` tail makes the whole call exit with gh's last status (1 on a failure), which the Bash tool may show as an error, though the text describes only the `exit=` line.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "skills/close/references/steps.md:5",
+          "skills/close/references/steps.md:6"
+        ]
+      }
+    ],
+    "evidence": [
+      "Reviewed the diff only; no commands were run.",
+      "The `;` sequence captures `$?` of the watch correctly, and the final `gh pr checks <n>` prints the table once, so exit-code capture and the redirect work as the text says.",
+      "The step 5 wording is consistent with step 1 and the other steps; the source and plugin copies are byte-identical in the diff (same blob index 39a127e5).",
+      "The test and record claims were checked against the step text; the main-run selection, unverified behaviors, and the record's overclaim are the gaps found."
+    ]
+  }
+}

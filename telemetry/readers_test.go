@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 	"testing/iotest"
+	"time"
 )
 
 func fixture(t *testing.T, root, name, data string) {
@@ -45,7 +46,7 @@ func TestClaudeDedupeLast(t *testing.T) {
 	root := t.TempDir()
 	fixture(t, root, "project/session.jsonl", claude("msg", 1)+claude("msg", 6))
 	calls, s := collect(t, root)
-	want := Call{Source: "claude", Project: "project", SessionID: "session", Provider: "anthropic", Model: "claude-sonnet-5-5", Role: "main", Day: "2026-10-20", Input: 3, CacheRead: 4, CacheWrite: 5, Output: 6}
+	want := Call{Source: "claude", Project: "project", SessionID: "session", Provider: "anthropic", Model: "claude-sonnet-5-5", Role: "main", Day: "2026-10-20", Input: 3, CacheRead: 4, CacheWrite: 5, Output: 6, At: time.Date(2026, 10, 20, 13, 57, 50, 903000000, time.UTC)}
 	if len(calls) != 1 || !reflect.DeepEqual(calls[0], want) || s != (Stats{Files: 1, Read: 1, Lines: 2, Calls: 1, Duplicates: 1}) {
 		t.Fatalf("calls=%+v stats=%+v", calls, s)
 	}
@@ -270,5 +271,76 @@ func TestReadOnly(t *testing.T) {
 	}
 	if !reflect.DeepEqual(before, snap()) {
 		t.Fatal("reader modified files")
+	}
+}
+
+// logLine is an assistant line of message id whose content holds the given blocks.
+func logLine(id string, content any) string {
+	b, _ := json.Marshal(map[string]any{"type": "assistant", "timestamp": stamp, "sessionId": "session", "message": map[string]any{"id": id, "model": "claude-sonnet-5-5", "content": content, "usage": map[string]int{"input_tokens": 1}}})
+	return string(b) + "\n"
+}
+
+func toolUse(id, name string) map[string]any {
+	return map[string]any{"type": "tool_use", "id": id, "name": name, "input": map[string]any{"question": "never read"}}
+}
+
+func TestAsksCountedOncePerBlockAcrossTheLinesOfAMessage(t *testing.T) {
+	text := map[string]any{"type": "text", "text": "never read"}
+	root := t.TempDir()
+	// One message in four lines, one block each; the ask of the first line is
+	// logged again by the last line, and another tool is not a question.
+	fixture(t, root, "p/s.jsonl", logLine("m1", []any{toolUse("a", askTool)})+
+		logLine("m1", []any{text})+logLine("m1", []any{toolUse("b", "Bash")})+
+		logLine("m1", []any{toolUse("a", askTool), toolUse("c", askTool)})+
+		logLine("m2", []any{toolUse("d", "Bash")}))
+	calls, _ := collect(t, root)
+	if len(calls) != 2 || calls[0].Asks != 2 || calls[1].Asks != 0 {
+		t.Fatalf("%+v", calls)
+	}
+}
+
+func TestContentThatIsNotBlocksDoesNotDropTheCall(t *testing.T) {
+	for name, content := range map[string]any{"string": "hello", "null": nil, "object": map[string]any{"a": 1}, "not objects": []any{"x", 3}} {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			fixture(t, root, "p/s.jsonl", logLine("m", content))
+			calls, s := collect(t, root)
+			if len(calls) != 1 || calls[0].Asks != 0 || s.Skipped != 0 {
+				t.Fatalf("%+v %+v", calls, s)
+			}
+		})
+	}
+}
+
+func TestAnAskWithoutAnIDIsCountedOncePerLine(t *testing.T) {
+	root := t.TempDir()
+	fixture(t, root, "p/s.jsonl", logLine("m", []any{toolUse("", askTool), toolUse("", askTool)}))
+	calls, _ := collect(t, root)
+	if len(calls) != 1 || calls[0].Asks != 2 {
+		t.Fatalf("%+v", calls)
+	}
+}
+
+func TestCallAtIsZeroWhenTheTimestampDoesNotParse(t *testing.T) {
+	root := t.TempDir()
+	fixture(t, root, "p/s.jsonl", strings.Replace(claude("m", 1), stamp, "yesterday", 1))
+	calls, _ := collect(t, root)
+	if len(calls) != 1 || !calls[0].At.IsZero() || calls[0].Day != "" {
+		t.Fatalf("%+v", calls)
+	}
+}
+
+func TestSkillNameIsReadFromTheSkillToolOnly(t *testing.T) {
+	skill := map[string]any{"type": "tool_use", "id": "s", "name": skillTool, "input": map[string]any{"skill": "trysm:audit", "args": "never read"}}
+	other := map[string]any{"type": "tool_use", "id": "o", "name": "Bash", "input": map[string]any{"skill": "not-a-skill"}}
+	// The input of a tool is whatever the tool takes: a string or a list must not
+	// make the line lose its other blocks.
+	odd := map[string]any{"type": "tool_use", "id": "x", "name": "Other", "input": []any{"a", 1}}
+	root := t.TempDir()
+	fixture(t, root, "p/s.jsonl", logLine("m1", []any{other, odd})+logLine("m1", []any{skill, toolUse("q", askTool)})+logLine("m1", []any{odd})+
+		logLine("m2", []any{other})+logLine("m3", []any{map[string]any{"type": "tool_use", "id": "b", "name": skillTool, "input": "not an object"}}))
+	calls, _ := collect(t, root)
+	if len(calls) != 3 || calls[0].Skill != "trysm:audit" || calls[0].Asks != 1 || calls[1].Skill != "" || calls[2].Skill != "" {
+		t.Fatalf("%+v", calls)
 	}
 }

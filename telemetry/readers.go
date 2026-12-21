@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -21,6 +22,9 @@ type Call struct {
 	Branch                                                            string // the gitBranch of the log line; empty when it has none
 	Input, CacheRead, CacheWrite, Output, Reasoning                   int64
 	CostUSD                                                           *float64
+	At                                                                time.Time // the timestamp of the log line; zero when it does not parse
+	Asks                                                              int64     // the AskUserQuestion tool calls of the message
+	Skill                                                             string    // the skill the message loads with the Skill tool; empty when it loads none
 }
 
 // Stats counts JSONL files, files read to the end, physical lines, emitted
@@ -47,6 +51,7 @@ type record struct {
 	IsSidechain                      bool
 	Message                          struct {
 		ID, Model string
+		Content   blocks
 		Usage     *struct {
 			Input      int64 `json:"input_tokens"`
 			Output     int64 `json:"output_tokens"`
@@ -56,9 +61,40 @@ type record struct {
 	}
 }
 
+// block is the part of a content block that says what it is: its type, its id
+// and the tool it calls. The text and the result of a block are not decoded,
+// and the input of a tool call only to read the name of the skill that the
+// Skill tool loads.
+type block struct {
+	Type, ID, Name string
+	Input          json.RawMessage
+}
+
+// blocks is the content of a message. A user message holds a string, and a
+// block that is not an object is not a block: neither makes the line fail.
+type blocks []block
+
+func (b *blocks) UnmarshalJSON(data []byte) error {
+	if data = bytes.TrimSpace(data); len(data) == 0 || data[0] != '[' {
+		return nil
+	}
+	var list []block
+	if json.Unmarshal(data, &list) == nil {
+		*b = list
+	}
+	return nil
+}
+
+const (
+	askTool   = "AskUserQuestion" // the tool that asks the owner a question with options
+	skillTool = "Skill"           // the tool that loads a skill
+)
+
 type entry struct {
 	call      Call
 	stamp, id string
+	asks      []string // the ids of the AskUserQuestion blocks of the lines of this message
+	skill     string   // the skill the first Skill block of the lines of this message loads
 }
 
 // parse reports whether line is a call. The entry's id is empty when the line
@@ -72,6 +108,7 @@ func parse(line []byte) (entry, bool) {
 	c := Call{Source: "claude", SessionID: r.SessionID, Provider: "anthropic", Model: r.Message.Model, Role: "main", Branch: r.GitBranch}
 	if stamp, err := time.Parse(time.RFC3339Nano, r.Timestamp); err == nil {
 		c.Day = stamp.Format("2006-01-02")
+		c.At = stamp
 	}
 	if r.Type != "assistant" || c.Model == "<synthetic>" {
 		return entry{}, false
@@ -84,7 +121,22 @@ func parse(line []byte) (entry, bool) {
 	if r.IsSidechain {
 		c.Role = "sub"
 	}
-	return entry{c, r.Timestamp, id}, true
+	e := entry{call: c, stamp: r.Timestamp, id: id}
+	for i, b := range r.Message.Content {
+		if b.Type == "tool_use" && b.Name == skillTool && e.skill == "" {
+			var in struct{ Skill string }
+			if json.Unmarshal(b.Input, &in) == nil {
+				e.skill = in.Skill
+			}
+		}
+		if b.Type == "tool_use" && b.Name == askTool {
+			if b.ID == "" { // no id to tell it from the repeat of its line
+				b.ID = fmt.Sprintf("%s#%d", r.Timestamp, i)
+			}
+			e.asks = append(e.asks, b.ID)
+		}
+	}
+	return e, true
 }
 
 func agentType(path string) string {
@@ -140,6 +192,8 @@ func readLogs(root string, emit func(Call)) (Stats, error) {
 		project, _, _ := strings.Cut(filepath.ToSlash(rel), "/")
 		for _, e := range ordered(rows) {
 			e.call.Project = project
+			e.call.Asks = int64(len(e.asks))
+			e.call.Skill = e.skill
 			emit(e.call)
 			stats.Calls++
 		}
@@ -176,9 +230,19 @@ func readFile(r io.Reader, stats *Stats) (map[string]entry, bool) {
 	}
 }
 
-// keepLast stores e: the last line per ID in a file wins, and it reports a repeat.
+// keepLast stores e: the last line per ID in a file wins, and it reports a
+// repeat. A message is logged one content block per line, so the questions of
+// the earlier lines are kept, each once.
 func keepLast(rows map[string]entry, e entry) bool {
-	_, dup := rows[e.id]
+	old, dup := rows[e.id]
+	if e.skill == "" {
+		e.skill = old.skill
+	}
+	for _, id := range old.asks {
+		if !slices.Contains(e.asks, id) {
+			e.asks = append(e.asks, id)
+		}
+	}
 	rows[e.id] = e
 	return dup
 }
