@@ -62,6 +62,13 @@ Reviews stored in `edd/review-results/trysm-productivity/`: `19436891c2da-2.json
 - Not reproduced: `fc611a7933dd-2` F1 and F2 (WARNING, a cut output of the batch read leaves lines missing from the middle). The verifier ran the command over 163,689 bytes: the Bash tool saves the full output to a file, names it and shows only the first 2 KB, so nothing is dropped from the middle and "read with the Read tool what it did not print" covers it (`fc611a7933dd-2.verifier.json`).
 - Carried, SUGGESTION, not opened as units: `fc611a7933dd-2` F3 (reproduced, on base too: a listed file named like `a=b.md` is read by `awk` as an assignment and skipped with no error; a `./` before each path would avoid it) and F4 ("one Grep tool call" may push an explorer into one over-broad search); `19436891c2da-3` F3, F5, F6, F7 and `-2` F3 (quoting of the paths, "read the whole part first" against steps that find more files, and the test pinning exact words).
 
+## Left from the reviews of U3
+
+Reviews stored in `edd/review-results/trysm-productivity/`: `e0ea9543fbc0-2.json` and `-3.json` (7 WARNING and 1 SUGGESTION that were fixed by `8a5cb7f4`, one fix round of the two allowed) and `8a5cb7f4417e-2.json` (0 CRITICAL). The record of the unit is [u3-ci-watch.md](u3-ci-watch.md).
+
+- Carried, WARNING, not fixed: `8a5cb7f4417e-2` F1 (the two retries of step 1, for `no checks reported` and for an empty `gh run list`, have no delay: "run it once more" runs at once and "after the next call of another task" is undefined when nothing else is pending, so an agent can stop with "no check has started" when a run would have appeared a moment later). A wait would need a foreground sleep, which Claude Code blocks; the cost is at most one extra call, and U4 shows how often it happens (trysm-productivity-18).
+- Carried, SUGGESTION, not opened as units: `8a5cb7f4417e-2` F2 (the `exit=1` definition does not name the `no checks reported` case, which another sentence covers) and F3 (the record says the four changes were not run again because they change words, but the pick of the run named `CI` and the stop rules change what the agent does); `e0ea9543fbc0-2` F4 (with some awks a missing file aborts the batch read), F5 (the condition "still running" is vague, and "Run the check again" of step 2 does not say whether it repeats the long wait); `e0ea9543fbc0-3` F6 (the test of denied commands reads only the first word of each code span).
+
 ## Done when
 
 `baseline.md` exists, each candidate family is built or closed with its numbers, and the last unit has measured the result against the baseline: an improvement is claimed only as the rule above says.
