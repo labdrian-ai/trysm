@@ -2,6 +2,7 @@
 
 Each spec's "Left open" holds what is left.
 
+- [trysm-standalone](trysm-standalone/spec.md): trysm without playbook: its layer copied and owned, released as 7.1.0 (trysm-standalone-1, -2, -31).
 - [trysm-efficiency](trysm-efficiency/spec.md): measured first, then cut: verb output, changed-only tests, one CI run per commit, a faster `engine/cmd` (trysm-efficiency-6, -11, -12).
 - [procedural-memory](procedural-memory/spec.md): `procedure-learning` learns from the works, and the skill that counted candidates is gone (procedural-memory-4, -13).
 - [builder-guard-fail-closed](builder-guard-fail-closed/spec.md): a failing engine denies `trysm:builder` (builder-guard-fail-closed-2).
