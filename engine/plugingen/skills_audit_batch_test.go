@@ -40,7 +40,10 @@ func TestTheAuditExplorerKeepsWhatItReadsAndReturns(t *testing.T) {
 
 // An explorer reads the files of its part with one command that prints several of them, with the lines a finding
 // quotes, and sends independent calls in one message; the brief of step 2 says the same two things. The command
-// is not one of those that the owner's hook denies, so the text names none of them as the way to read.
+// is not one of those that the owner's hook denies, so the text names none of them as the way to read. The
+// command only gets paths that were listed, and quoted; what it did not print (output cut, or an error that
+// stops it) is read with the Read tool; the search is the Grep tool, which a plugin install has, and not `rg`,
+// which it does not (19436891c2da-3/F1, F2, F4).
 func TestTheAuditExplorerReadsInBatches(t *testing.T) {
 	for _, rel := range auditorFiles {
 		text := skillText(t, rel)
@@ -49,12 +52,17 @@ func TestTheAuditExplorerReadsInBatches(t *testing.T) {
 			"Read the files of your part with ONE command that prints several of them with `file:line:` prefixes",
 			"read the whole part before you check anything",
 			"List files with the Glob tool",
-			"one Grep or `rg` with several patterns",
+			"only quoted paths that Glob or an earlier result listed, never a guessed one",
+			"if its output is cut or it ends with an error, read what it did not print with the Read tool",
+			"one Grep tool call of several patterns joined by `|`, escaping the special characters of a statement that must match as text",
 			"Send independent calls in ONE message (several tool calls in one turn)",
 		} {
 			if !strings.Contains(text, want) {
 				t.Errorf("%s does not hold %q", rel, want)
 			}
+		}
+		if strings.Contains(text, "`rg`") {
+			t.Errorf("%s names `rg`, which a plugin install does not guarantee", rel)
 		}
 		for _, denied := range []string{"`cat`", "`sed`", "`grep`", "`find`", "`ls`"} {
 			if strings.Contains(text, denied) {
