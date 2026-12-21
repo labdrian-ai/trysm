@@ -139,3 +139,20 @@ closed 0, 1, 2 and 3 or more units, the units closed per session, and the contex
 for each unit. `--json` emits the library's complete `UnitReport.JSON()`, with the opening time of each window and
 the usage of each agent type. Only counts, work and unit names, commit hashes and times are emitted, never the
 text of a message or of a tool call. The rule that closes a unit and assigns a call is in `telemetry/README.md`.
+
+# telemetry launches
+
+Run `telemetry launches [--repo DIR] [--since YYYY-MM-DD] [--json]`. `--repo` (default `.`) is a repository
+whose `edd/review-results/` and git history are read; a missing results folder or a failed `git log` exits 1.
+`--since` keeps the reviewed commits made on or after the day. An invalid flag, an argument or a `--since` that
+is not a day exits 2 with the same usage.
+
+The stats line on stderr is `launches: commits=C heads=H not_in_history=N before_since=B`: the commits of the
+history, the heads kept, the heads whose commit the history no longer holds, and the heads of commits before
+`--since`.
+
+Human output has one line for each kind of commit (a risk item, `Risk: none`, no `Risk:` trailer) with its
+heads, launches, heads with a blind launch, and the findings as BLOCKER/CRITICAL/WARNING/SUGGESTION of the main
+launches, of the blind ones and of the blind ones in a file no main launch names, and then one row for each
+commit with a risk item. `--json` emits the library's complete `LaunchReport.JSON()`. Only counts, feature
+names, dates and the first 12 characters of a head are emitted, never a finding's text or location.
