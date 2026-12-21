@@ -162,8 +162,8 @@ func TestTheRecordOfU3SaysExactlyWhatRan(t *testing.T) {
 	text := skillText(t, rel)
 	for _, want := range []string{
 		"the live run of `gh pr checks 859 --watch --interval 10` with no redirect to `/dev/null`, on checks that were still running (section a)",
-		"the exact command of step 1, with `--interval 30` and the redirect, only on checks that had ended (section b)",
-		"it is to be run live on the first push of this branch, when the checks of the pull request #859 run again",
+		"the exact command of step 1, with `--interval 30` and the redirect, on checks that had ended (section b)",
+		"the same command live on the running checks of the pull request #859 after the push of `1a083580` (section d)",
 		"The output of that first run was not saved; the output below is from a repeat of the command a few minutes later",
 	} {
 		if !strings.Contains(text, want) {
@@ -180,8 +180,8 @@ func TestTheRecordOfU3SaysExactlyWhatRan(t *testing.T) {
 		t.Fatalf("%s holds no section Not verified", rel)
 	}
 	for _, want := range []string{
-		"The exact command of step 1 was not run on checks that were still running",
-		"The retry that stops after one more run when `gh` prints `no checks reported` again was not run",
+		"The exact command of step 1 ran live on running checks once, on the pull request #859 (section d), and they all passed",
+		"The retry that stops after a second `no checks reported` was not run: the second call found the checks",
 		"An empty list of `gh run list --commit <sha>` because no run has started was not reproduced",
 		"`exit=1` was run only for `gh run watch --exit-status` on a finished failed run",
 		"that `run_in_background` keeps the command running until it ends are what the descriptions of the tool say",

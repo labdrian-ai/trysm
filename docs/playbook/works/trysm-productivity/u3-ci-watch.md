@@ -2,9 +2,9 @@
 
 Run on 2026-12-21, in the checkout of `feat/trysm-productivity`. The change is in `skills/close/references/steps.md` and its copy `plugins/trysm/skills/close/references/steps.md`, pinned by `engine/plugingen/skills_close_ci_test.go`: a paragraph under the title (read the files of a step with one command, send independent calls in one message), the wait for CI at the end of step 1, and "run `check-wiki.sh` once" at the end of step 5. The cut is in the number of calls, not in what they print (trysm-productivity-12). In the 14 runs of `close` of 2026-12-09 to 2026-12-21, 31 of the 68 `gh` calls came right after another `gh` call, mostly loops on `gh pr checks` and `gh run list`, and the steps said nothing about waiting.
 
-The check of the unit asks for the command the steps name, run on checks that are still running, with its output. What ran is two things and not one: the live run of `gh pr checks 859 --watch --interval 10` with no redirect to `/dev/null`, on checks that were still running (section a), which shows the final state of every check in one call; and the exact command of step 1, with `--interval 30` and the redirect, only on checks that had ended (section b). So the exact text of step 1 on running checks was not run here; it is to be run live on the first push of this branch, when the checks of the pull request #859 run again. The last section says what else was not run.
+The check of the unit asks for the command the steps name, run on checks that are still running, with its output. What ran is three things and not one: the live run of `gh pr checks 859 --watch --interval 10` with no redirect to `/dev/null`, on checks that were still running (section a), which shows the final state of every check in one call; the exact command of step 1, with `--interval 30` and the redirect, on checks that had ended (section b); and the same command live on the running checks of the pull request #859 after the push of `1a083580` (section d), which waited for the whole run in one call. The last section says what else was not run.
 
-After the review of `e0ea9543` (fix round 1) the text of step 1 changed in four places, and the sections below were not run again for them since they change words and not commands: the run named `CI` is the one to wait for after a push to `main`, with the case of an empty list; the retry for `no checks reported` stops after one more run; `exit=1` says what it means; and the claim about `run_in_background` is cut to what the description of the tool says.
+After the review of `e0ea9543` (fix round 1) the text of step 1 changed in four places, and the sections a to c were not run again for them: the run named `CI` is the one to wait for after a push to `main`, with the case of an empty list; the retry for `no checks reported` stops after one more run; `exit=1` says what it means; and the claim about `run_in_background` is cut to what the description of the tool says. The section d ran the text after those changes, live, which covers the retry for `no checks reported` once and the wait on running checks; the pick of the run `CI`, the empty list, the stop after a second `no checks reported` and the meaning of `exit=1` for a failed check were not run live.
 
 ## (a) A live run of the watch, 2026-12-21 19:36 to 19:38 UTC
 
@@ -85,6 +85,33 @@ success Identity Tests
 
 The same form on a finished run that failed, the run 50838116820 (`CI` of the pull request of `feat/trysm-standalone-close`): `gh run watch 50838116820 --exit-status --interval 30 > /dev/null 2>&1; echo "exit=$?"` printed `exit=1`, and the shortened `gh run view` printed `failure` for the run, `failure Engine Tests` for the job that failed and `success` and the name for the other 13. The plain form printed 122 lines for it; its one useful annotation, `X Process completed with exit code 1.`, says nothing that the line `failure Engine Tests` does not.
 
+## (d) The command of step 1 live, on the running checks of the pull request 859
+
+After the push of `1a083580`, the head of the branch with the final text of step 1, the exact command of step 1 with `<n>` = 859 was run twice, one call after the other, with the Bash tool's `timeout` at 600000 and the URL column left out of the table below (`cut -f1-3`):
+
+- First call, 2026-12-21T20:00:01Z, 2 seconds: the checks had not been reported yet. It printed `exit=1` and, from the last `gh pr checks 859`, `no checks reported on the 'feat/trysm-productivity' branch`. This is the case the text names ("the run has not started yet"), and the first time it was reproduced in this work.
+- Second call, started 20:00:07Z, as the text says ("run the command once more"): it blocked 247 seconds, to 20:04:14Z, while the checks ran, and printed `exit=0` and the final state of the 14 checks, all `pass`, in that one call:
+
+```text
+exit=0
+Actuals Record Validator	pass	21s
+Archguard Tests	pass	36s
+Archive Reconcile Guard	pass	23s
+Deterministic Check Runner	pass	1m46s
+Engine Tests	pass	3m48s
+Entry Contract Validator	pass	22s
+Identity Tests	pass	38s
+Merge Lands A Reviewed Tree	pass	20s
+Plugin Package	pass	24s
+Session Baseline Tool	pass	24s
+Shell Lint	pass	8s
+TUI Tests	pass	1m9s
+Telemetry Cost Baseline	pass	53s
+Test Changed Tool	pass	21s
+```
+
+So the wait for the whole run took one call, plus the call before it that found no checks. The retry came a few seconds after the first call and found them; whether an immediate retry always does is not known (the carried WARNING `8a5cb7f4417e-2` F1 of the spec).
+
 ## The paragraph: the batch read
 
 The command of the paragraph, `awk '{ printf "%s:%d: %s\n", FILENAME, FNR, $0 }' f1 f2 ...`, run over `skills/close/SKILL.md` and `skills/close/references/steps.md`, printed the 50 lines of both, each one prefixed with its file and its line number (`skills/close/SKILL.md:1: ---`), in one call.
@@ -92,8 +119,8 @@ The command of the paragraph, `awk '{ printf "%s:%d: %s\n", FILENAME, FNR, $0 }'
 ## Not verified
 
 - The `gh run watch` form was run only on finished runs, one that passed and one that failed, not on a run that was still going.
-- The exact command of step 1 was not run on checks that were still running: with `--interval 30` and the redirect it ran only on checks that had ended (the section b), and the live run of the section a used `--interval 10` and no redirect. It is to be run live on the first push of this branch, when the checks of the pull request #859 run again.
-- The message `no checks reported` is not reproduced here. It is recalled from the log of the session 4b4b36f3 of 2026-12-10, where an agent handled it in a loop, and the text of the steps ("the run has not started yet") is written from that. The retry that stops after one more run when `gh` prints `no checks reported` again was not run either.
+- The exact command of step 1 ran live on running checks once, on the pull request #859 (section d), and they all passed. It was not run on a checks run that failed.
+- The message `no checks reported` was recalled from the log of the session 4b4b36f3 of 2026-12-10, where an agent handled it in a loop, and reproduced once in the section d, as the first call after the push, with `exit=1`. The retry that stops after a second `no checks reported` was not run: the second call found the checks.
 - An empty list of `gh run list --commit <sha>` because no run has started was not reproduced, nor the rule for it (run it once more after the next call of another task, then say that no run has started). The pick of the run named `CI` was run on one commit, the one of the section c, whose list held three runs.
 - `exit=1` was run only for `gh run watch --exit-status` on a finished failed run. That of `gh pr checks <n> --watch` on a failed check was not run, nor the case where `gh` could not read the checks; the text says that `exit=1` is either, and that the table or the error printed after it says which.
 - The Bash tool's limit of 10 minutes (`timeout` at 600000) and the sentence that `run_in_background` keeps the command running until it ends are what the descriptions of the tool say; no call here ran so long. A watch that the limit cut, run again in the background on checks that are still going, was not run: the background call of the section b ran for 2 seconds.
