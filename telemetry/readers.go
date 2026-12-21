@@ -24,6 +24,7 @@ type Call struct {
 	CostUSD                                                           *float64
 	At                                                                time.Time // the timestamp of the log line; zero when it does not parse
 	Asks                                                              int64     // the AskUserQuestion tool calls of the message
+	Skill                                                             string    // the skill the message loads with the Skill tool; empty when it loads none
 }
 
 // Stats counts JSONL files, files read to the end, physical lines, emitted
@@ -61,9 +62,13 @@ type record struct {
 }
 
 // block is the part of a content block that says what it is: its type, its id
-// and the tool it calls. The text, the input and the result of a block are
-// not decoded.
-type block struct{ Type, ID, Name string }
+// and the tool it calls. The text and the result of a block are not decoded,
+// and the input of a tool call only to read the name of the skill that the
+// Skill tool loads.
+type block struct {
+	Type, ID, Name string
+	Input          json.RawMessage
+}
 
 // blocks is the content of a message. A user message holds a string, and a
 // block that is not an object is not a block: neither makes the line fail.
@@ -80,13 +85,16 @@ func (b *blocks) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// askTool is the name of the tool that asks the owner a question with options.
-const askTool = "AskUserQuestion"
+const (
+	askTool   = "AskUserQuestion" // the tool that asks the owner a question with options
+	skillTool = "Skill"           // the tool that loads a skill
+)
 
 type entry struct {
 	call      Call
 	stamp, id string
 	asks      []string // the ids of the AskUserQuestion blocks of the lines of this message
+	skill     string   // the skill the first Skill block of the lines of this message loads
 }
 
 // parse reports whether line is a call. The entry's id is empty when the line
@@ -115,6 +123,12 @@ func parse(line []byte) (entry, bool) {
 	}
 	e := entry{call: c, stamp: r.Timestamp, id: id}
 	for i, b := range r.Message.Content {
+		if b.Type == "tool_use" && b.Name == skillTool && e.skill == "" {
+			var in struct{ Skill string }
+			if json.Unmarshal(b.Input, &in) == nil {
+				e.skill = in.Skill
+			}
+		}
 		if b.Type == "tool_use" && b.Name == askTool {
 			if b.ID == "" { // no id to tell it from the repeat of its line
 				b.ID = fmt.Sprintf("%s#%d", r.Timestamp, i)
@@ -179,6 +193,7 @@ func readLogs(root string, emit func(Call)) (Stats, error) {
 		for _, e := range ordered(rows) {
 			e.call.Project = project
 			e.call.Asks = int64(len(e.asks))
+			e.call.Skill = e.skill
 			emit(e.call)
 			stats.Calls++
 		}
@@ -220,6 +235,9 @@ func readFile(r io.Reader, stats *Stats) (map[string]entry, bool) {
 // the earlier lines are kept, each once.
 func keepLast(rows map[string]entry, e entry) bool {
 	old, dup := rows[e.id]
+	if e.skill == "" {
+		e.skill = old.skill
+	}
 	for _, id := range old.asks {
 		if !slices.Contains(e.asks, id) {
 			e.asks = append(e.asks, id)

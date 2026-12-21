@@ -45,6 +45,11 @@ A missing default root is skipped; an explicit missing root is an error.
   --repo DIR         Repository whose edd/review-results and git history are read (default .)
   --since YYYY-MM-DD Report the reviewed commits made on or after that day
   --json             Print exactly LaunchReport.JSON(); stats stay on stderr
+
+       telemetry skills [--claude-root DIR]... [--project TEXT]... [--skill NAME]... [--since YYYY-MM-DD] [--json]
+  --skill NAME       A skill by its name without its plugin (repeatable; default audit and close)
+  --since YYYY-MM-DD Keep the calls on or after that day
+  --json             Print exactly SkillRunReport.JSON(); stats stay on stderr
 `
 
 func main() {
@@ -65,6 +70,9 @@ func run(args []string, stdout, stderr io.Writer, home string) int {
 	}
 	if len(args) > 0 && args[0] == "launches" {
 		return runLaunches(args[1:], stdout, stderr)
+	}
+	if len(args) > 0 && args[0] == "skills" {
+		return runSkills(args[1:], stdout, stderr, home)
 	}
 	if len(args) == 0 || args[0] != "report" {
 		return badUsage()

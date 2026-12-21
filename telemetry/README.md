@@ -12,6 +12,7 @@ go run ./cmd/telemetry report --prices prices.json --top 5
 go run ./cmd/telemetry reviews --repo ..      # review yield and fix rounds of a repository
 go run ./cmd/telemetry reviews --repo .. --json
 go run ./cmd/telemetry loop --repo .. --skip-work NAME --ids   # rows of the audit-learning rules and the rows after them
+go run ./cmd/telemetry skills --claude-root DIR --project TEXT --since 2026-12-09   # the context read by each run of audit and close
 go run ./cmd/telemetry launches --repo .. --since 2026-12-09   # the launches of each reviewed commit and what only the blind one found
 go run ./cmd/telemetry units --repo .. --claude-root DIR --project TEXT --since 2026-12-09   # context read and questions asked for each unit closed
 ```
@@ -54,9 +55,11 @@ For each window it reports the calls, the context read (input, cache read and ca
 
 For the commits made on or after `--since` it reports, for the commits with a risk item, one row each (the launches, the blind ones, the findings by severity of the main launches, of the blind launches, and of the blind launches whose file no finding of a main launch of the same head names) and the sums, and the same sums for the commits with `Risk: none` and with no trailer. A finding is *only the blind launch's* by file, not by claim, so the count is an upper bound of what the blind launch added: the file of a location is compared in memory and never printed.
 
+`skills` reads the logs only (work `trysm-productivity`, unit U1). A *run* of a skill is the calls of one session, main thread and subagents, from the call whose message loads the skill with the Skill tool (a skill is known by its name without its plugin, so `trysm:close` and `playbook:close` are `close`; default `audit` and `close`) to the last call before the first of: 30 minutes with no call of the session, a call that loads any other skill, or the end of the session. It reports for each run the minutes, why it ended, the calls, the context read, the questions, the split by role and the subagent usage by agent type (the explorers), and the sums for each skill. A skill the owner starts by typing its command is not a Skill tool call and is not found.
+
 ## Guarantees
 
-- Logs are opened read-only; output never contains conversation or tool content. Of a content block the reader decodes only its type, its id and the name of the tool it calls, to count the `AskUserQuestion` calls. The review report holds counts, category keys, feature names, months and one date (`launches` also the head of a commit, never a finding's file), and the cost report adds branch names, work names and unit names, and never the text of a finding, a verdict, a location, a command, an output or a file path (the readers do not decode those fields).
+- Logs are opened read-only; output never contains conversation or tool content. Of a content block the reader decodes only its type, its id and the name of the tool it calls, to count the `AskUserQuestion` calls, and, for a call of the Skill tool, the name of the skill. The review report holds counts, category keys, feature names, months and one date (`launches` also the head of a commit, never a finding's file), and the cost report adds branch names, work names and unit names, and never the text of a finding, a verdict, a location, a command, an output or a file path (the readers do not decode those fields).
 - No network access. No built-in prices: unknown cost prints `n/a`, an estimate is marked `~`.
 - Unchanged input gives byte-identical output. The only process it starts is `git log` (with `GIT_OPTIONAL_LOCKS=0`), and only for `reviews` and `loop`. `loop` prints IDs, works, dates and counts, never the text of a row.
 
@@ -73,4 +76,5 @@ For the commits made on or after `--since` it reports, for the commits with a ri
 | `unitcommits.go` | The unit closes and work starts that the history of the specs holds |
 | `units.go` | The windows of the closing commits, the assignment of each call to one window, and the session counts |
 | `launches.go` | The launches stored for each reviewed commit, joined with its `Risk:` trailer |
-| `cmd/telemetry` | The `report`, `reviews`, `loop`, `units` and `launches` commands |
+| `skillruns.go` | The runs of a skill, cut from the calls of each session |
+| `cmd/telemetry` | The `report`, `reviews`, `loop`, `units`, `launches` and `skills` commands |

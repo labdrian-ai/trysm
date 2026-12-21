@@ -49,23 +49,9 @@ func runUnits(args []string, stdout, stderr io.Writer, home string) int {
 	}
 	windows := telemetry.BuildWindows(history, since)
 	a := telemetry.NewUnitAggregator(windows, works, since)
-	if len(roots) == 0 {
-		roots = []string{filepath.Join(home, ".claude/projects")}
-	}
-	kept, read := int64(0), int64(0)
-	for _, root := range roots {
-		stats, err := telemetry.ReadClaude(root, func(c telemetry.Call) {
-			if matchesProject(c.Project, projects) {
-				kept++
-				a.Add(c)
-			}
-		})
-		if err != nil {
-			fmt.Fprintf(stderr, "claude: %v\n", err)
-			return 1
-		}
-		read += stats.Calls
-		fmt.Fprintf(stderr, "claude: files=%d lines=%d calls=%d skipped=%d no_id=%d duplicates=%d unreadable_files=%d\n", stats.Files, stats.Lines, stats.Calls, stats.Skipped, stats.NoID, stats.Duplicates, stats.UnreadableFiles)
+	kept, read, err := readCalls(roots, projects, home, stderr, a.Add)
+	if err != nil {
+		return 1
 	}
 	fmt.Fprintf(stderr, "units: calls=%d of %d windows=%d closed=%d works=%d\n", kept, read, len(windows), len(history.Closed), len(works))
 	if kept == 0 {
@@ -86,6 +72,30 @@ func runUnits(args []string, stdout, stderr io.Writer, home string) int {
 		return 1
 	}
 	return 0
+}
+
+// readCalls reads every root, with the default one when none is named, and
+// gives add the calls of the projects that match. It prints one stats line for
+// each root, and the error, to stderr.
+func readCalls(roots, projects []string, home string, stderr io.Writer, add func(telemetry.Call)) (kept, read int64, err error) {
+	if len(roots) == 0 {
+		roots = []string{filepath.Join(home, ".claude/projects")}
+	}
+	for _, root := range roots {
+		stats, err := telemetry.ReadClaude(root, func(c telemetry.Call) {
+			if matchesProject(c.Project, projects) {
+				kept++
+				add(c)
+			}
+		})
+		if err != nil {
+			fmt.Fprintf(stderr, "claude: %v\n", err)
+			return kept, read, err
+		}
+		read += stats.Calls
+		fmt.Fprintf(stderr, "claude: files=%d lines=%d calls=%d skipped=%d no_id=%d duplicates=%d unreadable_files=%d\n", stats.Files, stats.Lines, stats.Calls, stats.Skipped, stats.NoID, stats.Duplicates, stats.UnreadableFiles)
+	}
+	return kept, read, nil
 }
 
 // matchesProject says whether the folder of a project holds one of the texts;

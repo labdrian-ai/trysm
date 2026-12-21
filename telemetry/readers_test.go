@@ -329,3 +329,18 @@ func TestCallAtIsZeroWhenTheTimestampDoesNotParse(t *testing.T) {
 		t.Fatalf("%+v", calls)
 	}
 }
+
+func TestSkillNameIsReadFromTheSkillToolOnly(t *testing.T) {
+	skill := map[string]any{"type": "tool_use", "id": "s", "name": skillTool, "input": map[string]any{"skill": "trysm:audit", "args": "never read"}}
+	other := map[string]any{"type": "tool_use", "id": "o", "name": "Bash", "input": map[string]any{"skill": "not-a-skill"}}
+	// The input of a tool is whatever the tool takes: a string or a list must not
+	// make the line lose its other blocks.
+	odd := map[string]any{"type": "tool_use", "id": "x", "name": "Other", "input": []any{"a", 1}}
+	root := t.TempDir()
+	fixture(t, root, "p/s.jsonl", logLine("m1", []any{other, odd})+logLine("m1", []any{skill, toolUse("q", askTool)})+logLine("m1", []any{odd})+
+		logLine("m2", []any{other})+logLine("m3", []any{map[string]any{"type": "tool_use", "id": "b", "name": skillTool, "input": "not an object"}}))
+	calls, _ := collect(t, root)
+	if len(calls) != 3 || calls[0].Skill != "trysm:audit" || calls[0].Asks != 1 || calls[1].Skill != "" || calls[2].Skill != "" {
+		t.Fatalf("%+v", calls)
+	}
+}
