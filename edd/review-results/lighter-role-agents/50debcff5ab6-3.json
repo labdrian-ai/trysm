@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "a9e71020d04cd1cd0800021b0535a2e15c3f8bfb",
+    "head": "50debcff5ab6b7bd9fd41905648d803242c16f45",
+    "diff_sha256": "24b08a79866666fa106a0fc6b192682ee7a0eaf05b18e288edd5a70a2e9fa45f",
+    "paths": [
+      "CHANGELOG.md",
+      "agents/builder.md",
+      "agents/reviewer.md",
+      "agents/sweeper.md",
+      "agents/verifier.md",
+      "docs/development.md",
+      "engine/agentgen/claude.go",
+      "engine/agentgen/claude_test.go",
+      "engine/agentgen/models_test.go",
+      "engine/agentgen/roles.go",
+      "engine/agentgen/roles_test.go",
+      "engine/skills/role_agents_artifact_test.go",
+      "plugins/trysm/agents/builder.md",
+      "plugins/trysm/agents/reviewer.md",
+      "plugins/trysm/agents/sweeper.md",
+      "plugins/trysm/agents/verifier.md"
+    ]
+  },
+  "rows": [
+    "default",
+    "readability",
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "a9e71020d04cd1cd0800021b0535a2e15c3f8bfb",
+      "head": "50debcff5ab6b7bd9fd41905648d803242c16f45",
+      "diff_sha256": "24b08a79866666fa106a0fc6b192682ee7a0eaf05b18e288edd5a70a2e9fa45f"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "CHANGELOG.md",
+        "agents/builder.md",
+        "agents/reviewer.md",
+        "agents/sweeper.md",
+        "agents/verifier.md",
+        "docs/development.md",
+        "engine/agentgen/claude.go",
+        "engine/agentgen/claude_test.go",
+        "engine/agentgen/models_test.go",
+        "engine/agentgen/roles.go",
+        "engine/agentgen/roles_test.go",
+        "engine/skills/role_agents_artifact_test.go",
+        "plugins/trysm/agents/builder.md",
+        "plugins/trysm/agents/reviewer.md",
+        "plugins/trysm/agents/sweeper.md",
+        "plugins/trysm/agents/verifier.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "engine/agentgen/roles.go:85-88",
+        "claim": "The reviewer now starts without CLAUDE.md, so project rules reach it only through the brief, but its description, which is what the launching parent sees, still lists what to send as base, head, diff_sha256, the diff, the worktree path and the lens rows, with no mention of project rules. The verifier description has the same gap. In this diff the new obligation is stated only in the changelog, docs/development.md and a Go comment, none of which is part of the agent files an install loads. A parent that follows the description literally produces a review that silently does not check project rules. Whether another unchanged file, such as the role-chain skill, already tells the parent this is not visible in the diff.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/agentgen/roles.go:85-88",
+          "engine/agentgen/roles.go:93-96",
+          "agents/reviewer.md:3-6",
+          "plugins/trysm/agents/reviewer.md:3-6"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "SUGGESTION",
+        "location": "docs/development.md:301",
+        "claim": "The text says effort makes the role run at that level whatever the level of the session is, and the comment in roles.go says the same. As I recall the Claude Code documentation, the CLAUDE_CODE_EFFORT_LEVEL environment variable takes precedence over the effort in agent frontmatter, so in a session whose level is set that way the role would not run at medium. The statement is then too absolute and should name the exception. The precedence cannot be confirmed from the diff.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "docs/development.md:301",
+          "engine/agentgen/roles.go:41-42"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "SUGGESTION",
+        "location": "CHANGELOG.md:26",
+        "claim": "The entry describes only one direction of the effort change: a session raised to a higher level no longer raises the roles. A fixed effort of medium also stops a session set to low from lowering them, so for those users the four roles now run at a higher effort than before. The entry does not tell them.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "CHANGELOG.md:26",
+          "agents/builder.md:5",
+          "agents/sweeper.md:5"
+        ]
+      }
+    ],
+    "evidence": [
+      "S1: claudeFile writes effort right after model for every role, and all four files in agents/ and in plugins/trysm/agents/ carry effort: medium after model.",
+      "S2: omitClaudeMd is set only for reviewer and verifier in the roles table, and the line is written between effort and tools; builder and sweeper do not carry it.",
+      "S3: ClaudeInstructions requires effort through claudeKeys and strips one exact omitClaudeMd: true line only just before tools; tests cover a missing effort, a false value, a misplaced line and the accepted shape.",
+      "S4: roles_test.go writes the whole frontmatter of the four roles as literals and compares the complete generated file against them.",
+      "S5: the blob hashes of each agents/ file and its plugins/trysm/agents/ copy are identical in the diff (7af3d6d4, b8a02ede, da978cc2, 1a7af515).",
+      "The review read only the supplied diff; no check was run, the passing checks are as stated in the brief, and the Risk: trailer of the commit message is not visible in the diff."
+    ]
+  }
+}

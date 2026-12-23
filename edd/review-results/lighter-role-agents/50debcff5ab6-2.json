@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "a9e71020d04cd1cd0800021b0535a2e15c3f8bfb",
+    "head": "50debcff5ab6b7bd9fd41905648d803242c16f45",
+    "diff_sha256": "24b08a79866666fa106a0fc6b192682ee7a0eaf05b18e288edd5a70a2e9fa45f",
+    "paths": [
+      "CHANGELOG.md",
+      "agents/builder.md",
+      "agents/reviewer.md",
+      "agents/sweeper.md",
+      "agents/verifier.md",
+      "docs/development.md",
+      "engine/agentgen/claude.go",
+      "engine/agentgen/claude_test.go",
+      "engine/agentgen/models_test.go",
+      "engine/agentgen/roles.go",
+      "engine/agentgen/roles_test.go",
+      "engine/skills/role_agents_artifact_test.go",
+      "plugins/trysm/agents/builder.md",
+      "plugins/trysm/agents/reviewer.md",
+      "plugins/trysm/agents/sweeper.md",
+      "plugins/trysm/agents/verifier.md"
+    ]
+  },
+  "rows": [
+    "risk-line",
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "a9e71020d04cd1cd0800021b0535a2e15c3f8bfb",
+      "head": "50debcff5ab6b7bd9fd41905648d803242c16f45",
+      "diff_sha256": "24b08a79866666fa106a0fc6b192682ee7a0eaf05b18e288edd5a70a2e9fa45f"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "CHANGELOG.md",
+        "agents/builder.md",
+        "agents/reviewer.md",
+        "agents/sweeper.md",
+        "agents/verifier.md",
+        "docs/development.md",
+        "engine/agentgen/claude.go",
+        "engine/agentgen/claude_test.go",
+        "engine/agentgen/models_test.go",
+        "engine/agentgen/roles.go",
+        "engine/agentgen/roles_test.go",
+        "engine/skills/role_agents_artifact_test.go",
+        "plugins/trysm/agents/builder.md",
+        "plugins/trysm/agents/reviewer.md",
+        "plugins/trysm/agents/sweeper.md",
+        "plugins/trysm/agents/verifier.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "SUGGESTION",
+        "location": "docs/development.md:301",
+        "claim": "The text says `effort` makes the role run at that level whatever the level of the session is. As far as Claude Code's documented precedence goes, frontmatter effort overrides the session level but not the CLAUDE_CODE_EFFORT_LEVEL environment variable. A user who sets that variable would still run the roles at its level, so the sentence, and the matching comment on `role.effort`, state the guarantee too broadly. This rests on external documentation, not on anything in the diff.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "docs/development.md:301",
+          "engine/agentgen/roles.go:40-42"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "SUGGESTION",
+        "location": "agents/verifier.md:6",
+        "claim": "The verifier has Bash and now starts without any user, project or local CLAUDE.md. It therefore loses operating rules kept there, such as restrictions on commands, git use or live data, and not only the rules a review checks. The documented mitigation covers only rules a review has to check, and this diff changes no caller instructions to carry such operating rules in the brief. Whether the role body or the launching skills already carry them cannot be seen from the diff.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "agents/verifier.md:6",
+          "engine/agentgen/roles.go:96",
+          "docs/development.md:301"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff for all 16 changed paths. No tools were available, so no check was run by this review. The passing gadu-generate, plugin-generate, go vet and go test results are as stated in the brief.",
+      "S1 and S2: in the diff, `claudeFile` writes `effort` after `model` for every role, and `omitClaudeMd: true` between `effort` and `tools` only when `r.omitClaudeMd` is set, which is the case for reviewer and verifier only. The hunks in agents/ and plugins/trysm/agents/ match this.",
+      "S3: `ClaudeInstructions` requires the `effort: ` line and trims only the exact line `omitClaudeMd: true` immediately before `tools`. A `false` value or a misplaced line is refused, and tests cover both cases.",
+      "S4: `wantRoles` in roles_test.go writes each role's frontmatter out literally, and the byte-for-byte file test compares against it.",
+      "The commit message is not part of the frozen context, so the `Risk:` trailer rule could not be checked. The changed code, comments and docs are in English, and the behaviour change comes with tests."
+    ]
+  }
+}
