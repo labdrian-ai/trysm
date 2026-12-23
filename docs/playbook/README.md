@@ -4,7 +4,7 @@ A harness for one developer who works with Claude Code: it defines a change and 
 
 ## Open work
 
-- [lighter-role-agents](works/lighter-role-agents/spec.md): next, U1 (baseline).
+- [lighter-role-agents](works/lighter-role-agents/spec.md): next, U2 (the generator writes the fields).
 - [trysm-productivity](works/trysm-productivity/spec.md): next, U4, after 3 runs of `audit` (1 done) and 3 of `close`.
 - [trysm-announce](works/trysm-announce/spec.md): LinkedIn post (trysm-announce-8), posted 2026-12-15; next, answer its reports on 2026-12-29 (U4).
 
