@@ -1,0 +1,5 @@
+- Codex 0.167.0 has two versions of `spawn_agent`, chosen by the model; the second has another hook name and a message declared encrypted (reading of the spec).
+- `codex exec` never asks for approval, so a `prompt` rule there is a refusal (reading of the spec).
+- Codex reads command rules when a session starts, and they match only commands with no redirection, variable or substitution (reading of the spec).
+- Trust of the hooks of a plugin in Codex depends on a hash of the plugin's content (reading of the spec).
+- Each merge to `main` publishes to `stable`, and a tag `release-test-<n>` does not move it (reading of the spec).
