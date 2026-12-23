@@ -1,6 +1,6 @@
 ---
 name: verifier
-description: Verifier role, runs the checks a prompt names and reproduces the findings it lists (send the finding ids, the exact checks and the worktree); returns reproduced, not-reproduced or not-run per id, or, with no finding id, the report of an exemption, each check as pass, fail or not-run.
+description: Verifier role, runs the checks a prompt names and reproduces the findings it lists (send the finding ids, the exact checks, the worktree and the project rules its commands must follow, since it does not read CLAUDE.md); returns reproduced, not-reproduced or not-run per id, or, with no finding id, the report of an exemption, each check as pass, fail or not-run.
 model: opus
 effort: medium
 omitClaudeMd: true

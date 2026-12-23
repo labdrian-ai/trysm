@@ -57,14 +57,14 @@ effort: medium
 tools: Read, Edit, Glob, Grep, Bash, mcp__memorycard__mem_search, mcp__memorycard__mem_get, mcp__codegraph__codegraph_explore
 `, true},
 	{"reviewer", "Read, Grep, Glob", `name: reviewer
-description: Reviewer role, the read-only reader of a committed diff and its detached worktree (send base, head, diff_sha256, the diff, the worktree path and the lens rows); returns one JSON object of findings.
+description: Reviewer role, the read-only reader of a committed diff and its detached worktree (send base, head, diff_sha256, the diff, the worktree path, the lens rows and the project rules to check, since it does not read CLAUDE.md); returns one JSON object of findings.
 model: opus
 effort: medium
 omitClaudeMd: true
 tools: Read, Grep, Glob
 `, false},
 	{"verifier", "Read, Grep, Glob, Bash, mcp__memorycard__mem_get", `name: verifier
-description: Verifier role, runs the checks a prompt names and reproduces the findings it lists (send the finding ids, the exact checks and the worktree); returns reproduced, not-reproduced or not-run per id, or, with no finding id, the report of an exemption, each check as pass, fail or not-run.
+description: Verifier role, runs the checks a prompt names and reproduces the findings it lists (send the finding ids, the exact checks, the worktree and the project rules its commands must follow, since it does not read CLAUDE.md); returns reproduced, not-reproduced or not-run per id, or, with no finding id, the report of an exemption, each check as pass, fail or not-run.
 model: opus
 effort: medium
 omitClaudeMd: true

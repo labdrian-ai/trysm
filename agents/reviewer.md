@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Reviewer role, the read-only reader of a committed diff and its detached worktree (send base, head, diff_sha256, the diff, the worktree path and the lens rows); returns one JSON object of findings.
+description: Reviewer role, the read-only reader of a committed diff and its detached worktree (send base, head, diff_sha256, the diff, the worktree path, the lens rows and the project rules to check, since it does not read CLAUDE.md); returns one JSON object of findings.
 model: opus
 effort: medium
 omitClaudeMd: true

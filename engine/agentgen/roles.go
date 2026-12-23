@@ -39,7 +39,7 @@ type role struct {
 	tier string
 	// effort is how hard the role thinks. The owner set three tiers (per-role design v3, D15): frontier
 	// and mid think at medium, light at low. The Claude file says it, so the role runs at this level
-	// whatever the level of the session is.
+	// whatever the level of the session is, unless CLAUDE_CODE_EFFORT_LEVEL is set, which overrides it.
 	effort string
 	// omitClaudeMd starts the role without the user's, the project's and the local CLAUDE.md. It is set
 	// for the roles that work from the brief: a project rule that a review has to check goes in the brief.
@@ -82,7 +82,7 @@ var roles = []role{
 	},
 	{
 		name:         "reviewer",
-		description:  "Reviewer role, the read-only reader of a committed diff and its detached worktree (send base, head, diff_sha256, the diff, the worktree path and the lens rows); returns one JSON object of findings.",
+		description:  "Reviewer role, the read-only reader of a committed diff and its detached worktree (send base, head, diff_sha256, the diff, the worktree path, the lens rows and the project rules to check, since it does not read CLAUDE.md); returns one JSON object of findings.",
 		tier:         tierFrontier,
 		effort:       "medium",
 		omitClaudeMd: true,
@@ -90,7 +90,7 @@ var roles = []role{
 	},
 	{
 		name:         "verifier",
-		description:  "Verifier role, runs the checks a prompt names and reproduces the findings it lists (send the finding ids, the exact checks and the worktree); returns reproduced, not-reproduced or not-run per id, or, with no finding id, the report of an exemption, each check as pass, fail or not-run.",
+		description:  "Verifier role, runs the checks a prompt names and reproduces the findings it lists (send the finding ids, the exact checks, the worktree and the project rules its commands must follow, since it does not read CLAUDE.md); returns reproduced, not-reproduced or not-run per id, or, with no finding id, the report of an exemption, each check as pass, fail or not-run.",
 		tier:         tierFrontier,
 		effort:       "medium",
 		omitClaudeMd: true,
