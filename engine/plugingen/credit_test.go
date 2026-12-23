@@ -14,7 +14,7 @@ func TestTheCreditNamesTheOriginOfThePlaybookLayerAndThePluginShipsIt(t *testing
 		"https://github.com/andresfrei/playbook at the tag v5.11.5",
 		"64ffc48280c18045f2a5f512614daa0e55944db1",
 		"License: MIT, Copyright (c) 2026 Andres Frei. Full text: LICENSES/MIT-playbook.txt",
-		"Not copied: its agents builder and reviewer",
+		"Not copied: its agents builder and reviewer, of which trysm has its own.",
 	} {
 		if !strings.Contains(notice, want) {
 			t.Errorf("NOTICE does not say: %s", want)

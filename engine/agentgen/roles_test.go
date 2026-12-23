@@ -57,7 +57,7 @@ effort: medium
 tools: Read, Edit, Glob, Grep, Bash, mcp__memorycard__mem_search, mcp__memorycard__mem_get, mcp__codegraph__codegraph_explore
 `, true},
 	{"reviewer", "Read, Grep, Glob", `name: reviewer
-description: Reviewer role, the read-only reader of a committed diff and its detached worktree (send base, head, diff_sha256, the diff, the worktree path, the lens rows and the project rules to check, since it does not read CLAUDE.md); returns one JSON object of findings.
+description: Reviewer role, the read-only reader of a committed diff and its detached worktree (send base, head, diff_sha256, the diff, the worktree path, the lens rows and the project rules to check, since it does not read CLAUDE.md); returns one JSON object of findings. With no hashes and no request for that object it returns a report in text on a spec with no diff (send the work's name, the paths of its spec.md and decisions.md and the project rules) or on a diff file (send the spec's path, the file and the project rules).
 model: opus
 effort: medium
 omitClaudeMd: true
