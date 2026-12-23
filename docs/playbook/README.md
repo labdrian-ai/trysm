@@ -4,6 +4,7 @@ A harness for one developer who works with Claude Code: it defines a change and 
 
 ## Open work
 
+- [reviewer-reads-specs](works/reviewer-reads-specs/spec.md): next, go on with `define` from its step 4 (draft spec, not accepted).
 - [trysm-productivity](works/trysm-productivity/spec.md): next, U4, after 3 runs of `audit` (2 done, both typed) and 3 of `close` (0).
 - [trysm-announce](works/trysm-announce/spec.md): LinkedIn post (trysm-announce-8), posted 2026-12-15; next, answer its reports on 2026-12-29 (U4).
 
