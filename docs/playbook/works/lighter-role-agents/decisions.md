@@ -1,0 +1,6 @@
+# Decisions of lighter-role-agents
+
+| ID | Date | Decision | Who decided | Their words |
+|---|---|---|---|---|
+| lighter-role-agents-1 | 2026-12-23 | Of what is new in Claude Code up to 2.1.357, the first improvement built is lighter role agents: `effort: medium` in `builder`, `sweeper`, `reviewer` and `verifier`, and `omitClaudeMd` in `reviewer` and `verifier`, measured before and after. Offered and not chosen: a benchmark of trysm on the 5.6 models; a mod with a panel of the unit, the context and the pending reviews. | labdrian | "Agentes más livianos (Recomendado)" |
+| lighter-role-agents-2 | 2026-12-23 | The spec is accepted with U1 (baseline of 12 runs in a scratch copy of the plugin) and U2 (the generator writes the fields, `omitClaudeMd` only in the roles U1 supports). Offered and not chosen: only `effort`, with no measurement. | labdrian | "Aceptar (Recomendado)" |
