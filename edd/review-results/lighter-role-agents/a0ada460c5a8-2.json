@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "50debcff5ab6b7bd9fd41905648d803242c16f45",
+    "head": "a0ada460c5a86d11e438bd2a92abcd697f1c81ff",
+    "diff_sha256": "e296a1bb0f3128011f9734047156585c3c927fd146445255c32207daf9c31f08",
+    "paths": [
+      "CHANGELOG.md",
+      "agents/reviewer.md",
+      "agents/verifier.md",
+      "docs/development.md",
+      "engine/agentgen/roles.go",
+      "engine/agentgen/roles_test.go",
+      "plugins/trysm/agents/reviewer.md",
+      "plugins/trysm/agents/verifier.md"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "50debcff5ab6b7bd9fd41905648d803242c16f45",
+      "head": "a0ada460c5a86d11e438bd2a92abcd697f1c81ff",
+      "diff_sha256": "e296a1bb0f3128011f9734047156585c3c927fd146445255c32207daf9c31f08"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "CHANGELOG.md",
+        "agents/reviewer.md",
+        "agents/verifier.md",
+        "docs/development.md",
+        "engine/agentgen/roles.go",
+        "engine/agentgen/roles_test.go",
+        "plugins/trysm/agents/reviewer.md",
+        "plugins/trysm/agents/verifier.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "SUGGESTION",
+        "location": "CHANGELOG.md:26",
+        "claim": "The change adds a second obligation for the brief: the verifier must receive the project rules its commands must follow (verifier description and docs/development.md). The rewritten changelog entry still names only 'a project rule that a review has to check', and so does the omitClaudeMd comment in engine/agentgen/roles.go:44-45. A reader of either one does not learn what the verifier's brief must carry. The description the launching parent sees is correct, so the effect is limited to an incomplete text.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "CHANGELOG.md:26",
+          "engine/agentgen/roles.go:44-45",
+          "engine/agentgen/roles.go:93",
+          "docs/development.md:301"
+        ]
+      }
+    ],
+    "evidence": [
+      "Finding A is closed: the reviewer and verifier descriptions now ask for the project rules and give the reason (the role does not read CLAUDE.md). The text is the same in engine/agentgen/roles.go, engine/agentgen/roles_test.go, agents/ and plugins/trysm/agents/.",
+      "Finding B is closed: docs/development.md and the effort comment in engine/agentgen/roles.go both state the CLAUDE_CODE_EFFORT_LEVEL exception, which agrees with the quoted official docs.",
+      "Finding C is closed: the changelog entry says a session at a higher or a lower level no longer moves the roles, and names the environment variable exception.",
+      "The new descriptions add no colon followed by a space and no space followed by '#', so the unquoted YAML scalars in the frontmatter stay valid. The other frontmatter keys are unchanged.",
+      "The generated files under agents/ and plugins/trysm/agents/ have matching blob hashes per role (1ba6eb29 for reviewer, ce2f2644 for verifier).",
+      "The added code, comments and docs are in English. The bare Risk: trailer could not be checked, because the commit message is not in the supplied context.",
+      "No command was run in this review; the passing results of the generate checks, go test and plugin validate are taken from the prompt."
+    ]
+  }
+}

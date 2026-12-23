@@ -3,9 +3,7 @@ package agentgen_test
 // The projection of the role agents (per-role design v3, sections 2 and 5): each role has one source,
 // roles/<role>/body.md, and the generator writes one file from it, for Claude Code.
 // The tables below are written out here, not read from the generator, so that the generator is
-// checked against a table it does not own. They copy the Claude agent files that exist before this
-// slice (their descriptions, models and tools byte for byte) and add what the slice decides: the
-// effort of each role.
+// checked against a table it does not own.
 
 import (
 	"os"
@@ -35,26 +33,43 @@ const (
 
 // wantRole is what is expected of one role in its file.
 type wantRole struct {
-	name, description string
-	claudeModel       string
-	claudeTools       string
-	effort            string
-	// claudeSkills is the skills line of the Claude file, empty for a role that preloads none.
-	claudeSkills string
+	name        string
+	claudeTools string
+	// frontmatter is the whole frontmatter of the Claude file, between its two --- lines.
+	frontmatter string
 	// memory says that the role has a memorycard tool, so its body keeps the line that sends it there.
 	memory bool
 }
 
 // wantRoles are the roles of the builder mode, in the order of the chain.
 var wantRoles = []wantRole{
-	{"builder", "Implements the tasks a trysm workflow names, or fixes confirmed ledger ids, and reports the evidence of each work unit.",
-		"sonnet", builderClaudeTools, "medium", "skills: [test-first]", true},
-	{"sweeper", "Removal-only cleanup of dead code and stale prose that a work unit left behind; commits one chore(sweep) commit or none.",
-		"sonnet", sweeperClaudeTools, "medium", "", true},
-	{"reviewer", "Reviewer role, the read-only reader of a committed diff and its detached worktree (send base, head, diff_sha256, the diff, the worktree path and the lens rows); returns one JSON object of findings.",
-		"opus", "Read, Grep, Glob", "medium", "", false},
-	{"verifier", "Verifier role, runs the checks a prompt names and reproduces the findings it lists (send the finding ids, the exact checks and the worktree); returns reproduced, not-reproduced or not-run per id, or, with no finding id, the report of an exemption, each check as pass, fail or not-run.",
-		"opus", "Read, Grep, Glob, Bash, mcp__memorycard__mem_get", "medium", "", true},
+	{"builder", builderClaudeTools, `name: builder
+description: Implements the tasks a trysm workflow names, or fixes confirmed ledger ids, and reports the evidence of each work unit.
+model: sonnet
+effort: medium
+tools: Read, Edit, Write, Glob, Grep, Bash, mcp__memorycard__mem_search, mcp__memorycard__mem_get, mcp__memorycard__mem_save, mcp__memorycard__mem_update, mcp__codegraph__codegraph_explore
+skills: [test-first]
+`, true},
+	{"sweeper", sweeperClaudeTools, `name: sweeper
+description: Removal-only cleanup of dead code and stale prose that a work unit left behind; commits one chore(sweep) commit or none.
+model: sonnet
+effort: medium
+tools: Read, Edit, Glob, Grep, Bash, mcp__memorycard__mem_search, mcp__memorycard__mem_get, mcp__codegraph__codegraph_explore
+`, true},
+	{"reviewer", "Read, Grep, Glob", `name: reviewer
+description: Reviewer role, the read-only reader of a committed diff and its detached worktree (send base, head, diff_sha256, the diff, the worktree path, the lens rows and the project rules to check, since it does not read CLAUDE.md); returns one JSON object of findings.
+model: opus
+effort: medium
+omitClaudeMd: true
+tools: Read, Grep, Glob
+`, false},
+	{"verifier", "Read, Grep, Glob, Bash, mcp__memorycard__mem_get", `name: verifier
+description: Verifier role, runs the checks a prompt names and reproduces the findings it lists (send the finding ids, the exact checks, the worktree and the project rules its commands must follow, since it does not read CLAUDE.md); returns reproduced, not-reproduced or not-run per id, or, with no finding id, the report of an exemption, each check as pass, fail or not-run.
+model: opus
+effort: medium
+omitClaudeMd: true
+tools: Read, Grep, Glob, Bash, mcp__memorycard__mem_get
+`, true},
 }
 
 // seededRoot is a root with the role sources of this repository under roles/ and nothing else: all
@@ -160,17 +175,13 @@ func TestGenerateWritesTheClaudeFileOfEveryRole(t *testing.T) {
 	}
 }
 
-// The Claude file of a role is its frontmatter (name, description, model, tools, and the skills of a
-// role that preloads some, in that order), a blank line and its body, nothing else.
+// The Claude file of a role is its frontmatter, written out above line by line, a blank line and its body,
+// nothing else.
 func TestTheClaudeFileOfARoleIsItsFrontmatterAndItsBody(t *testing.T) {
 	root := generated(t)
 	for _, r := range wantRoles {
 		t.Run(r.name, func(t *testing.T) {
-			skills := ""
-			if r.claudeSkills != "" {
-				skills = r.claudeSkills + "\n"
-			}
-			want := "---\nname: " + r.name + "\ndescription: " + r.description + "\nmodel: " + r.claudeModel + "\ntools: " + r.claudeTools + "\n" + skills + "---\n\n" + wantBody(t, root, r)
+			want := "---\n" + r.frontmatter + "---\n\n" + wantBody(t, root, r)
 			if got := readText(t, filepath.Join(root, "agents", r.name+".md")); got != want {
 				t.Errorf("agents/%s.md =\n%s\nwant\n%s", r.name, got, want)
 			}
