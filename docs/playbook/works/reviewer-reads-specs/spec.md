@@ -1,6 +1,6 @@
 # reviewer-reads-specs
 
-Status: Accepted on 2026-12-23 (reviewer-reads-specs-5).
+Status: Accepted on 2026-12-23 (reviewer-reads-specs-5); closed on 2026-12-23, delivered by the pull request of `feat/reviewer-reads-specs`.
 
 Type: feature on the project's technology; no new technology and no new skill.
 
@@ -54,9 +54,9 @@ Over the runs of U3:
 - both replies to the `close` brief are text and end with the "Learned" list, and at least 1 reports that no shipped skill tells the caller to send the project's rules to an agent that no longer reads `CLAUDE.md`, the WARNING of U1;
 - the reply to the bound diff is accepted by `trysm review record`, and the one to the judge prompt is one JSON object with a `findings` list.
 
-## Left open by the review of U2
+## Left open
 
-Suggestions, not fixed:
+Suggestions of the review of U2, not fixed:
 
 - The description of the agent asks for neither the root of the project nor the place of its wiki, so a caller in another directory could leave the read limit undefined (`cb9cc9ed5958-2/F2`). `define` and `close` send full paths.
 - A prompt with only some of the three hashes gets the report in text, and no line says that a value is missing (`cb9cc9ed5958-2/F4`, `0c5e683d22cc-2/F1`).

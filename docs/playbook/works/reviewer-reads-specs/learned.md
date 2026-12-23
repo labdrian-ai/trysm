@@ -1,1 +1,0 @@
-- `odd/` still holds 27 tracked files, stored reviews among them, and the history that the rule on old-wording searches in `CLAUDE.md` leaves out does not name it, so such a search matches them (all three spec runs of U3).
