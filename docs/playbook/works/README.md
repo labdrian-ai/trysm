@@ -2,7 +2,7 @@
 
 Each spec's "Left open" holds what is left.
 
-- [lighter-role-agents](lighter-role-agents/spec.md): the four roles run at `medium`, and `reviewer` and `verifier` start without the `CLAUDE.md` files (lighter-role-agents-1, -4).
+- [lighter-role-agents](lighter-role-agents/spec.md): the roles run at effort `medium`, and `reviewer` and `verifier` read no `CLAUDE.md`, so their brief carries the project rules (lighter-role-agents-1, -4, -5).
 - [trysm-standalone](trysm-standalone/spec.md): trysm without playbook: its layer copied and owned, released as 7.1.0 (trysm-standalone-1, -2, -31).
 - [trysm-efficiency](trysm-efficiency/spec.md): measured first, then cut: verb output, changed-only tests, one CI run per commit, a faster `engine/cmd` (trysm-efficiency-6, -11, -12).
 - [procedural-memory](procedural-memory/spec.md): `procedure-learning` learns from the works, and the skill that counted candidates is gone (procedural-memory-4, -13).

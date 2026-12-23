@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "e03716aa54a5250d2e81949493f138d079437fe2",
+    "head": "22e4582a74d6091de9e414e41d01f9f436c6b844",
+    "diff_sha256": "ccf49968fb054c9d5d25a384634de79c05340e28f17529661f3d5d56f47eced5",
+    "paths": [
+      "engine/plugingen/skills_brief_rules_test.go",
+      "plugins/trysm/skills/define/references/steps.md",
+      "plugins/trysm/skills/role-chain/SKILL.md",
+      "plugins/trysm/skills/role-chain/references/rounds.md",
+      "skills/define/references/steps.md",
+      "skills/role-chain/SKILL.md",
+      "skills/role-chain/references/rounds.md"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "e03716aa54a5250d2e81949493f138d079437fe2",
+      "head": "22e4582a74d6091de9e414e41d01f9f436c6b844",
+      "diff_sha256": "ccf49968fb054c9d5d25a384634de79c05340e28f17529661f3d5d56f47eced5"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "engine/plugingen/skills_brief_rules_test.go",
+        "plugins/trysm/skills/define/references/steps.md",
+        "plugins/trysm/skills/role-chain/SKILL.md",
+        "plugins/trysm/skills/role-chain/references/rounds.md",
+        "skills/define/references/steps.md",
+        "skills/role-chain/SKILL.md",
+        "skills/role-chain/references/rounds.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "skills/role-chain/SKILL.md:33",
+        "severity": "SUGGESTION",
+        "claim": "The fix shortened \"up to 150 KB\" to \"≤150 KB\", but the comment of DiffLimitBytes at engine/review/review.go:81 still quotes the planning rule of this file verbatim as \"up to 150 KB, else one launch per commit\". Failure mode: a search for the quoted rule in SKILL.md no longer finds it. The limit itself keeps the same meaning (150,000 bytes, inclusive), so no runtime behavior changes.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "diff hunk skills/role-chain/SKILL.md @@ -30,7 +30,7 @@: removes \"the diff (up to 150 KB, else one launch per commit\", adds \"diff (≤150 KB, else one launch per commit\"",
+          "engine/review/review.go:80-81"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff, and the current test file, skills/role-chain/SKILL.md, both copies of rounds.md and skills/define/references/steps.md in the main checkout.",
+      "Finding 1 closed: the bullet \"One reviewer\" of rounds.md now says the brief \"holds the project rules to check\", in the source and in the plugin copy, and the test table has a new row for it.",
+      "Finding 2 closed: Binding says \"row sentences copied verbatim from references/reviewer-rows.json\", which matches the \"sentence\" members of that file; the test expectation was updated.",
+      "Finding 3 closed: in define step 8, \"with no diff, and nothing else\" now directly follows the list of what is given, and the reason is in a parenthesis after it; the test expectation was updated.",
+      "Compared by reading: the new expected strings of the test match the new lines of the source and plugin texts, and each line prefix used matches one line in the source files read.",
+      "Compared by reading: the Binding fragments required by engine/skills/role_chain_artifact_test.go (150 KB, one launch per commit, never truncated, copied verbatim from ..., recall always) are still present.",
+      "Body size: a byte-mode search for 2801 or more bytes after the frontmatter of skills/role-chain/SKILL.md had no match, while the same search for 2650 matched, so the body is within 2800 bytes.",
+      "The source and plugin hunks make the same text changes for all three skill files; the changed text names nothing particular to this repository.",
+      "Not run: go test, the plugin generator and trysm skills checks; this reviewer has read-only tools."
+    ]
+  }
+}
