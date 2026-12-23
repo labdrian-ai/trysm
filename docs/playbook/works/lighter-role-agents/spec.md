@@ -1,6 +1,6 @@
 # lighter-role-agents
 
-Status: Accepted on 2026-12-23 (lighter-role-agents-2).
+Status: Accepted on 2026-12-23 (lighter-role-agents-2); closed on 2026-12-23, delivered by the pull request of `feat/lighter-role-agents`.
 
 Type: feature on the project's technology; no new technology and no new skill.
 
@@ -31,11 +31,23 @@ After this work the four roles say `effort: medium`, and `reviewer` and `verifie
 | # | Unit | Check | State |
 |---|---|---|---|
 | U1 | Baseline. The same brief is given to `trysm:reviewer` (a commit whose stored review has a confirmed finding) and to `trysm:verifier` (two named checks and one finding id), launched by the Agent tool from a session of this repository with the plugin loaded from a folder: 3 runs each with the agent files of today and 3 with the new fields, in a scratch copy of the plugin. The session runs at `xhigh`, and a hook in the scratch copy records the `effort.level` that each agent runs at. No product code is committed. | `baseline.md` holds, for each run: the model, the effort level the hook read, the context of the first call, the calls, the total context, the denied commands, and whether the confirmed finding or the verdict came back. | Done 2026-12-23: [baseline.md](baseline.md) |
-| U2 | `engine/agentgen` writes `effort` in the four roles and `omitClaudeMd: true` in the roles that U1 supports (both, `reviewer` and `verifier`), `ClaudeInstructions` accepts the new keys, the stale comment of `roles.go` and `docs/development.md` say what is written, and the agent files of `agents/` and of the plugin are generated again. | A test fails before the change and passes after it for the exact frontmatter of the four roles; `gadu-generate --check`, `plugin-generate --check` and `claude plugin validate` pass; `go test ./...` in `engine/` passes; one live run of each changed role from the built plugin shows `medium` in a session at `xhigh`. | Open |
+| U2 | `engine/agentgen` writes `effort` in the four roles and `omitClaudeMd: true` in the roles that U1 supports (both, `reviewer` and `verifier`), `ClaudeInstructions` accepts the new keys, the stale comment of `roles.go` and `docs/development.md` say what is written, and the agent files of `agents/` and of the plugin are generated again. | A test fails before the change and passes after it for the exact frontmatter of the four roles; `gadu-generate --check`, `plugin-generate --check` and `claude plugin validate` pass; `go test ./...` in `engine/` passes; one live run of each changed role from the built plugin shows `medium` in a session at `xhigh`. | Done 2026-12-23: `50debcff`, fix round `a0ada460`; see "Result of U2" |
 
 ## Done when
 
 U2 is met, and over the 3 runs of U1 the mean of the context of the first call of each role that omits the files is lower than today's by at least 5k tokens, its mean total context is lower too, and the confirmed finding or the verdict comes back in no fewer runs than today. A role that misses this keeps its `CLAUDE.md` files, and the spec says so. Three runs show a large loss, not a small one: the report says it.
+
+## Result of U2
+
+- Live run, Claude Code 2.1.357, one session per role at `--effort xhigh`, from a copy of the built plugin of `50debcff` with one more hook that logs `agent_type` and `effort.level`: the session read `xhigh` and each of `builder`, `sweeper`, `reviewer` and `verifier` read `medium`, in its tool call and at its stop. The fix round changed two descriptions and no field, so the run was not repeated.
+- `omitClaudeMd` is in `reviewer` and `verifier`: both meet "Done when" with the numbers of U1.
+- `CLAUDE_CODE_EFFORT_LEVEL`, when set, wins over the field ([sub-agents](https://code.claude.com/docs/en/sub-agents.md), read 2026-12-23).
+- Stored reviews in `edd/review-results/lighter-role-agents/`: `50debcff5ab6-2` (`sonnet`, blind) and `-3` (`opus`) left one WARNING, that no text an install loads told the parent to send the project's rules to an agent that no longer reads them. The fix round put it in the descriptions of `reviewer` and `verifier` and closed the four suggestions; its review, `a0ada460c5a8-2`, left one suggestion.
+
+## Left open
+
+- `a0ada460c5a8-2` F1 (SUGGESTION): the `CHANGELOG.md` entry and the comment of `omitClaudeMd` in `engine/agentgen/roles.go` name the rules a review checks, not the ones the verifier's commands must follow. The description and `docs/development.md` name both.
+- `bin/trysm gadu-generate` runs the installed engine, so on a branch that changes `engine/agentgen` it writes the old files and says "written". Until the engine is installed again, generate with `OVERLAY_DIR=<repo> go run ./cmd/ gadu-generate` from `engine/`.
 
 ## Note for trysm-productivity
 
