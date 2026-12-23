@@ -14,8 +14,11 @@ func TestTheBriefsOfTheAgentsThatReadNoClaudeMdNameTheProjectRules(t *testing.T)
 		want      []string
 	}{
 		{"skills/role-chain/SKILL.md", "- `trysm review bind ", []string{
-			"S# criteria, the project rules to check and rows copied verbatim from",
+			"S# criteria, the project rules to check and row sentences copied verbatim from",
 			"`verifier`: the project rules its commands must follow; neither reads CLAUDE.md.",
+		}},
+		{"skills/role-chain/references/rounds.md", "- One reviewer. ", []string{
+			"holds the project rules to check",
 		}},
 		{"skills/close/references/steps.md", "2. ", []string{
 			"give the agent `reviewer` the spec's path, that file and the project rules to check, since it does not read CLAUDE.md.",
@@ -25,7 +28,7 @@ func TestTheBriefsOfTheAgentsThatReadNoClaudeMdNameTheProjectRules(t *testing.T)
 		}},
 		{"skills/define/references/steps.md", "   When the change the spec describes is risky", []string{
 			"give the agent `reviewer` the work's name, the paths of its `spec.md` and `decisions.md`, " +
-				"and the project rules the spec must follow, since it does not read CLAUDE.md, with no diff, and nothing else: ",
+				"and the project rules the spec must follow, with no diff, and nothing else (it does not read CLAUDE.md, hence the rules): ",
 		}},
 	} {
 		for _, rel := range []string{brief.rel, "plugins/trysm/" + brief.rel} {
