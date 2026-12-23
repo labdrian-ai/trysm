@@ -53,7 +53,7 @@ U2 is met, and over the 3 runs of U1 the mean of the context of the first call o
 
 ## Left open
 
-- `20f628f98cd6-3` F4 (WARNING, pre-existing) and `-2` F3: `skills/define/references/steps.md` gives `reviewer` a spec with no diff and says that "its own text says what it reads and reports", but `agents/reviewer.md` describes only a diff with its hashes and replies with one JSON object, with no "Learned" list and no list of statements not checked. The reading of a spec needs a mode in the agent, or a brief that carries it.
+- Done by [reviewer-reads-specs](../reviewer-reads-specs/spec.md): `20f628f98cd6-3` F4 (WARNING, pre-existing) and `-2` F3: `skills/define/references/steps.md` gives `reviewer` a spec with no diff and says that "its own text says what it reads and reports", but `agents/reviewer.md` describes only a diff with its hashes and replies with one JSON object, with no "Learned" list and no list of statements not checked. The reading of a spec needs a mode in the agent, or a brief that carries it.
 - `22e4582a74d6-3` F1 (SUGGESTION): the comment of `DiffLimitBytes` in `engine/review/review.go` quotes "up to 150 KB" from `role-chain`, which now says "≤150 KB". Same limit.
 - `bin/trysm gadu-generate` runs the installed engine, so on a branch that changes `engine/agentgen` it writes the old files and says "written". Until the engine is installed again, generate with `OVERLAY_DIR=<repo> go run ./cmd/ gadu-generate` from `engine/`.
 

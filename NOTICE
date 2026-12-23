@@ -119,4 +119,6 @@ What was copied (under plugins/trysm/, generated):
   tests        the suite of the hooks, with its names changed, and the suite
                of presets.sh; both stay in the repository and are not shipped
 
-Not copied: its agents builder and reviewer, which trysm has of its own.
+Not copied: its agents builder and reviewer, of which trysm has its own.
+The report in text of the agent reviewer (agents/reviewer.md) is adapted
+from the agent reviewer of playbook v5.11.5 (MIT).

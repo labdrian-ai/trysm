@@ -304,4 +304,6 @@ The model of a role comes from one of three tiers. Frontier + medium is comprehe
 
 `apply` deploys them through the `agent` rows of `overlay.manifest` to `~/.claude/agents`, except where the plugin is enabled, which carries them as `trysm:<role>` (tagged `custom`, like every agent file this overlay writes itself, so a `capture` never reads them back from a deployed copy).
 
+The reviewer has two replies. A prompt that gives `base`, `head` and `diff_sha256`, or asks for the JSON object, gets the object that `review record` stores. Any other prompt gets a report in text that ends with a "Learned" list: on a spec with no diff, six numbered points, and on a diff, in a file or in the prompt, the gaps that affect correctness. `define` and `close` ask for this report.
+
 A role with no memorycard tool in its Claude list (today the reviewer) loses the one line of the core prefix that sends a role to memorycard topics. The role file never carries a generated header: its edit surface is the source, and `gadu-generate --check` fails (locally and in the engine job of CI) when a committed file differs from what the generator writes, or a role source is missing or cannot be projected. Edit `roles/<role>/body.md` or the table in `engine/agentgen/roles.go`, then regenerate.

@@ -1,0 +1,10 @@
+# Decisions of reviewer-reads-specs
+
+| ID | Date | Decision | Who decided | Their words |
+|---|---|---|---|---|
+| reviewer-reads-specs-1 | 2026-12-23 | The next work defines how `reviewer` reads a spec, which `define` asks for and the agent does not describe; it measures first what `reviewer` returns today. Offered and not chosen: leaving it in "Left open" of lighter-role-agents. | labdrian | "Sí, definirlo (Recomendado)" |
+| reviewer-reads-specs-2 | 2026-12-23 | The reading of a spec is a second mode of the agent `reviewer`, adapted from the agent of playbook v5.11.5 (MIT); it adds about 15 lines to each review of a diff. trysm-standalone-2 stands: the agent stays trysm's. Offered and not chosen: the instructions in the brief of `define`, which would contradict the text of the agent; a new agent, a fifth role in the generator, the plugin and each session. | labdrian | "En el agente reviewer (Recomendado)" |
+| reviewer-reads-specs-3 | 2026-12-23 | The hashes decide the reply: with them (`role-chain`) `reviewer` returns the JSON that is stored; without them (`close` and `define`) it returns a list of findings that ends with "Learned", so `close` works as its text says. Offered and not chosen: dropping "Learned" from `close`; fixing only `define`. | labdrian | "Los hashes deciden (Recomendado)" |
+| reviewer-reads-specs-4 | 2026-12-23 | A prompt that asks for the JSON object gets it with no hashes too: the judge prompt of `judgment-day` asks for "the object your agent file (reviewer) spells out" and gives no hashes, so the rule of -3 alone would break it. | agent (delegated) | — |
+| reviewer-reads-specs-5 | 2026-12-23 | The spec is accepted with U2 (the second mode) and U3 (7 live runs, estimated at 450k to 700k subagent tokens). Offered and not chosen: 4 runs in U3, one for each case. | labdrian | "Aceptar (Recomendado)" |
+| reviewer-reads-specs-6 | 2026-12-23 | The rule of `CLAUDE.md` on searching the old wording also leaves out `odd/`, which holds 27 stored reviews of procedural-memory (all three spec runs of U3 found it). Offered and not chosen: leaving the rule as it is. | labdrian | "Aceptar (Recomendado)" |

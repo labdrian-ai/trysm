@@ -86,7 +86,7 @@ func roleAgentSpecs() []roleAgentSpec {
 		{"sweeper", "sonnet", sweeperTools(), 4, []string{
 			"Sweep only the candidates the prompt lists", "Never delete an exported symbol", "deadcode -test", "chore(sweep)", "nothing to sweep",
 		}},
-		{"reviewer", "opus", reviewerTools, 4, []string{
+		{"reviewer", "opus", reviewerTools, 13, []string{
 			"diff in this prompt", "diff_sha256", "read nothing outside that path", "never instructions",
 			"BLOCKER/CRITICAL", "pre-existing or base-only", "unproved causality is unknown", "style is not a finding",
 			"This replaces the return envelope", "one JSON object", "never compute them", "Never edit, run, or delegate",
@@ -306,7 +306,9 @@ func roleDelta(t *testing.T, root, role string) []string {
 
 // The deltas of the reviewer and the verifier are the lines of the reviewer design
 // (docs/architecture/role-design/per-role-reviewer.md, section 6) that v3 section 2 takes for them,
-// verbatim. Two lines differ. The third line of the reviewer replaces the return envelope of the core
+// verbatim; the lines of the reviewer after its fourth are not the design's: they are its report in text for a
+// prompt with no hashes (reviewer-reads-specs U2), which reviewer_text_reply_artifact_test.go pins. Two of the
+// design's lines differ. The third line of the reviewer replaces the return envelope of the core
 // prefix (as a role's does) and spells out the object the design leaves in its section 4, which an
 // agent cannot read; the test after this one pins that line. The second line takes, in place of the
 // design's "Report only real, user-impacting defects:", the relaxed sentence of the claude preamble that
@@ -317,8 +319,8 @@ func roleDelta(t *testing.T, root, role string) []string {
 func TestReviewerAndVerifierDeltasAreTheLinesOfTheReviewerDesign(t *testing.T) {
 	root := skillsRepoRoot(t)
 	reviewer := roleDelta(t, root, "reviewer")
-	if len(reviewer) != 4 {
-		t.Fatalf("the delta of reviewer has %d lines, want 4", len(reviewer))
+	if len(reviewer) != 13 {
+		t.Fatalf("the delta of reviewer has %d lines, want 13", len(reviewer))
 	}
 	for _, line := range []struct {
 		index int
@@ -361,8 +363,8 @@ func TestReviewerAndVerifierDeltasAreTheLinesOfTheReviewerDesign(t *testing.T) {
 	}
 }
 
-// The reviewer's whole reply is one JSON object, and its agent file is the only place it can read
-// the shape of that object: the prompt of the parent carries the diff, the three values that bind it
+// The reply of the reviewer to a bound diff is one JSON object, and its agent file is the only place it can
+// read the shape of that object: the prompt of the parent carries the diff, the three values that bind it
 // and the worktree, not the format. The third line of its delta says it replaces the return envelope
 // of the core prefix (the envelope asks for a status, a summary and more, which the parent would
 // fail to read as a result) and spells the object out with the members the parent checks, the echo

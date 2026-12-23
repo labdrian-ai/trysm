@@ -1,6 +1,6 @@
-// Package reviewresult is the contract of what the reviewer role returns, and the rules that refuse a
-// reply that does not keep it. The reviewer (roles/reviewer/body.md, agents/reviewer.md) replies with one
-// JSON object and no prose. That reply is evidence about a candidate and never a claim to trust, so Parse
+// Package reviewresult is the contract of what the reviewer role returns for a bound diff, and the rules
+// that refuse a reply that does not keep it. To a prompt that gives base, head and diff_sha256 the reviewer
+// (roles/reviewer/body.md, agents/reviewer.md) replies with one JSON object and no prose. That reply is evidence about a candidate and never a claim to trust, so Parse
 // reads it against the candidate the parent launched the reviewer on and refuses it, saying why, unless
 // every rule below holds. A refused reply is a review that did not run, never a review that approved.
 //

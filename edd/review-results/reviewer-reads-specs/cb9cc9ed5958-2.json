@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "8bb1647b539bd2fc93a6b3207183c79cf194a582",
+    "head": "cb9cc9ed5958256171fd978a24cc943b8b073cd5",
+    "diff_sha256": "5eeaf8e4736166e3001b0fa7e249639a7b4fba9388a5608404f5e7c5d8077e1f",
+    "paths": [
+      "CHANGELOG.md",
+      "NOTICE",
+      "agents/reviewer.md",
+      "docs/development.md",
+      "engine/agentgen/roles.go",
+      "engine/agentgen/roles_test.go",
+      "engine/plugingen/credit_test.go",
+      "engine/reviewresult/reviewresult.go",
+      "engine/skills/reviewer_text_reply_artifact_test.go",
+      "engine/skills/role_agents_artifact_test.go",
+      "plugins/trysm/NOTICE",
+      "plugins/trysm/agents/reviewer.md",
+      "roles/reviewer/body.md"
+    ]
+  },
+  "rows": [
+    "default",
+    "readability",
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "8bb1647b539bd2fc93a6b3207183c79cf194a582",
+      "head": "cb9cc9ed5958256171fd978a24cc943b8b073cd5",
+      "diff_sha256": "5eeaf8e4736166e3001b0fa7e249639a7b4fba9388a5608404f5e7c5d8077e1f"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "CHANGELOG.md",
+        "NOTICE",
+        "agents/reviewer.md",
+        "docs/development.md",
+        "engine/agentgen/roles.go",
+        "engine/agentgen/roles_test.go",
+        "engine/plugingen/credit_test.go",
+        "engine/reviewresult/reviewresult.go",
+        "engine/skills/reviewer_text_reply_artifact_test.go",
+        "engine/skills/role_agents_artifact_test.go",
+        "plugins/trysm/NOTICE",
+        "plugins/trysm/agents/reviewer.md",
+        "roles/reviewer/body.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "roles/reviewer/body.md:12-18",
+        "claim": "The fallback 'otherwise reply with a report in text, as the lines below say' covers every prompt with no hashes and no request for the JSON object, but the lines below define only two cases: a spec with no diff, and a diff file read together with a spec. A session following R20 or the builder mode (which the spec says send no hashes and now get this report) may paste a diff inline, or name a change with no spec. That prompt gets the text reply, yet the text does not say what to read or what to do when the spec is missing, and the lens rows were removed as scope. The scope and parts of a finding are then left to the model.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "roles/reviewer/body.md:12",
+          "roles/reviewer/body.md:13",
+          "roles/reviewer/body.md:18"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "SUGGESTION",
+        "location": "engine/agentgen/roles.go:86",
+        "claim": "The body widens the read limit to 'the project the prompt names' and has the agent read the shared pages of the wiki, but the description, which tells a caller what to send, lists for the spec case only the work's name, the paths of spec.md and decisions.md and the project rules, and for the diff case only the spec's path, the file and the project rules. It asks for neither the project root nor the location of the wiki. A caller that follows the description from another directory or worktree can leave the read boundary undefined, and the agent may read the wrong checkout or miss the shared pages, so point 2 goes unchecked without notice.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/agentgen/roles.go:86",
+          "roles/reviewer/body.md:13-14"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "SUGGESTION",
+        "location": "roles/reviewer/body.md:13",
+        "claim": "The list of what the text report replaces names the lens rows as scope but not the other rules of the same delta line: 'Report every defect you can find in what this change introduced', the WARNING/SUGGESTION rule, and the changed-hunk proof required for BLOCKER/CRITICAL. For a spec with no diff these rules cannot be met, and 'report every defect' competes with 'report only what affects correctness'. The agent can still attach capped severities to spec findings, which the spec lists among the baseline problems.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "roles/reviewer/body.md:13",
+          "roles/reviewer/body.md:9"
+        ]
+      },
+      {
+        "id": "F4",
+        "severity": "SUGGESTION",
+        "location": "roles/reviewer/body.md:12",
+        "claim": "The rule does not say what happens when only some of the three hashes are given. A prompt with base and head but no diff_sha256, and no explicit request for the object, now falls to the text report, where the previous text always asked for the JSON object. A caller that omits one value by mistake gets prose that a JSON parser refuses, with no statement that a value was missing.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "roles/reviewer/body.md:12"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the fenced diff for all 13 changed paths; no tool was available, so no test or generator was run and files outside the diff were not read.",
+      "The nine lines added to roles/reviewer/body.md are the same in agents/reviewer.md and plugins/trysm/agents/reviewer.md, the description matches engine/agentgen/roles.go in both, and the two NOTICE hunks are the same.",
+      "The hunk header of agents/reviewer.md puts its last line at 28, under the limit of 30, and the diff shows no edit to the first four delta lines of reviewer.",
+      "Consumers, from the changed text: a prompt with the three hashes (role-chain) and one that asks for the JSON object with no hashes (judgment-day) keep the JSON reply; define and close get a text report with statements reported as not checked and a closing Learned list.",
+      "The new tests pin the reply rule, what is replaced, the six points, the parts of a finding, 'no findings', the Learned line, both description cases and the NOTICE credit.",
+      "Whether other files of the tree still say that reviewer always returns JSON could not be checked from the diff."
+    ]
+  }
+}

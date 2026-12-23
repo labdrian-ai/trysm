@@ -2,6 +2,7 @@
 
 Each spec's "Left open" holds what is left.
 
+- [reviewer-reads-specs](reviewer-reads-specs/spec.md): `reviewer` answers a prompt with no hashes with a report in text, on a spec or on a diff file (reviewer-reads-specs-2, -3, -4).
 - [lighter-role-agents](lighter-role-agents/spec.md): the roles run at effort `medium`, and `reviewer` and `verifier` read no `CLAUDE.md`, so their brief carries the project rules (lighter-role-agents-1, -4, -5).
 - [trysm-standalone](trysm-standalone/spec.md): trysm without playbook: its layer copied and owned, released as 7.1.0 (trysm-standalone-1, -2, -31).
 - [trysm-efficiency](trysm-efficiency/spec.md): measured first, then cut: verb output, changed-only tests, one CI run per commit, a faster `engine/cmd` (trysm-efficiency-6, -11, -12).
