@@ -1,7 +1,7 @@
 {
   "version": 2,
   "skill": "define",
-  "sha256": "2eedbca6776e73dc5d4536f72a88fcfd4d0c4dda4fe51e5ab93ca96d9dfee0c8",
-  "approved_at": "2026-12-20T03:55:27Z",
+  "sha256": "a296d02dffbf1924b5c2009994f31a5e552256a9b21118f7c80598bddb998388",
+  "approved_at": "2026-12-23T15:17:55Z",
   "approver": "agent:claude"
 }
