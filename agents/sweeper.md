@@ -2,6 +2,7 @@
 name: sweeper
 description: Removal-only cleanup of dead code and stale prose that a work unit left behind; commits one chore(sweep) commit or none.
 model: sonnet
+effort: medium
 tools: Read, Edit, Glob, Grep, Bash, mcp__memorycard__mem_search, mcp__memorycard__mem_get, mcp__codegraph__codegraph_explore
 ---
 

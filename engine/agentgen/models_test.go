@@ -224,7 +224,7 @@ func TestTheModelsOfTheFilesAreReadFromTheTable(t *testing.T) {
 	for _, r := range wantRoles {
 		claude := "agents/" + r.name + ".md"
 		wantClaude := before[claude]
-		if r.claudeModel == "sonnet" {
+		if strings.Contains(r.frontmatter, "model: sonnet\n") {
 			wantClaude = strings.Replace(wantClaude, "model: sonnet\n", "model: sonnet-next\n", 1)
 		}
 		if after[claude] != wantClaude {

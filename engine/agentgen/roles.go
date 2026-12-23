@@ -38,8 +38,12 @@ type role struct {
 	// the tier table there, not from this file.
 	tier string
 	// effort is how hard the role thinks. The owner set three tiers (per-role design v3, D15): frontier
-	// and mid think at medium, light at low. The Claude file takes none, so it is recorded here only.
+	// and mid think at medium, light at low. The Claude file says it, so the role runs at this level
+	// whatever the level of the session is.
 	effort string
+	// omitClaudeMd starts the role without the user's, the project's and the local CLAUDE.md. It is set
+	// for the roles that work from the brief: a project rule that a review has to check goes in the brief.
+	omitClaudeMd bool
 	// tools are the tools of the role in the names of Claude Code, in the order its agent file lists
 	// them. The Claude files that existed before the generator are the oracle for these lists, byte
 	// for byte.
@@ -77,18 +81,20 @@ var roles = []role{
 		},
 	},
 	{
-		name:        "reviewer",
-		description: "Reviewer role, the read-only reader of a committed diff and its detached worktree (send base, head, diff_sha256, the diff, the worktree path and the lens rows); returns one JSON object of findings.",
-		tier:        tierFrontier,
-		effort:      "medium",
-		tools:       []string{"Read", "Grep", "Glob"},
+		name:         "reviewer",
+		description:  "Reviewer role, the read-only reader of a committed diff and its detached worktree (send base, head, diff_sha256, the diff, the worktree path and the lens rows); returns one JSON object of findings.",
+		tier:         tierFrontier,
+		effort:       "medium",
+		omitClaudeMd: true,
+		tools:        []string{"Read", "Grep", "Glob"},
 	},
 	{
-		name:        "verifier",
-		description: "Verifier role, runs the checks a prompt names and reproduces the findings it lists (send the finding ids, the exact checks and the worktree); returns reproduced, not-reproduced or not-run per id, or, with no finding id, the report of an exemption, each check as pass, fail or not-run.",
-		tier:        tierFrontier,
-		effort:      "medium",
-		tools:       []string{"Read", "Grep", "Glob", "Bash", "mcp__memorycard__mem_get"},
+		name:         "verifier",
+		description:  "Verifier role, runs the checks a prompt names and reproduces the findings it lists (send the finding ids, the exact checks and the worktree); returns reproduced, not-reproduced or not-run per id, or, with no finding id, the report of an exemption, each check as pass, fail or not-run.",
+		tier:         tierFrontier,
+		effort:       "medium",
+		omitClaudeMd: true,
+		tools:        []string{"Read", "Grep", "Glob", "Bash", "mcp__memorycard__mem_get"},
 	},
 }
 
@@ -142,15 +148,20 @@ func (r role) project(source string, models ModelTable) ([]Artifact, error) {
 	return []Artifact{file}, nil
 }
 
-// claudeFile is the Claude agent file: the four keys of claudeKeys, the skills line of a role that
-// preloads skills, a blank line and the body.
+// claudeFile is the Claude agent file: the keys of claudeKeys, with the omitClaudeMd line of a role
+// that omits CLAUDE.md before tools, then the skills line of a role that preloads skills, a blank line
+// and the body.
 func (r role) claudeFile(model, body string) string {
+	omit := ""
+	if r.omitClaudeMd {
+		omit = claudeOmitLine + "\n"
+	}
 	skills := ""
 	if len(r.skills) > 0 {
 		skills = "\n" + claudeSkillsKey + ": [" + strings.Join(r.skills, ", ") + "]"
 	}
 	return "---\nname: " + r.name + "\ndescription: " + r.description + "\nmodel: " + model +
-		"\ntools: " + strings.Join(r.tools, ", ") + skills + "\n---\n\n" + body
+		"\neffort: " + r.effort + "\n" + omit + "tools: " + strings.Join(r.tools, ", ") + skills + "\n---\n\n" + body
 }
 
 // projectClaude makes the Claude file of a role: its source and the model of its tier from the table.

@@ -122,14 +122,19 @@ func frontmatterKeys(frontmatter string) []string {
 }
 
 // Each role has an agent file whose frontmatter is the v3 row of the role: its name, a one-line
-// description, the model and the tools, and nothing else, but the skills the builder preloads because it is
-// told to follow test-first and has no tool to load a skill (U4 of trysm-cleanup).
+// description, the model, the effort and the tools, and nothing else, but the omitClaudeMd of the reviewer and
+// the verifier (lighter-role-agents U2) and the skills the builder preloads because it is told to follow
+// test-first and has no tool to load a skill (U4 of trysm-cleanup).
 func TestRoleAgentFilesCarryTheFrontmatterOfTheirRole(t *testing.T) {
 	root := skillsRepoRoot(t)
 	for _, spec := range roleAgentSpecs() {
 		t.Run(spec.role, func(t *testing.T) {
 			_, frontmatter, _ := agentFile(t, root, spec.role)
-			want := []string{"name", "description", "model", "tools"}
+			want := []string{"name", "description", "model", "effort", "tools"}
+			if spec.role == "reviewer" || spec.role == "verifier" {
+				want = []string{"name", "description", "model", "effort", "omitClaudeMd", "tools"}
+				assertStringValue(t, parseYAMLScalar(t, frontmatter, "omitClaudeMd"), "true")
+			}
 			if spec.role == "builder" {
 				want = append(want, "skills")
 				assertStringValue(t, parseYAMLScalar(t, frontmatter, "skills"), "[test-first]")
@@ -142,6 +147,7 @@ func TestRoleAgentFilesCarryTheFrontmatterOfTheirRole(t *testing.T) {
 				t.Errorf("description = %q, want a sentence that says what the role does", description)
 			}
 			assertStringValue(t, parseYAMLScalar(t, frontmatter, "model"), spec.model)
+			assertStringValue(t, parseYAMLScalar(t, frontmatter, "effort"), "medium")
 			assertStringValue(t, parseYAMLScalar(t, frontmatter, "tools"), spec.tools)
 		})
 	}
