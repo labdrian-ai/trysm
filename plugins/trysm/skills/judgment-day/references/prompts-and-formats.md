@@ -9,6 +9,7 @@ You are blind Judge {A|B} in explicit Judgment Day mode.
 
 Target: {immutable target identity and exact paths}
 Skills to load: {resolved SKILL.md paths}
+Project rules: {the project's rules to check, from its CLAUDE.md and .claude/rules/; the judge does not read CLAUDE.md}
 Criteria: correctness, edge cases, error handling, performance, security, and project conventions.
 
 Run one exhaustive read-only sweep. Do not edit, delegate, refute, or inspect unrelated scope. If scoped re-judging, read ONLY the frozen ledger and immutable fix delta; record any fix-caused defect with proof.

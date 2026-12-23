@@ -42,7 +42,8 @@ type role struct {
 	// whatever the level of the session is, unless CLAUDE_CODE_EFFORT_LEVEL is set, which overrides it.
 	effort string
 	// omitClaudeMd starts the role without the user's, the project's and the local CLAUDE.md. It is set
-	// for the roles that work from the brief: a project rule that a review has to check goes in the brief.
+	// for the roles that work from the brief: a project rule that a review has to check, or that the
+	// commands of verifier must follow, goes in the brief.
 	omitClaudeMd bool
 	// tools are the tools of the role in the names of Claude Code, in the order its agent file lists
 	// them. The Claude files that existed before the generator are the oracle for these lists, byte
