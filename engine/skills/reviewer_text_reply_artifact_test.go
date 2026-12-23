@@ -22,8 +22,8 @@ func TestReviewerDeltaSaysWhenAndHowItReportsInText(t *testing.T) {
 			"otherwise reply with a report in text",
 		},
 		"what the report replaces": {
-			"replace the return envelope, the JSON object, the lens rows as scope and the limit to one worktree path",
-			"which becomes the project the prompt names",
+			"replace the return envelope, the JSON object, the whole scope line above (its lens rows, the order to report every defect, the severities and the proof and causality rules) and the limit to one worktree path",
+			"which becomes the project the prompt names plus the files the prompt names",
 			"the project rules to check come in the brief, since you do not read CLAUDE.md",
 		},
 		"a spec with no diff": {
@@ -37,8 +37,8 @@ func TestReviewerDeltaSaysWhenAndHowItReportsInText(t *testing.T) {
 			"(6) a statement on outside technology with no link and date, reported as not checked",
 			"the number of its point, the line of the spec, what it contradicts, and how sure you are",
 		},
-		"a diff file with no hashes": {
-			"A diff file with no hashes: read the spec, the diff and the files the diff touches",
+		"a diff with no hashes": {
+			"A diff with no hashes, in a file or in the prompt: read it against the spec, or against the request when there is no spec, and read the files it touches",
 			"the gaps that affect correctness",
 			"file and line, the failing case (input or state, then the wrong result), and how sure you are",
 		},
