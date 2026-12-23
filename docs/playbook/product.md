@@ -25,9 +25,9 @@
 
 The project recorded decisions before the playbook; the wiki cites them, and what is no longer in the tree is in the history of git.
 
-- Works, each with a `spec.md` and a `decisions.md` of the owner's words: [works/](works/) (playbook-v5-convergence-5).
+- Works, each with a `spec.md` and a `decisions.md` of the owner's words: [works/](works/) (playbook-v5-convergence-5). The folder of an audit, `audit-<date>`, has no `spec.md`.
 - Accepted architecture decisions: `docs/architecture/adr-*.md`, and the target architecture in [hexagonal-target.md](../architecture/hexagonal-target.md).
 - Role design, written before the roles were cut to builder, sweeper, reviewer and verifier (playbook-v5-convergence-8): [per-role-design-v3.md](../architecture/role-design/per-role-design-v3.md).
-- What was written before the playbook is deleted from the tree (trysm-cleanup-3) and kept at the tag `archive/pre-cleanup-history`: `openspec/` (the roadmap `openspec/decisions/standalone-platform-roadmap.md`, specs, archived changes and `config.yaml`) and `odd/` (the feature documents of `odd/tasks/`, each with an append-only log of decisions, and its reports and goals). What the roadmap left open is closed, in [trysm-cleanup](works/trysm-cleanup/spec.md) and [telemetry](works/telemetry/spec.md) (audit-2026-12-10-5).
+- What was written before the playbook is deleted from the tree (trysm-cleanup-3) and kept at the tag `archive/pre-cleanup-history`: `openspec/` (the roadmap `openspec/decisions/standalone-platform-roadmap.md`, specs, archived changes and `config.yaml`) and `odd/` (the feature documents of `odd/tasks/`, each with an append-only log of decisions, and its reports and goals). The stored reviews of `odd/review-results/` stay in the tree. What the roadmap left open is closed, in [trysm-cleanup](works/trysm-cleanup/spec.md) and [telemetry](works/telemetry/spec.md) (audit-2026-12-10-5).
 
 New decisions of the playbook go in `docs/playbook/works/<work>/decisions.md`.

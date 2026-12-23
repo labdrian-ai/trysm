@@ -1,6 +1,6 @@
 # lighter-role-agents
 
-Status: Accepted on 2026-12-23 (lighter-role-agents-2); closed on 2026-12-23, delivered by the pull request of `feat/lighter-role-agents`.
+Status: Accepted on 2026-12-23 (lighter-role-agents-2); closed on 2026-12-23, delivered by the pull request of `feat/lighter-role-agents` (#861, released as 7.3.0); open again on 2026-12-23 for U3 (audit-2026-12-23-3), which is built on the branch `docs/audit-2026-12-23` and delivered with it.
 
 Type: feature on the project's technology; no new technology and no new skill.
 
@@ -32,6 +32,7 @@ After this work the four roles say `effort: medium`, and `reviewer` and `verifie
 |---|---|---|---|
 | U1 | Baseline. The same brief is given to `trysm:reviewer` (a commit whose stored review has a confirmed finding) and to `trysm:verifier` (two named checks and one finding id), launched by the Agent tool from a session of this repository with the plugin loaded from a folder: 3 runs each with the agent files of today and 3 with the new fields, in a scratch copy of the plugin. The session runs at `xhigh`, and a hook in the scratch copy records the `effort.level` that each agent runs at. No product code is committed. | `baseline.md` holds, for each run: the model, the effort level the hook read, the context of the first call, the calls, the total context, the denied commands, and whether the confirmed finding or the verdict came back. | Done 2026-12-23: [baseline.md](baseline.md) |
 | U2 | `engine/agentgen` writes `effort` in the four roles and `omitClaudeMd: true` in the roles that U1 supports (both, `reviewer` and `verifier`), `ClaudeInstructions` accepts the new keys, the stale comment of `roles.go` and `docs/development.md` say what is written, and the agent files of `agents/` and of the plugin are generated again. | A test fails before the change and passes after it for the exact frontmatter of the four roles; `gadu-generate --check`, `plugin-generate --check` and `claude plugin validate` pass; `go test ./...` in `engine/` passes; one live run of each changed role from the built plugin shows `medium` in a session at `xhigh`. | Done 2026-12-23: `50debcff`, fix round `a0ada460`; see "Result of U2" |
+| U3 | The two shipped skills that say what to send `reviewer` also name the project's rules: `skills/role-chain/SKILL.md` (section Binding, the line of `review bind`; also the rules the commands of `verifier` must follow) and `skills/close/references/steps.md` (step 2). The plugin copies are generated again and the two skills approved. | A test that pins both texts fails before the change and passes after it; `plugin-generate --check`, `trysm skills validate` and `go test ./...` in `engine/` pass; a search of `skills/` for `reviewer` finds no other text that lists what its brief holds without the rules. | Open |
 
 ## Done when
 
