@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "b3e9781392f25788970145a0ac2d8ecab10be67d",
+    "head": "20f628f98cd6355cb7fccd3b9e624c5ba2cb2d4c",
+    "diff_sha256": "6e326f86b322709b078829a7074e514244f9d080101d601891f5c2819033cfba",
+    "paths": [
+      "CHANGELOG.md",
+      "engine/agentgen/roles.go",
+      "engine/plugingen/skills_brief_rules_test.go",
+      "plugins/trysm/skills/close/references/steps.md",
+      "plugins/trysm/skills/define/references/steps.md",
+      "plugins/trysm/skills/judgment-day/references/prompts-and-formats.md",
+      "plugins/trysm/skills/role-chain/SKILL.md",
+      "skills/close/references/steps.md",
+      "skills/define/references/steps.md",
+      "skills/judgment-day/references/prompts-and-formats.md",
+      "skills/role-chain/SKILL.md"
+    ]
+  },
+  "rows": [
+    "risk-line",
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "b3e9781392f25788970145a0ac2d8ecab10be67d",
+      "head": "20f628f98cd6355cb7fccd3b9e624c5ba2cb2d4c",
+      "diff_sha256": "6e326f86b322709b078829a7074e514244f9d080101d601891f5c2819033cfba"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "CHANGELOG.md",
+        "engine/agentgen/roles.go",
+        "engine/plugingen/skills_brief_rules_test.go",
+        "plugins/trysm/skills/close/references/steps.md",
+        "plugins/trysm/skills/define/references/steps.md",
+        "plugins/trysm/skills/judgment-day/references/prompts-and-formats.md",
+        "plugins/trysm/skills/role-chain/SKILL.md",
+        "skills/close/references/steps.md",
+        "skills/define/references/steps.md",
+        "skills/judgment-day/references/prompts-and-formats.md",
+        "skills/role-chain/SKILL.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "skills/role-chain/SKILL.md:33",
+        "severity": "SUGGESTION",
+        "claim": "The trimmed wording lost the word 'sentences': 'the row sentences copied verbatim' became 'rows copied verbatim'. In the next bullet and in the CLI (`--rows R`), 'rows' means the row ids, so a parent may send ids such as `recall` instead of the sentence. The reviewer's scope is then undefined, because its agent file holds no row text. The same edit is in plugins/trysm/skills/role-chain/SKILL.md:33.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "diff hunk skills/role-chain/SKILL.md line 33: 'the row sentences copied verbatim' changed to 'rows copied verbatim'",
+          "skills/role-chain/references/reviewer-rows.json: each row is an object with `id` and `sentence`"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "skills/define/references/steps.md:21",
+        "severity": "SUGGESTION",
+        "claim": "The inserted clause makes the instruction ambiguous: 'since it does not read CLAUDE.md, with no diff, and nothing else'. 'With no diff' now follows 'does not read CLAUDE.md' and no longer follows the list of what to send, so it can be read as 'does not read CLAUDE.md when there is no diff'. Putting the reason after 'with no diff, and nothing else', or in its own sentence, avoids this. The plugin copy has the same text.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "diff hunk skills/define/references/steps.md line 21"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "skills/role-chain/references/rounds.md:16",
+        "severity": "SUGGESTION",
+        "claim": "This unchanged line lists what the fix-round reviewer's brief says ('correctness only, skip style', `recall` as its only row, the check to make) without the project rules. U3 expects no other text in skills/ that lists the brief without them. A parent that writes the fix-round brief from this list alone would omit them, although SKILL.md Binding, which does name them, reduces the risk.",
+        "evidence_class": "inferential",
+        "causal_disposition": "pre-existing",
+        "proof_refs": [
+          "skills/role-chain/references/rounds.md:16"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "skills/define/references/steps.md:21",
+        "severity": "WARNING",
+        "claim": "The define step says the `reviewer` agent's own text says what it reads and reports for a spec reading, with no diff, and then expects a 'Learned' list and unchecked technology statements. agents/reviewer.md has no spec-reading mode: it defines the candidate as a diff with base, head and diff_sha256, and allows only one findings JSON object as the reply. This commit adds the project rules to that brief and leaves the mismatch as it was.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "pre-existing",
+        "proof_refs": [
+          "agents/reviewer.md:16-18",
+          "skills/define/references/steps.md:21"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff at /tmp/claude-1000/s/989667478772/scratchpad/u3.diff.",
+      "Searched skills/ for text that briefs reviewer or verifier; read role-chain/SKILL.md, references/rounds.md, references/reviewer-rows.json, judgment-day/SKILL.md, its prompts-and-formats.md, and agents/reviewer.md.",
+      "Read the role-chain artifact tests (Binding fragments, restored duties) by eye against the new text; their pinned fragments are still present. They were not run.",
+      "role-chain body budget: a regex search of SKILL.md found a match for at least 2700 bytes after the frontmatter and none for at least 2801, so the body is within 2800 bytes.",
+      "Read docs/playbook/works/lighter-role-agents/spec.md for the U3 criteria.",
+      "Not run: go test, plugin-generate --check, trysm skills validate. Plugin copies were compared only through the diff hunks, which carry the same changed lines as the sources.",
+      "The session's starting git status showed the four skills' .approval.json files modified and uncommitted; they are not part of this candidate and were not inspected."
+    ]
+  }
+}

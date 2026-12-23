@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "b3e9781392f25788970145a0ac2d8ecab10be67d",
+    "head": "20f628f98cd6355cb7fccd3b9e624c5ba2cb2d4c",
+    "diff_sha256": "6e326f86b322709b078829a7074e514244f9d080101d601891f5c2819033cfba",
+    "paths": [
+      "CHANGELOG.md",
+      "engine/agentgen/roles.go",
+      "engine/plugingen/skills_brief_rules_test.go",
+      "plugins/trysm/skills/close/references/steps.md",
+      "plugins/trysm/skills/define/references/steps.md",
+      "plugins/trysm/skills/judgment-day/references/prompts-and-formats.md",
+      "plugins/trysm/skills/role-chain/SKILL.md",
+      "skills/close/references/steps.md",
+      "skills/define/references/steps.md",
+      "skills/judgment-day/references/prompts-and-formats.md",
+      "skills/role-chain/SKILL.md"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "b3e9781392f25788970145a0ac2d8ecab10be67d",
+      "head": "20f628f98cd6355cb7fccd3b9e624c5ba2cb2d4c",
+      "diff_sha256": "6e326f86b322709b078829a7074e514244f9d080101d601891f5c2819033cfba"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "CHANGELOG.md",
+        "engine/agentgen/roles.go",
+        "engine/plugingen/skills_brief_rules_test.go",
+        "plugins/trysm/skills/close/references/steps.md",
+        "plugins/trysm/skills/define/references/steps.md",
+        "plugins/trysm/skills/judgment-day/references/prompts-and-formats.md",
+        "plugins/trysm/skills/role-chain/SKILL.md",
+        "skills/close/references/steps.md",
+        "skills/define/references/steps.md",
+        "skills/judgment-day/references/prompts-and-formats.md",
+        "skills/role-chain/SKILL.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "skills/role-chain/references/rounds.md:16",
+        "severity": "WARNING",
+        "claim": "A fifth shipped text still lists what the reviewer's brief holds without the project's rules, so the U3 criterion that no other text of skills/ does so is not met. The fix-round bullet says of the one reviewer: its brief says 'correctness only, skip style', sends `recall` as its only row, and asks it to check that the fix closes the finding and breaks nothing. rounds.md tells the parent to read it before briefing that reviewer. Failure mode: a parent that follows this line sends no project rules, and the reviewer, which starts without CLAUDE.md, cannot see that a fix breaks one. The new test does not cover this file. The line is unchanged by this commit; the commit leaves the gap open.",
+        "evidence_class": "inferential",
+        "causal_disposition": "pre-existing",
+        "proof_refs": [
+          "skills/role-chain/references/rounds.md:3",
+          "skills/role-chain/references/rounds.md:16",
+          "docs/playbook/works/lighter-role-agents/spec.md:35",
+          "plugins/trysm/agents/reviewer.md:6"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "skills/role-chain/SKILL.md:33",
+        "severity": "SUGGESTION",
+        "claim": "The trim from 'the row sentences copied verbatim from `references/reviewer-rows.json`' to 'rows copied verbatim' loses a meaning. In that file a row is an object with `id` and `sentence`, and only the sentence is meant for the reviewer. Read literally, the new text tells the parent to paste the whole JSON object. The effect is small, because the sentence is still inside it. The existing test pins only 'copied verbatim from ...', so it does not notice the loss. The plugin copy has the same wording.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "skills/role-chain/SKILL.md:33",
+          "skills/role-chain/references/reviewer-rows.json:3-6",
+          "engine/skills/role_chain_artifact_test.go:206"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "skills/define/references/steps.md:21",
+        "severity": "SUGGESTION",
+        "claim": "The edited sentence still justifies 'with no diff, and nothing else' by saying of the reviewer that 'its own text says what it reads and reports'. The shipped reviewer text does not describe reading a spec: it defines the candidate as the diff in the prompt (base, head, diff_sha256) plus a worktree, takes its scope from the lens rows in the prompt, and requires those hashes in its JSON reply. Failure mode: launched as this step says, the reviewer has no candidate, no scope and no hashes to copy, and may return `incomplete` or invented values. The base has the same statement.",
+        "evidence_class": "inferential",
+        "causal_disposition": "pre-existing",
+        "proof_refs": [
+          "skills/define/references/steps.md:21",
+          "plugins/trysm/agents/reviewer.md:16-18"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff file; the hunks of the four skill texts in skills/ and in plugins/trysm/skills/ carry the same new words.",
+      "Read skills/role-chain/SKILL.md and its plugin copy in full: they differ only in the generated section 'Agent names in the plugin'.",
+      "Size of the role-chain body: a multiline search for more than 2800 bytes after the frontmatter of skills/role-chain/SKILL.md found no match, and one for at least 2700 bytes matched, so the source body is within 2800 bytes.",
+      "Compared the trimmed role-chain wording with the base: 'which checks:' and 'Else, and' to 'Else, or' lose no meaning; 'row sentences' to 'rows' does (F2).",
+      "The fragments of the Binding section that engine/skills/role_chain_artifact_test.go pins and that were seen in the search output are still in the new text.",
+      "Read engine/plugingen/skills_brief_rules_test.go against the four texts and their plugin copies: each prefix and wanted fragment appears in the diff or the file; skillText exists in skills_copied_test.go.",
+      "Searched skills/ for reviewer, verifier and brief to find other texts that list the brief of reviewer (F1).",
+      "The added skill text names nothing particular to this repository; the only non-test Go change is a comment, so no verb or hook behaviour changes and docs/reference.md needs no update.",
+      "Not run: go test, plugin-generate --check, trysm skills validate; this role has no command execution. diff_sha256 was copied from the prompt, not recomputed."
+    ]
+  }
+}
