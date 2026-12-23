@@ -1,6 +1,6 @@
 # What `reviewer` returns today for a spec and for `close`
 
-Read on 2026-12-23 with `trysm:reviewer` of plugin 7.3.0 (`opus`, effort `medium`), one run for each brief, so it shows the shape of the reply and not a rate of findings.
+Read on 2026-12-23 with `trysm:reviewer` of plugin 7.3.0 (`opus`, effort `medium`), one run for each brief, so it shows the shape of the reply and not a rate of findings. Each run read a detached worktree at the commit of its input, `335de220` and `50debcff`.
 
 | | Brief of `define` step 8 | Brief of `close` step 2 |
 |---|---|---|
