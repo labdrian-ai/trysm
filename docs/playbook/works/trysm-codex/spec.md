@@ -1,6 +1,6 @@
 # trysm-codex
 
-Status: Draft of 2026-12-23, in definition. The sections below were written for the probe of trysm-codex-1; trysm-codex-2 changed the goal to public support, so they are to be rewritten once these are answered: with which account the live runs are made, and what replaces the question before a push, which a hook of Codex cannot ask.
+Status: Draft of 2026-12-23, in definition. The study of Codex is done (trysm-codex-3): [study.md](study.md), and where it differs from the table of this page the study is right. The sections below were written for the probe of trysm-codex-1 and are to be rewritten for public support (trysm-codex-2) once this is answered: how the version is published while no run with a real model has been made.
 
 Known of memorycard: its MCP server is registered in the `~/.codex/config.toml` of the owner, whose `~/.codex/hooks.json` also has its context and capture hooks, written by hand; its plugin and its automatic capture are for Claude Code only (claude-code-plugin-9 of the repository memorycard).
 
