@@ -1,6 +1,6 @@
 # reviewer-reads-specs
 
-Status: Draft, opened on 2026-12-23 (reviewer-reads-specs-1), waiting for the owner's acceptance.
+Status: Accepted on 2026-12-23 (reviewer-reads-specs-5).
 
 Type: feature on the project's technology; no new technology and no new skill.
 
