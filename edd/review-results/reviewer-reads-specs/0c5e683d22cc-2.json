@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "1b6f239c04e965c835955ab34ce74b94b8a955fe",
+    "head": "0c5e683d22cc9b0fa0fd5a97981f6c0dcdf61b88",
+    "diff_sha256": "760dfbb2065a8f24fbb0dc3ac8d1c80d7c737c805368c857fbacfc5393275051",
+    "paths": [
+      "agents/reviewer.md",
+      "docs/development.md",
+      "engine/skills/reviewer_text_reply_artifact_test.go",
+      "plugins/trysm/agents/reviewer.md",
+      "roles/reviewer/body.md"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "1b6f239c04e965c835955ab34ce74b94b8a955fe",
+      "head": "0c5e683d22cc9b0fa0fd5a97981f6c0dcdf61b88",
+      "diff_sha256": "760dfbb2065a8f24fbb0dc3ac8d1c80d7c737c805368c857fbacfc5393275051"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "agents/reviewer.md",
+        "docs/development.md",
+        "engine/skills/reviewer_text_reply_artifact_test.go",
+        "plugins/trysm/agents/reviewer.md",
+        "roles/reviewer/body.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "SUGGESTION",
+        "location": "roles/reviewer/body.md:18",
+        "claim": "The case is still keyed on \"no hashes\", while the JSON reply needs all three of base, head and diff_sha256. A prompt that pastes a diff with only base and head, and does not ask for the object, is sent to the report in text, but literally matches neither \"A spec with no diff\" nor \"A diff with no hashes\". The agent then has no exact instruction for what to read and report. The old wording had the same gap; no caller that sends partial hashes is visible in the diff.",
+        "evidence_class": "inferential",
+        "causal_disposition": "pre-existing",
+        "proof_refs": [
+          "roles/reviewer/body.md:12",
+          "roles/reviewer/body.md:18"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "SUGGESTION",
+        "location": "roles/reviewer/body.md:13",
+        "claim": "The read limit is now the project plus the files the prompt names, but the spec case tells the agent to read decisions.md and the shared pages of the wiki. If those lie outside the project and the prompt names only spec.md, the limit forbids reads that the spec case orders, so points (1) and (2) could go unchecked. The diff does not show where the wiki lives, so whether this can occur is not proven; the old limit was narrower, so this commit does not worsen it.",
+        "evidence_class": "inferential",
+        "causal_disposition": "pre-existing",
+        "proof_refs": [
+          "roles/reviewer/body.md:13-14"
+        ]
+      }
+    ],
+    "evidence": [
+      "cb9cc9ed5958-1/F1 is closed: the limit now includes the files the prompt names, so a named diff file outside the project can be read.",
+      "cb9cc9ed5958-1/F2 and cb9cc9ed5958-2/F3 are closed: the text reply now replaces the whole scope line and names the lens rows, the order to report every defect, the severities and the proof and causality rules.",
+      "cb9cc9ed5958-2/F1 and cb9cc9ed5958-1/F3 are closed: the diff case now covers a diff in a file or in the prompt, and falls back to the request when there is no spec.",
+      "The changed lines and the visible context are identical in roles/reviewer/body.md, agents/reviewer.md and plugins/trysm/agents/reviewer.md; both generated files have the same blob hashes, ef116cf8 to a8acc7f8. The generator was not run.",
+      "The hunk of each generated agent file ends at line 28, within the limit of 30 lines, and the commit adds no net lines.",
+      "The JSON envelope line, the \"Never edit, run, or delegate\" line and the \"Which reply\" line are unchanged context, and the scope line is outside every changed line, so the JSON reply stays as it was.",
+      "The substrings changed in engine/skills/reviewer_text_reply_artifact_test.go match the new text of roles/reviewer/body.md by reading; the tests were not run.",
+      "The changed sentence of docs/development.md agrees with the new diff case."
+    ]
+  }
+}
