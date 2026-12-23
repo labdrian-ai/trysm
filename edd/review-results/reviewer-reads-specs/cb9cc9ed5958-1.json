@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "8bb1647b539bd2fc93a6b3207183c79cf194a582",
+    "head": "cb9cc9ed5958256171fd978a24cc943b8b073cd5",
+    "diff_sha256": "5eeaf8e4736166e3001b0fa7e249639a7b4fba9388a5608404f5e7c5d8077e1f",
+    "paths": [
+      "CHANGELOG.md",
+      "NOTICE",
+      "agents/reviewer.md",
+      "docs/development.md",
+      "engine/agentgen/roles.go",
+      "engine/agentgen/roles_test.go",
+      "engine/plugingen/credit_test.go",
+      "engine/reviewresult/reviewresult.go",
+      "engine/skills/reviewer_text_reply_artifact_test.go",
+      "engine/skills/role_agents_artifact_test.go",
+      "plugins/trysm/NOTICE",
+      "plugins/trysm/agents/reviewer.md",
+      "roles/reviewer/body.md"
+    ]
+  },
+  "rows": [
+    "risk-line",
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "8bb1647b539bd2fc93a6b3207183c79cf194a582",
+      "head": "cb9cc9ed5958256171fd978a24cc943b8b073cd5",
+      "diff_sha256": "5eeaf8e4736166e3001b0fa7e249639a7b4fba9388a5608404f5e7c5d8077e1f"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "CHANGELOG.md",
+        "NOTICE",
+        "agents/reviewer.md",
+        "docs/development.md",
+        "engine/agentgen/roles.go",
+        "engine/agentgen/roles_test.go",
+        "engine/plugingen/credit_test.go",
+        "engine/reviewresult/reviewresult.go",
+        "engine/skills/reviewer_text_reply_artifact_test.go",
+        "engine/skills/role_agents_artifact_test.go",
+        "plugins/trysm/NOTICE",
+        "plugins/trysm/agents/reviewer.md",
+        "roles/reviewer/body.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "roles/reviewer/body.md:13",
+        "claim": "For the text reply, the read limit is replaced by \"the project the prompt names\", so the inherited \"read nothing outside that path\" rule now applies to the project. The diff-file case hands the agent a file, and nothing allows reading it when it lies outside the project, for example a diff that the `close` caller wrote to a temporary or scratch directory. The agent may then refuse to read the diff it was asked to review. Where `close` puts that file is not visible in this diff.",
+        "evidence_class": "inferential",
+        "causal_disposition": "unknown",
+        "proof_refs": [
+          "roles/reviewer/body.md:13",
+          "roles/reviewer/body.md:18",
+          "engine/agentgen/roles.go:86"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "WARNING",
+        "location": "roles/reviewer/body.md:13",
+        "claim": "The text reply replaces only \"the lens rows as scope\" from the Scope line. The rest of that line is left in force: report every defect in what this change introduced, including unreachable ones, as a WARNING or SUGGESTION, with the BLOCKER/CRITICAL and causal-disposition rules. That conflicts with \"report only what affects correctness, in these six points\" for a spec, where there is no change at all, and with \"the gaps that affect correctness\" for a diff file. A text report may therefore carry extra findings outside the six points, or severity labels that neither caller asks for.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "roles/reviewer/body.md:13",
+          "roles/reviewer/body.md:14",
+          "roles/reviewer/body.md:18"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "SUGGESTION",
+        "location": "roles/reviewer/body.md:12-18",
+        "claim": "Every prompt without hashes and without a request for JSON now gets a text report, but only two shapes are described: a spec with no diff, and a diff file that comes with a spec (\"read the spec, the diff and the files the diff touches\"). The spec names R20 and the builder mode of `rules.md` as callers that send a risky change with no hashes. Such a brief may have no spec and no diff file, and then neither case says what to read or what each finding must carry.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "roles/reviewer/body.md:12",
+          "roles/reviewer/body.md:18"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole frozen diff of the 13 changed paths.",
+      "Compared the added lines of roles/reviewer/body.md with agents/reviewer.md and plugins/trysm/agents/reviewer.md: they match. The description in roles.go matches both agent files and roles_test.go, and the NOTICE additions match in both copies.",
+      "Counted from the hunk headers: the agent file ends at line 28, within the limit of 30, and the delta grows from 4 to 13 lines. The first four delta lines are unchanged.",
+      "Checked the consumers against the changed text: a bound diff from role-chain and a JSON request from judgment-day still select the JSON object; define and close select the text report with the \"Learned\" list.",
+      "The change to reviewresult.go is a package comment only.",
+      "No tools were available, so no tests or generator checks were run, and the text of the define, close, judgment-day and rules.md callers was not inspected."
+    ]
+  }
+}
