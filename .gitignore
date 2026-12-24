@@ -43,3 +43,4 @@ coverage.html
 /tools/*/actuals-record-validator
 /tools/*/deterministic-check-runner
 /tools/*/entry-contract-validator
+/tools/*/codex-sim
