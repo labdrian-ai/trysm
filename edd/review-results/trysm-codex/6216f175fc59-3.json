@@ -1,0 +1,202 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "bfba846dfb37901b1a45b2c0e5dc1f35179eb795",
+    "head": "6216f175fc5965243486799137dc4d6307fc43e8",
+    "diff_sha256": "753787b7bb5093efaab3864c8f978acf781dd133ef1c97efa5bcc85a020b23e2",
+    "paths": [
+      "tools/codex-sim/client.go",
+      "tools/codex-sim/fake_test.go",
+      "tools/codex-sim/go.mod",
+      "tools/codex-sim/live_test.go",
+      "tools/codex-sim/main.go",
+      "tools/codex-sim/main_test.go",
+      "tools/codex-sim/run.go",
+      "tools/codex-sim/run_test.go",
+      "tools/codex-sim/script.go",
+      "tools/codex-sim/script_test.go",
+      "tools/codex-sim/server.go",
+      "tools/codex-sim/server_test.go",
+      "tools/codex-sim/testdata/approvals.json"
+    ]
+  },
+  "rows": [
+    "risk-line"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "bfba846dfb37901b1a45b2c0e5dc1f35179eb795",
+      "head": "6216f175fc5965243486799137dc4d6307fc43e8",
+      "diff_sha256": "753787b7bb5093efaab3864c8f978acf781dd133ef1c97efa5bcc85a020b23e2"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "tools/codex-sim/client.go",
+        "tools/codex-sim/fake_test.go",
+        "tools/codex-sim/go.mod",
+        "tools/codex-sim/live_test.go",
+        "tools/codex-sim/main.go",
+        "tools/codex-sim/main_test.go",
+        "tools/codex-sim/run.go",
+        "tools/codex-sim/run_test.go",
+        "tools/codex-sim/script.go",
+        "tools/codex-sim/script_test.go",
+        "tools/codex-sim/server.go",
+        "tools/codex-sim/server_test.go",
+        "tools/codex-sim/testdata/approvals.json"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "CRITICAL",
+        "location": "tools/codex-sim/script.go:67-72",
+        "claim": "A script with `\"turns\":[null]` passes validation, because unmarshalling `null` into a map returns no error, so Codex is started. startTurn then unmarshals `null` into `params`, which sets the map to nil, and `params[\"threadId\"] = ...` panics. The malformed script is not rejected before Codex starts (S4), record.json is never written and the simulator crashes without running its session kill.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/script.go:67-72",
+          "tools/codex-sim/client.go:114-117"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "CRITICAL",
+        "location": "tools/codex-sim/run.go:464-488",
+        "claim": "killSession finds descendants only by the process group of codex or by CODEX_SIM_SESSION in /proc/<pid>/environ. A child that starts its own session or group with a cleared environment matches neither. Examples are a scripted and accepted `env -i setsid sleep 600`, or a helper that Codex spawns with a filtered environment in its own group. Such a child survives a timeout, an early death or a normal end, so S5 (Codex and its children are killed) is not met. If it also holds codex's stdout, `for range lines` never sees EOF, so the run hangs past the timeout and writes no record.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/run.go:464-488",
+          "tools/codex-sim/run.go:452-455"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "WARNING",
+        "location": "tools/codex-sim/client.go:182-186",
+        "claim": "For a thread other than main, turn/completed is only removed from the active set and its status is ignored. A child agent turn that ends as failed or interrupted after taking its scripted steps adds no failure and is not listed in `turns`, so the record can say OK when an agent launch did not go as scripted.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/client.go:182-186"
+        ]
+      },
+      {
+        "id": "F4",
+        "severity": "WARNING",
+        "location": "tools/codex-sim/run.go:438-459",
+        "claim": "When drive stops because codex closed stdout (`!open`), no failure is recorded at that point. One is added only if the process is seen to exit within 200 ms. If codex closes stdout and lingers, or exits slowly on a loaded machine, session kills it and returns \"\". If every scripted step was already used, for example when the last model response was served but turn/completed never arrived, record.json says ok:true and the exit is 0.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/run.go:438-459",
+          "tools/codex-sim/client.go:105-108"
+        ]
+      },
+      {
+        "id": "F5",
+        "severity": "WARNING",
+        "location": "tools/codex-sim/run.go:164-190",
+        "claim": "server.Close does not wait for handlers that are already running. run then iterates m.names without m.mu, and reads rec.Failures and rec.Requests without `mu`, while such a handler may still call threadName, onRequest or fail. This can happen after an abort or a timeout with a child request in flight. The result can be a concurrent map access crash with no record, or a failure appended after OK was computed.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/run.go:164-190",
+          "tools/codex-sim/server.go:88-107"
+        ]
+      },
+      {
+        "id": "F6",
+        "severity": "WARNING",
+        "location": "tools/codex-sim/run.go:79-81",
+        "claim": "refuseUserFolders checks only -home, -codex-home and -work. `-out ~/.codex/x` or `-out ~/.claude/x` is accepted, and the simulator creates folders and writes its logs and record inside the user's settings folders, which S7 forbids. A script's `thread.cwd` is also merged into thread/start unchecked, so it can move the session into those folders.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/run.go:79-81",
+          "tools/codex-sim/client.go:140-143"
+        ]
+      },
+      {
+        "id": "F7",
+        "severity": "WARNING",
+        "location": "tools/codex-sim/run.go:415-423",
+        "claim": "kill() signals `-pgid` again after cmd.Wait has reaped codex, both in the wait goroutine and later in session, which can be seconds later. Once the group is empty that number is free, so a reused PID that leads a new group would receive SIGKILL although it is not part of the session (S7). This needs PID reuse, so it is unlikely.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/run.go:415-423",
+          "tools/codex-sim/run.go:452",
+          "tools/codex-sim/run.go:465"
+        ]
+      },
+      {
+        "id": "F8",
+        "severity": "WARNING",
+        "location": "tools/codex-sim/main.go:48-54",
+        "claim": "The process replaces itself with bwrap without --die-with-parent. A SIGTERM or SIGKILL sent to the command's PID reaches only bwrap. The inner codex-sim is not signalled and keeps running its Codex session after the caller believes it has stopped.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/main.go:48-54"
+        ]
+      },
+      {
+        "id": "F9",
+        "severity": "WARNING",
+        "location": "tools/codex-sim/main.go:94-99",
+        "claim": "Any interface not named `lo` causes a re-exec under `bwrap --unshare-net`, with no marker that this already happened. On hosts where new network namespaces get fallback devices (tunl0, sit0 when those modules are loaded), or where net.Interfaces keeps failing, the inner process sees a \"network\" again and nests bwrap repeatedly. It stops only when bwrap fails, or never, instead of running the session.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/main.go:94-99",
+          "tools/codex-sim/main.go:39-55"
+        ]
+      },
+      {
+        "id": "F10",
+        "severity": "SUGGESTION",
+        "location": "tools/codex-sim/run.go:444-457",
+        "claim": "After an abort (no step left) or a refused request, stdin is closed and a codex that exits on EOF within 200 ms is reported as \"codex exited before the session ended\". The record then gets a second, false cause, although the simulator itself ended the session.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/run.go:431",
+          "tools/codex-sim/run.go:444-457"
+        ]
+      },
+      {
+        "id": "F11",
+        "severity": "SUGGESTION",
+        "location": "tools/codex-sim/run.go:250-252",
+        "claim": "`-codex codex` is described as \"the codex command\", but a bare name goes through filepath.Abs, not a PATH lookup. It resolves to ./codex in the current folder and fails, or runs an unintended file of that name.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/run.go:244-252"
+        ]
+      },
+      {
+        "id": "F12",
+        "severity": "SUGGESTION",
+        "location": "tools/codex-sim/run.go:190",
+        "claim": "record.json is written with os.WriteFile, without O_EXCL, after the session. A record.json that appears in the output folder during the run, for example one written by an accepted command running with danger-full-access, is silently overwritten.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/run.go:190"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the full diff of all 13 changed paths; nothing was executed, as no tools are available.",
+      "Traced script validation into startTurn for a null turn: the JSON null leaves a nil map that is then written to.",
+      "Traced every way drive can return false and checked whether each records a failure; the closed-stdout path depends on the 200 ms exit window.",
+      "Traced the kill logic (process group plus environment marker) against descendants that leave both, and the drain of the stdout pipe.",
+      "Checked which caller-given folders refuseUserFolders covers, and the network re-exec path in main.go."
+    ]
+  }
+}

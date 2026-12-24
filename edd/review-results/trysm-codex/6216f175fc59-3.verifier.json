@@ -1,0 +1,88 @@
+{
+  "verdicts": [
+    {
+      "id": "F1",
+      "result": "reproduced",
+      "command": "head (scratch copy of tools/codex-sim, fake codex): go test -run '^TestF1$' -count=1 -v . ; codex-sim run -script null.json -out out.null -codex <fake> | base: git cat-file -e bfba846dfb37901b1a45b2c0e5dc1f35179eb795:tools/codex-sim",
+      "output": "Script {\"turns\":[null],...}. Test: 'recovered panic: assignment to entry in nil map'; 'codex started=true record.json=false codex processes alive 500ms after the panic=[1335102]'. The test process outlives the recovered panic, so this shows the session kill was skipped, not that codex outlives the real binary. Built binary: 'panic: assignment to entry in nil map ... main.(*client).startTurn client.go:117'; the out folder holds only codex.stderr, messages.jsonl and requests.jsonl. Base: path 'tools/codex-sim' is not in bfba846d (exit 128).",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F2",
+      "result": "reproduced",
+      "command": "head (scratch copy, fake codex): go test -run '^TestF2Survives$' -count=1 -v . ; go test -run '^TestF2Hangs$' -count=1 -v . | base: git cat-file -e bfba846dfb37901b1a45b2c0e5dc1f35179eb795:tools/codex-sim",
+      "output": "Half 1, the child survives (own session, empty environment, stdout not held). Alive 1s after run returned in all four cases: normal end (ok=true failures=[]), early death (exit status 3), timeout ('timeout after 3s: codex and its children were killed'), and a scripted, accepted 'env -i setsid sh -c \"... exec sleep 60\" &' (ok=true failures=[]). Half 2, the child also holds codex's stdout: 'timeout 2s: run has not returned after 12s, record.json=false, child alive=true'; 'run returned only once the child was killed: 12s, record.json=true'. Base: path absent (exit 128).",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F3",
+      "result": "reproduced",
+      "command": "head (scratch copy, fake codex): go test -run '^TestF3$' -count=1 -v . | base: git cat-file -e bfba846dfb37901b1a45b2c0e5dc1f35179eb795:tools/codex-sim",
+      "output": "The child thread T1 takes its scripted step, then its turn/completed carries the bad status. 'child turn failed: ok=true failures=[] turns=[\"completed\"] threads=map[child:1:T1 main:T0]; in messages.jsonl=true'. 'child turn interrupted': the same, ok=true failures=[]. Base: path absent (exit 128).",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F4",
+      "result": "reproduced",
+      "command": "head (scratch copy, fake codex): go test -run '^TestF4$' -count=1 -v . | base: git cat-file -e bfba846dfb37901b1a45b2c0e5dc1f35179eb795:tools/codex-sim",
+      "output": "The fake takes the only scripted response, closes stdout and lingers. command() gives 'exit=0 stdout=\"codex-sim: the run passed (1 requests, 0 approvals)...\" stderr=\"\"'; 'turn/completed received=false'; record.json has \"ok\":true,\"failures\":[],\"turns\":null. Base: path absent (exit 128).",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F5",
+      "result": "reproduced",
+      "command": "head (scratch copy, fake codex): go test -race -run '^TestF5Clean$' -count=1 -v . (4 times); ./race.bin and ./t.bin -test.run '^TestF5Loop$' -test.v; go test -run '^TestF5InFlight$' -count=1 -v . | base: git cat-file -e bfba846dfb37901b1a45b2c0e5dc1f35179eb795:tools/codex-sim",
+      "output": "128 child threads of the fake keep sending 4 MB requests while the run aborts. TestF5Clean reads nothing of the record itself, and all 4 runs exited 1 with DATA RACE. In 3 of 4: write server.go:62 (m.names in threadName) against read run.go:178 (range m.names). In 4 of 4: rec.Requests, write run.go:134 against read run.go:186. Failures added after run returned: 57 -> 201 and 105 -> 153 (TestF5Loop with -race), and 42 -> 86 in 1 of 3 TestF5InFlight runs without -race. Not seen: the fatal 'concurrent map' crash. No race or late failure showed with a lighter flood of small requests (3 -race runs) or with 200 half-sent bodies (3 -race runs), so it needs handlers still queued when the session ends. Base: path absent (exit 128).",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F6",
+      "result": "reproduced",
+      "command": "head (scratch copy, fake codex, fake HOME): go test -run '^TestF6$' -count=1 -v . | base: git cat-file -e bfba846dfb37901b1a45b2c0e5dc1f35179eb795:tools/codex-sim",
+      "output": "'-out .codex/x: err=<nil>' and '-out .claude/x: err=<nil>': each folder was created and holds codex.stderr, messages.jsonl, record.json and requests.jsonl. 'thread.cwd=.codex: ok=true failures=[] file written there=true', and the same for .claude (an accepted 'touch from-session' ran there). Base: path absent (exit 128).",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F7",
+      "result": "reproduced",
+      "command": "head (scratch copy, fake codex): /home/linuxbrew/.linuxbrew/bin/bwrap --unshare-user --unshare-pid --cap-add ALL --dev-bind / / --proc /proc -- ./t.bin -test.run '^TestF7$' -test.v | base: git cat-file -e bfba846dfb37901b1a45b2c0e5dc1f35179eb795:tools/codex-sim",
+      "output": "PID reuse was forced through ns_last_pid in a private pid namespace; its natural likelihood was not tested. The fake codex exits while an escaped child holds its stdout, so run() waits for the 4s timeout. In between, an unrelated sleep with an empty environment takes the freed pid as a group leader. 'codex was pid 18 and is reaped; an unrelated sleep now leads group 18'; 'unrelated process ended: signal: killed after 3.5s', which is when the timeout fired. Base: path absent (exit 128).",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F8",
+      "result": "reproduced",
+      "command": "head (built from the scratch copy, fake codex that hangs, real bwrap 0.11.2): codex-sim run -script <sig>.json -out out.<sig> -codex <fake> -timeout 12s & sleep 3; kill -TERM (then a second run with -KILL) $P; pgrep -af 'codex-sim run -script ...' | base: git cat-file -e bfba846dfb37901b1a45b2c0e5dc1f35179eb795:tools/codex-sim",
+      "output": "The started pid had become 'bwrap --unshare-net --dev-bind / / -- .../codex-sim run ...'. TERM: wait status 143; 1s later the inner codex-sim (pid 1347365) was still running with no record. KILL: wait status 137; inner codex-sim (pid 1348515) still running with no record. In both cases the inner process went on to its own timeout and wrote [\"timeout after 12s: codex and its children were killed\"]. Base: path absent (exit 128).",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F9",
+      "result": "not-reproduced",
+      "command": "head: bwrap --unshare-net --dev-bind / / -- bat -pp /proc/net/dev; codex-sim run -script ok.json -out out2 -codex <fake> (real bwrap); go test -run '^TestF9Logic$' -count=1 -v . ; PATH=<bwrap wrapper that adds a veth>:$PATH codex-sim run -script ok.json -out out -codex <fake> | base: git cat-file -e bfba846dfb37901b1a45b2c0e5dc1f35179eb795:tools/codex-sim",
+      "output": "The claimed trigger was not produced. On this host a new network namespace holds only lo, no sit/ipip/tunnel module is loaded (fb_tunnels_only_for_init_net=0), and the real command ran normally: 'the run passed', exit 0, network_interfaces [\"lo\"]. I did not load kernel modules, and I did not test a failing net.Interfaces. With stand-ins the claimed nesting does happen. Stubbed interfaces lo,tunl0: the same bwrap re-exec at each of 3 calls. Built binary with a bwrap wrapper that adds a veth to each new namespace: 6 nested 'run' levels and no session, stopped only by the wrapper's own limit of 12 calls ('it could not be left (bwrap: exit status 1: wrapper: stopped at 12 calls)', exit 2). Base: path absent (exit 128).",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F10",
+      "result": "reproduced",
+      "command": "head (scratch copy, fake codex): go test -run '^TestF10$' -count=1 -v . | base: git cat-file -e bfba846dfb37901b1a45b2c0e5dc1f35179eb795:tools/codex-sim",
+      "output": "5 of 5 runs: [\"request 2 (thread main, POST /v1/responses): no step left in the script\" \"codex exited before the session ended: <nil>\"]. Refused thread/start: [\"codex refused request 2: {\\\"code\\\":1,\\\"message\\\":\\\"no\\\"}\" \"codex exited before the session ended: <nil>\"]. The fake exits only on EOF of its stdin. Base: path absent (exit 128).",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F11",
+      "result": "reproduced",
+      "command": "head (scratch copy, fake codex): go test -run '^TestF11$' -count=1 -v . | base: git cat-file -e bfba846dfb37901b1a45b2c0e5dc1f35179eb795:tools/codex-sim",
+      "output": "exec.LookPath finds codex on PATH (.../001/codex). With -codex codex and none in the current folder: 'err=.../002/codex --version: fork/exec .../bin/codex: no such file or directory'. With an unrelated file named codex in the current folder: 'err=.../002/codex --version: exit status 1, it ran=true'. Base: path absent (exit 128).",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F12",
+      "result": "reproduced",
+      "command": "head (scratch copy, fake codex): go test -run '^TestF12$' -count=1 -v . | base: git cat-file -e bfba846dfb37901b1a45b2c0e5dc1f35179eb795:tools/codex-sim",
+      "output": "An accepted command writes record.json in the output folder during the run: 'during the run record.json held \"planted\\n\"; after: ok=true failures=[], still planted=false'. Base: path absent (exit 128).",
+      "base_result": "not-reproduced"
+    }
+  ]
+}

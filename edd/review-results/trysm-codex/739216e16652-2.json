@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "6216f175fc5965243486799137dc4d6307fc43e8",
+    "head": "739216e166529486c20af3151bb4e8b5adba535b",
+    "diff_sha256": "029c0833dcb22ded6a9cdbb5965dbbe63c9ee97d207bc6ec3c77a7316e12c707",
+    "paths": [
+      ".github/workflows/ci.yml"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "6216f175fc5965243486799137dc4d6307fc43e8",
+      "head": "739216e166529486c20af3151bb4e8b5adba535b",
+      "diff_sha256": "029c0833dcb22ded6a9cdbb5965dbbe63c9ee97d207bc6ec3c77a7316e12c707"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        ".github/workflows/ci.yml"
+      ],
+      "reason": ""
+    },
+    "findings": [],
+    "evidence": [
+      ".github/workflows/ci.yml:502-525 adds only the job test-codex-sim; no existing job is modified in the diff.",
+      ".github/workflows/ci.yml:510-513 takes the Go version from tools/codex-sim/go.mod, as the criteria require.",
+      ".github/workflows/ci.yml:515-525 runs gofmt, vet and test, each with working-directory tools/codex-sim. The gofmt step exits 1 when files are listed; a file gofmt cannot parse yields empty stdout and passes that step, but the following go vet or go test step fails on it.",
+      ".github/workflows/ci.yml:502-525 references no secrets, requests no permissions, and has no publish, deploy or artifact upload step; the only actions used are actions/checkout@v4 and actions/setup-go@v5.",
+      "By reading only, nothing was executed: the job installs no codex, so its success relies on the stated premise that the module tests pass without it and the live test skips. The module sources, the workflow-level permissions and triggers, and any aggregate job that lists required jobs are outside the diff and were not verified."
+    ]
+  }
+}
