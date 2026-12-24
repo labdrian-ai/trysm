@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "70ca97c68a3191a0cf38fad10b52cb42576fd08c",
+    "head": "86145a21b63973bd72dcca8a4c7989da74aa39bc",
+    "diff_sha256": "143fc3012f920644af082e40cba824a8c58222740d3a15a1bc14608d89c56064",
+    "paths": [
+      "tools/codex-sim/client.go",
+      "tools/codex-sim/fake_test.go",
+      "tools/codex-sim/run.go",
+      "tools/codex-sim/session_test.go"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "70ca97c68a3191a0cf38fad10b52cb42576fd08c",
+      "head": "86145a21b63973bd72dcca8a4c7989da74aa39bc",
+      "diff_sha256": "143fc3012f920644af082e40cba824a8c58222740d3a15a1bc14608d89c56064"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "tools/codex-sim/client.go",
+        "tools/codex-sim/fake_test.go",
+        "tools/codex-sim/run.go",
+        "tools/codex-sim/session_test.go"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "tools/codex-sim/client.go:292-299",
+        "severity": "SUGGESTION",
+        "claim": "unfinished() closes F2 as it was described, but it only knows threads whose turn/started reached the client. Remaining case: around the end of the settle time an agent's thread asks the model and takes the last scripted response of child:1, then stdin closes and Codex exits 0 before its turn/started is written to stdout. c.active stays empty, every response is used and the exit is a success, so record.json says ok:true with the thread in `threads` but no entry in `turns`. The two views are never compared; a thread in m.names with no turn in record.Turns and none in c.active could be a failure. No real Codex run was shown to lose that notification, so the trigger is unproven, and the gap was there before this change.",
+        "evidence_class": "inferential",
+        "causal_disposition": "pre-existing",
+        "proof_refs": [
+          "tools/codex-sim/client.go:194-198 (c.active is filled only by turn/started)",
+          "tools/codex-sim/server.go:126-138 (a request names the thread and uses a response without looking at its turn)",
+          "tools/codex-sim/run.go:201-211 (OK does not compare the threads with the turns)"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read in full in the worktree: client.go, run.go, server.go, main.go, fake_test.go, session_test.go, run_test.go and README.md; also a135d68c6404-3.json and a135d68c6404-3.verifier.json. The diff text was not in the prompt, so the head was read against the described change and the earlier findings; base files were not read.",
+      "Old F1 closed: the children are recorded at run.go:97-98, before the first exec of run() and before the first killDescendants, and childPids() leaves them out for both reaping functions. An inherited child that exits is never reaped here, so its pid stays taken and cannot pass to a process of the session. TestRunLeavesTheChildrenItAlreadyHad covers a live child and one that exits.",
+      "Old F2 closed for the case it describes: a turn/started with no turn/completed stays in c.active, and run() turns it into a failure after the session loop has drained the output. TestRunFailsWhenATurnIsStillInProgressAtTheEnd covers it.",
+      "Old F3 closed: c.closed is set right after stdin.Close() in the same goroutine that calls handle(), so any request handled later finds no script entry, is recorded as refused and fails the run. TestRunExpectsNoRequestOnceStdinIsClosed covers a late turn that also completes, so unfinished() does not hide the result.",
+      "Old F4 closed: reapOrphans uses WNOHANG every 50 ms on adopted children only. TestRunReapsAnOrphanWhileCodexRuns covers it with a 500 ms allowance.",
+      "Concurrency by reading: codex's pid is excluded until cmd.Wait has returned; reapOrphans and killDescendants run one after the other in one goroutine; no other exec.Cmd is live during the session; ProcessState is read only after `exited` closes, which follows cmd.Wait. No path was found where a pid is signalled after being reaped.",
+      "Time limit by reading: a kill on the timeout or on the 5s limit makes cmd.Wait return, reapOrphans stops within one scan, killDescendants is limited to 5s and the pipe reader to 2s, so the run still ends within a few seconds.",
+      "The README lines on late requests, killed descendants, the end of Codex and the timeout remain true. Imports are standard library only, and context.AfterFunc and slices exist in go 1.21.",
+      "Not run: go build, go vet, go test, the race detector, bwrap and the live test. This review is by reading only."
+    ]
+  }
+}

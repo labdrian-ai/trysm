@@ -1,0 +1,11 @@
+{
+  "verdicts": [
+    {
+      "id": "F1",
+      "result": "not-run",
+      "command": "",
+      "output": "A SUGGESTION on a gap that was there before this change; the reviewer says that no run of the real Codex was shown to lose the notification. No check was run: it goes to the backlog of the work's spec.md.",
+      "base_result": "not-run"
+    }
+  ]
+}
