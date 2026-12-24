@@ -25,7 +25,7 @@ const (
 // What the fake does besides what a test scripts, set through the script "env":
 // when its stdin closes, and after each turn of the user.
 const (
-	onEOFEnv     = "FAKE_ON_EOF"     // exit7, stay or ask
+	onEOFEnv     = "FAKE_ON_EOF"     // exit7, stay, ask, turn or turn-ask
 	afterTurnEnv = "FAKE_AFTER_TURN" // a file for the answer to a request
 )
 
@@ -50,6 +50,12 @@ func (f *fake) end(how string) {
 		for i := 0; i < 3; i++ {
 			f.send(message{"id": 100 + i, "method": "item/commandExecution/requestApproval", "params": message{"command": "late"}})
 		}
+	case "turn": // a turn that starts and never completes
+		f.send(message{"method": "turn/started", "params": message{"threadId": "T9"}})
+	case "turn-ask": // a late turn that asks and completes
+		f.send(message{"method": "turn/started", "params": message{"threadId": "T9"}})
+		f.send(message{"id": 100, "method": "item/commandExecution/requestApproval", "params": message{"threadId": "T9", "command": "late"}})
+		f.send(message{"method": "turn/completed", "params": message{"threadId": "T9", "turn": message{"status": "completed"}}})
 	}
 }
 
@@ -257,6 +263,20 @@ func (f *fake) do(thread string, item map[string]any) {
 			}(i)
 		}
 		time.Sleep(time.Minute)
+	case "orphan": // a process whose parent ends first, then is killed
+		out, err := exec.Command("sh", "-c", "sleep 60 >/dev/null 2>&1 & echo $!").Output()
+		pid, _ := strconv.Atoi(strings.TrimSpace(string(out)))
+		if err != nil || pid <= 0 || syscall.Kill(pid, syscall.SIGKILL) != nil {
+			os.Exit(9)
+		}
+		state := "still there after 500ms"
+		for end := time.Now().Add(500 * time.Millisecond); time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
+			if syscall.Kill(pid, 0) != nil {
+				state = "gone"
+				break
+			}
+		}
+		_ = os.WriteFile(text, []byte(state), 0o600)
 	case "environment":
 		_ = os.WriteFile(text, []byte(strings.Join(os.Environ(), "\n")), 0o600)
 	case "die":

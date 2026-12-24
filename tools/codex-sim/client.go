@@ -221,8 +221,10 @@ func (c *client) answer(m rpcMessage) {
 	r := approvalRecord{Method: m.Method, Params: m.Params, Item: c.items[[2]string{p.ThreadID, p.ItemID}], Decision: "refuse"}
 	about := string(m.Params) + string(r.Item)
 	approvals := c.script.Approvals
-	if c.over() {
-		approvals = nil // the script foresees nothing after its last turn
+	// The script foresees nothing after its last turn, and no answer gets through
+	// a closed stdin.
+	if c.over() || c.closed {
+		approvals = nil
 	}
 	for i, a := range approvals {
 		if c.used[i] || (a.Method != "" && a.Method != m.Method) || !strings.Contains(about, a.Contains) {
@@ -285,6 +287,15 @@ func (c *client) racedChildren() []string {
 		}
 	}
 	return nil
+}
+
+// unfinished names the threads with a turn still in progress.
+func (c *client) unfinished() []string {
+	var out []string
+	for id := range c.active {
+		out = append(out, fmt.Sprintf("a turn of thread %s had not completed when codex ended", c.nameOf(id)))
+	}
+	return out
 }
 
 // unasked names the approvals of the script that codex never asked for.

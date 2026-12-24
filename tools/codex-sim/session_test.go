@@ -366,6 +366,59 @@ func TestRunRefusesTheSettingsFoldersForOutAndCwd(t *testing.T) {
 	}
 }
 
+// A shell that starts processes and becomes the command hands them over to it.
+func TestRunLeavesTheChildrenItAlreadyHad(t *testing.T) {
+	pidFile := filepath.Join(t.TempDir(), "pid")
+	s := newSandbox(t, scriptOf("["+item("sit", "s", pidFile)+"],"+done, ""))
+	cmd, out := inItsOwnProcess(t, s, "-allow-network", "-timeout", "20s")
+	const start = `sleep 30 >/dev/null 2>&1 & echo $! > "$0.live"; sleep 0.3 >/dev/null 2>&1 & echo $! > "$0.ends"; exec "$@"`
+	shell := exec.Command("/bin/sh", append([]string{"-c", start, pidFile}, cmd.Args...)...)
+	shell.Env, shell.Stdout, shell.Stderr = cmd.Env, cmd.Stdout, cmd.Stderr
+	if err := shell.Start(); err != nil {
+		t.Fatal(err)
+	}
+	live, ends := pidIn(t, pidFile+".live"), pidIn(t, pidFile+".ends")
+	defer func() { _ = syscall.Kill(live, syscall.SIGKILL) }()
+	pidIn(t, pidFile) // codex runs
+	time.Sleep(500 * time.Millisecond)
+	if !zombie(ends) {
+		t.Error("a child the command already had, which exited, was reaped")
+	}
+	write(t, pidFile+".go", "", 0o600)
+	if err := shell.Wait(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	if !alive(live) {
+		t.Error("a child the command already had was killed")
+	}
+}
+
+func TestRunFailsWhenATurnIsStillInProgressAtTheEnd(t *testing.T) {
+	s := newSandbox(t, scriptOf(done, `,"env":{"FAKE_ON_EOF":"turn"}`))
+	failuresContain(t, s.run(t), "a turn of thread T9 had not completed")
+}
+
+func TestRunExpectsNoRequestOnceStdinIsClosed(t *testing.T) {
+	s := newSandbox(t, scriptOf(done, `,"env":{"FAKE_ON_EOF":"turn-ask"},"approvals":[{"decision":"accept","contains":"late"}]`))
+	r := s.run(t)
+	failuresContain(t, r, "unexpected request item/commandExecution/requestApproval", "was not asked for")
+	if len(r.Approvals) != 1 || r.Approvals[0].Expected || r.Approvals[0].Decision != "refuse" {
+		t.Errorf("approvals = %+v", r.Approvals)
+	}
+}
+
+// As under init, an orphan that exits is soon gone for kill -0.
+func TestRunReapsAnOrphanWhileCodexRuns(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "orphan")
+	s := newSandbox(t, scriptOf("["+item("orphan", "o", file)+"],"+done, ""))
+	if r := s.run(t); !r.OK {
+		t.Errorf("failures: %q", r.Failures)
+	}
+	if got := readFile(t, file); got != "gone" {
+		t.Errorf("the orphan that exited is %s", got)
+	}
+}
+
 // cwd rewrites the script with a working folder for the thread.
 func cwd(t *testing.T, s *sandbox, folder string) {
 	t.Helper()

@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"os/user"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -92,6 +93,9 @@ func run(ctx context.Context, o options) (*record, error) {
 		}
 	}
 
+	// A caller that execs the command hands it its children: not of the session.
+	inherited = nil
+	inherited = childPids()
 	// Orphans of the session become children of this process: see killDescendants.
 	const prSetChildSubreaper = 36
 	if _, _, errno := syscall.Syscall(syscall.SYS_PRCTL, prSetChildSubreaper, 1, 0); errno != 0 {
@@ -194,7 +198,7 @@ func run(ctx context.Context, o options) (*record, error) {
 	case exit != "":
 		fail(exit)
 	}
-	for _, reason := range append(append(m.unused(), c.unasked()...), c.racedChildren()...) {
+	for _, reason := range append(append(append(m.unused(), c.unasked()...), c.racedChildren()...), c.unfinished()...) {
 		fail(reason)
 	}
 	rec.Threads = map[string]string{}
@@ -440,9 +444,13 @@ func (s *sessionFolders) session(ctx context.Context, c *client, stderr *os.File
 	stop := context.AfterFunc(ctx, func() { _ = cmd.Process.Kill() })
 	defer stop()
 
-	exited := make(chan struct{})
+	waited, exited := make(chan struct{}), make(chan struct{})
 	go func() {
 		_ = cmd.Wait() // cmd.ProcessState says how it went
+		close(waited)
+	}()
+	go func() {
+		reapOrphans(cmd.Process.Pid, waited)
 		if !killDescendants() {
 			c.fail("a process of the session could not be killed")
 		}
@@ -494,12 +502,33 @@ func (s *sessionFolders) session(ctx context.Context, c *client, stderr *os.File
 	return ""
 }
 
-// killDescendants kills every process that descends from this one. run makes
-// this process a child subreaper, so a process that loses its parent becomes a
-// child here: killing and reaping the children until there is none reaches them
-// all, whatever their group, session or environment. Only this function reaps
-// those, so a pid it read cannot have passed to another process. It is called
-// while no exec.Cmd waits, and returns false when a process would not die.
+// reapOrphans collects, until codex has ended, the adopted processes that have
+// exited, as init would. Codex itself is left to its exec.Cmd.
+func reapOrphans(codex int, ended <-chan struct{}) {
+	for {
+		select {
+		case <-ended:
+			return
+		case <-time.After(50 * time.Millisecond):
+		}
+		for _, pid := range childPids() {
+			if pid != codex {
+				_, _ = syscall.Wait4(pid, nil, syscall.WNOHANG, nil)
+			}
+		}
+	}
+}
+
+// inherited are the children this process had when run started.
+var inherited []int
+
+// killDescendants kills every process of the session. run makes this process a
+// child subreaper, so a process that loses its parent becomes a child here:
+// killing and reaping the children until there is none reaches them all,
+// whatever their group, session or environment. Only this function and
+// reapOrphans reap those, never at the same time, so a pid it read cannot have
+// passed to another process. It is called while no exec.Cmd waits, and returns
+// false when a process would not die.
 func killDescendants() bool {
 	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(5 * time.Millisecond) {
 		children := childPids()
@@ -528,8 +557,9 @@ func childPids() []int {
 		// The name, in parentheses, may hold spaces: state and parent follow it.
 		fields := strings.Fields(string(data[bytes.LastIndexByte(data, ')')+1:]))
 		if len(fields) > 1 && fields[1] == self {
-			pid, _ := strconv.Atoi(filepath.Base(filepath.Dir(path)))
-			pids = append(pids, pid)
+			if pid, _ := strconv.Atoi(filepath.Base(filepath.Dir(path))); !slices.Contains(inherited, pid) {
+				pids = append(pids, pid)
+			}
 		}
 	}
 	return pids
