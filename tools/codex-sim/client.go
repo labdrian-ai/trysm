@@ -36,21 +36,27 @@ type client struct {
 	cwd      string
 	settle   time.Duration
 	setMain  func(threadID string)
+	nameOf   func(threadID string) string
 	record   *record
 	fail     func(string)
 	logWrite func(dir string, line []byte)
 
-	items    map[string]json.RawMessage // item id -> the item as it started
-	active   map[string]bool            // threads with a turn in progress
-	used     []bool                     // approvals of the script
-	turn     int                        // turns sent
+	items    map[[2]string]json.RawMessage // thread and item id -> the item as it started
+	active   map[string]bool               // threads with a turn in progress
+	together [][2]string                   // threads whose turns overlapped
+	used     []bool                        // approvals of the script
+	turn     int                           // turns sent
 	turnDone bool
+	closed   bool // the stdin of codex is closed
 }
 
 // The ids of our requests: initialize, thread/start, then one for each turn.
 const idInitialize, idThread, idTurn = 1, 2, 3
 
 func (c *client) send(m map[string]any) {
+	if c.closed {
+		return
+	}
 	line, err := json.Marshal(m)
 	if err != nil {
 		c.fail(fmt.Sprintf("message not sent: %v", err))
@@ -77,10 +83,15 @@ func (c *client) read(stdout io.Reader, out chan<- []byte) {
 	}
 }
 
-// drive runs the session until the last turn is over. It returns false when it
-// stopped before that; the reason is then a failure of the record.
-func (c *client) drive(ctx context.Context, lines <-chan []byte, abort, activity <-chan struct{}) bool {
-	c.items, c.active, c.used = map[string]json.RawMessage{}, map[string]bool{}, make([]bool, len(c.script.Approvals))
+// over says that the last turn of the script is over, with no agent at work.
+func (c *client) over() bool {
+	return c.turnDone && len(c.active) == 0 && c.turn == len(c.script.Turns)
+}
+
+// drive runs the session. finished says that the last turn got over; gone that
+// codex closed its output before that.
+func (c *client) drive(ctx context.Context, lines <-chan []byte, abort, activity <-chan struct{}) (finished, gone bool) {
+	c.items, c.active, c.used = map[[2]string]json.RawMessage{}, map[string]bool{}, make([]bool, len(c.script.Approvals))
 	c.send(map[string]any{"id": idInitialize, "method": "initialize", "params": map[string]any{
 		"clientInfo":   map[string]any{"name": "codex-sim", "version": "0"},
 		"capabilities": map[string]any{"experimentalApi": true},
@@ -93,18 +104,21 @@ func (c *client) drive(ctx context.Context, lines <-chan []byte, abort, activity
 		}
 		select {
 		case <-ctx.Done():
-			return false
+			return false, false
 		case <-abort:
-			return false
+			return false, false
 		case <-activity:
 		case <-quiet:
-			if c.turn == len(c.script.Turns) {
-				return true
+			if c.over() {
+				return true, false
 			}
 			c.startTurn()
 		case line, open := <-lines:
-			if !open || !c.handle(line) {
-				return false
+			if !open {
+				return false, true
+			}
+			if !c.handle(line) {
+				return false, false
 			}
 		}
 	}
@@ -176,20 +190,21 @@ func (c *client) notice(m rpcMessage) bool {
 			ID string `json:"id"`
 		}
 		_ = json.Unmarshal(p.Item, &item)
-		c.items[item.ID] = p.Item
+		c.items[[2]string{p.ThreadID, item.ID}] = p.Item
 	case "turn/started":
+		for other := range c.active {
+			c.together = append(c.together, [2]string{other, p.ThreadID})
+		}
 		c.active[p.ThreadID] = true
 	case "turn/completed":
 		delete(c.active, p.ThreadID)
-		if p.ThreadID != c.record.ThreadID {
-			return true
-		}
-		c.record.Turns = append(c.record.Turns, p.Turn.Status)
+		name, main := c.nameOf(p.ThreadID), p.ThreadID == c.record.ThreadID
+		c.record.Turns[name] = append(c.record.Turns[name], p.Turn.Status)
 		if p.Turn.Status != "completed" {
-			c.fail(fmt.Sprintf("turn %d ended with status %s: %s", c.turn, p.Turn.Status, p.Turn.Error))
-			return false
+			c.fail(fmt.Sprintf("a turn of thread %s ended with status %s: %s", name, p.Turn.Status, p.Turn.Error))
+			return !main
 		}
-		c.turnDone = true
+		c.turnDone = c.turnDone || main
 	}
 	return true
 }
@@ -198,13 +213,18 @@ func (c *client) notice(m rpcMessage) bool {
 // it does not foresee.
 func (c *client) answer(m rpcMessage) {
 	var p struct {
+		ThreadID    string          `json:"threadId"`
 		ItemID      string          `json:"itemId"`
 		Permissions json.RawMessage `json:"permissions"`
 	}
 	_ = json.Unmarshal(m.Params, &p)
-	r := approvalRecord{Method: m.Method, Params: m.Params, Item: c.items[p.ItemID], Decision: "refuse"}
+	r := approvalRecord{Method: m.Method, Params: m.Params, Item: c.items[[2]string{p.ThreadID, p.ItemID}], Decision: "refuse"}
 	about := string(m.Params) + string(r.Item)
-	for i, a := range c.script.Approvals {
+	approvals := c.script.Approvals
+	if c.over() {
+		approvals = nil // the script foresees nothing after its last turn
+	}
+	for i, a := range approvals {
 		if c.used[i] || (a.Method != "" && a.Method != m.Method) || !strings.Contains(about, a.Contains) {
 			continue
 		}
@@ -250,6 +270,19 @@ func resultFor(method string, accept bool, permissions json.RawMessage) any {
 		return pick(map[string]any{"permissions": permissions, "scope": "turn"}, map[string]any{"permissions": map[string]any{}})
 	case "mcpServer/elicitation/request":
 		return map[string]any{"action": pick("accept", "decline"), "content": nil}
+	}
+	return nil
+}
+
+// racedChildren says that two child:<n> threads were at work at the same time:
+// their numbers come from which of them asked the model first.
+func (c *client) racedChildren() []string {
+	for _, pair := range c.together {
+		a, b := c.nameOf(pair[0]), c.nameOf(pair[1])
+		if a != b && strings.HasPrefix(a, "child:") && strings.HasPrefix(b, "child:") {
+			return []string{fmt.Sprintf("threads %s and %s were at work at the same time, so which agent is which is a race: "+
+				"launch agents of the first version one after the other", a, b)}
+		}
 	}
 	return nil
 }

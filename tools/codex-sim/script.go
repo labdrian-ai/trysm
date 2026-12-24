@@ -47,9 +47,7 @@ const mainThread = "main"
 var threadName = regexp.MustCompile(`^(main|child:[1-9][0-9]*|agent:/.+)$`)
 
 // The variables that keep a session away from the files and keys of the user.
-var isolationEnv = []string{"PATH", "HOME", "CODEX_HOME", "CLAUDE_CONFIG_DIR", "GIT_SSH_COMMAND", sessionEnv}
-
-const sessionEnv = "CODEX_SIM_SESSION"
+var isolationEnv = []string{"PATH", "HOME", "CODEX_HOME", "CLAUDE_CONFIG_DIR", "GIT_SSH_COMMAND"}
 
 func readScript(r io.Reader) (*Script, error) {
 	dec := json.NewDecoder(r)
@@ -66,8 +64,8 @@ func readScript(r io.Reader) (*Script, error) {
 	}
 	for i, turn := range s.Turns {
 		var o map[string]any
-		if err := json.Unmarshal(turn, &o); err != nil {
-			return nil, fmt.Errorf("script: turn %d is not an object: %w", i+1, err)
+		if err := json.Unmarshal(turn, &o); err != nil || o == nil {
+			return nil, fmt.Errorf("script: turn %d is not an object", i+1)
 		}
 	}
 	for name, responses := range s.Responses {

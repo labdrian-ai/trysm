@@ -129,7 +129,7 @@ func TestRunAcceptsOneCommandAndRefusesTheOther(t *testing.T) {
 			t.Errorf("messages.jsonl lacks %s", want)
 		}
 	}
-	if r.Codex.Version != "codex-cli fake" || r.ThreadID != "T0" || len(r.Turns) != 1 || r.Turns[0] != "completed" {
+	if r.Codex.Version != "codex-cli fake" || r.ThreadID != "T0" || !reflect.DeepEqual(r.Turns, map[string][]string{"main": {"completed"}}) {
 		t.Errorf("record: version %q thread %q turns %q", r.Codex.Version, r.ThreadID, r.Turns)
 	}
 }
@@ -303,7 +303,7 @@ func TestRunBuildsTheEnvironmentFromNothing(t *testing.T) {
 		}
 	}
 	slices.Sort(names)
-	want := []string{"CLAUDE_CONFIG_DIR", "CODEX_HOME", "CODEX_SIM_FAKE", "CODEX_SIM_SESSION", "EXTRA", "GIT_SSH_COMMAND", "HOME", "PATH", "TMPDIR"}
+	want := []string{"CLAUDE_CONFIG_DIR", "CODEX_HOME", "CODEX_SIM_FAKE", "EXTRA", "GIT_SSH_COMMAND", "HOME", "PATH", "TMPDIR"}
 	if !reflect.DeepEqual(names, want) {
 		t.Errorf("variables = %q, want %q", names, want)
 	}
@@ -379,7 +379,7 @@ func TestRunSendsEveryTurnAndTheThreadParams(t *testing.T) {
 	s := newSandbox(t, `{"turns":[{"input":[{"type":"text","text":"first"}]},{"input":[{"type":"text","text":"second"}]}],
 		"responses":{"main":[`+done+`,`+done+`]},"thread":{"approvalPolicy":"on-request","extra":1},"model":"m1","codex_args":["--flag"]}`)
 	r := s.run(t)
-	if !r.OK || !reflect.DeepEqual(r.Turns, []string{"completed", "completed"}) {
+	if !r.OK || !reflect.DeepEqual(r.Turns, map[string][]string{"main": {"completed", "completed"}}) {
 		t.Fatalf("failures %q turns %q", r.Failures, r.Turns)
 	}
 	messages := readFile(t, filepath.Join(s.options.Out, "messages.jsonl"))

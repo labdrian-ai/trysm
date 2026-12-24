@@ -85,7 +85,8 @@ func TestCommandLeavesTheNetworkFirst(t *testing.T) {
 
 	h := &host{interfaces: []string{"lo", "eth0"}, bwrap: "/usr/bin/bwrap"}
 	code, _, _ := invoke(t, h, args...)
-	want := append([]string{"/usr/bin/bwrap", "bwrap", "--unshare-net", "--dev-bind", "/", "/", "--", "/x/codex-sim"}, args...)
+	want := append([]string{"/usr/bin/bwrap", "bwrap", "--unshare-net", "--die-with-parent", "--unshare-pid",
+		"--dev-bind", "/", "/", "--proc", "/proc", "--", "/x/codex-sim"}, args...)
 	if code != 2 || !reflect.DeepEqual(h.replaced, want) {
 		t.Errorf("code %d, replaced with %q, want %q", code, h.replaced, want)
 	}

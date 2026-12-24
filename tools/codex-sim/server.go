@@ -34,6 +34,7 @@ type model struct {
 	children int
 	used     map[string]int
 	count    int
+	closed   bool
 }
 
 func newModel(responses map[string][][]json.RawMessage, onRequest func(modelRequest), fail func(string)) *model {
@@ -46,6 +47,24 @@ func (m *model) setMain(threadID string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.names[threadID] = mainThread
+}
+
+// nameOf gives the name of a thread, or its id when it never asked.
+func (m *model) nameOf(threadID string) string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if name, ok := m.names[threadID]; ok {
+		return name
+	}
+	return threadID
+}
+
+// close makes a handler that is still to run do nothing, so that what the
+// handlers write can be read without the lock.
+func (m *model) close() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.closed = true
 }
 
 // threadName gives a thread its name at its first request: agent:<path> when
@@ -83,6 +102,9 @@ func (m *model) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.closed {
+		return
+	}
 	m.count++
 	record := modelRequest{
 		N: m.count, ThreadID: meta.ThreadID, AgentName: meta.AgentName,

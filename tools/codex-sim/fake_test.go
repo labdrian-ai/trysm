@@ -17,14 +17,40 @@ import (
 
 // The test binary stands in for codex: the simulator starts it through a
 // shell script that sets fakeEnv, since the environment is built from nothing.
-const fakeEnv = "CODEX_SIM_FAKE"
+const (
+	fakeEnv    = "CODEX_SIM_FAKE"
+	commandEnv = "CODEX_SIM_COMMAND" // makes the test binary the command itself
+)
+
+// What the fake does besides what a test scripts, set through the script "env":
+// when its stdin closes, and after each turn of the user.
+const (
+	onEOFEnv     = "FAKE_ON_EOF"     // exit7, stay or ask
+	afterTurnEnv = "FAKE_AFTER_TURN" // a file for the answer to a request
+)
 
 func TestMain(m *testing.M) {
 	if os.Getenv(fakeEnv) != "" {
 		fakeCodex(os.Args[1:])
 		return
 	}
+	if os.Getenv(commandEnv) != "" {
+		main()
+	}
 	os.Exit(m.Run())
+}
+
+func (f *fake) end(how string) {
+	switch how {
+	case "exit7":
+		os.Exit(7)
+	case "stay":
+		time.Sleep(time.Minute)
+	case "ask":
+		for i := 0; i < 3; i++ {
+			f.send(message{"id": 100 + i, "method": "item/commandExecution/requestApproval", "params": message{"command": "late"}})
+		}
+	}
 }
 
 type fake struct {
@@ -85,6 +111,7 @@ func fakeCodex(args []string) {
 		m, ok := f.read()
 		if !ok {
 			f.pending.Wait()
+			f.end(os.Getenv(onEOFEnv))
 			return
 		}
 		params, _ := m["params"].(map[string]any)
@@ -101,6 +128,10 @@ func fakeCodex(args []string) {
 			f.send(message{"method": "turn/started", "params": message{"threadId": "T0", "turn": turn}})
 			status := f.agent("T0", "/root")
 			f.send(message{"method": "turn/completed", "params": message{"threadId": "T0", "turn": message{"id": turn["id"], "status": status}}})
+			if file := os.Getenv(afterTurnEnv); file != "" {
+				result := f.ask("item/commandExecution/requestApproval", message{"command": "late"})
+				_ = os.WriteFile(file, []byte(fmt.Sprint(result["decision"])), 0o600)
+			}
 		}
 	}
 }
@@ -185,8 +216,47 @@ func (f *fake) do(thread string, item map[string]any) {
 			// The child answers after the turn that started it has ended.
 			time.Sleep(200 * time.Millisecond)
 			status := f.agent(text, agent)
+			if forced, ok := item["status"].(string); ok {
+				status = forced
+			}
 			f.send(message{"method": "turn/completed", "params": message{"threadId": text, "turn": message{"id": child["id"], "status": status}}})
 		}()
+	case "wait": // until the agents started so far are done
+		f.pending.Wait()
+	case "send":
+		m, _ := item["message"].(map[string]any)
+		f.send(m)
+	case "mute": // closes its output and lingers
+		os.Stdout.Close()
+		time.Sleep(time.Second)
+		os.Exit(0)
+	case "sit": // tells its pid and waits to be let go
+		_ = os.WriteFile(text, []byte(strconv.Itoa(os.Getpid())), 0o600)
+		for _, err := os.Stat(text + ".go"); err != nil; _, err = os.Stat(text + ".go") {
+			time.Sleep(10 * time.Millisecond)
+		}
+	case "escape": // a child that no group, variable or closed pipe leads to
+		cmd := exec.Command("sleep", "60")
+		cmd.Env, cmd.Stdout = []string{}, os.Stdout
+		cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+		if err := cmd.Start(); err != nil {
+			os.Exit(9)
+		}
+		_ = os.WriteFile(text, []byte(strconv.Itoa(cmd.Process.Pid)), 0o600)
+	case "flood": // agents that keep asking with large requests
+		body := strings.Repeat("x", 4<<20)
+		for i := 0; i < 128; i++ {
+			go func(i int) {
+				for n := 0; ; n++ {
+					req, _ := http.NewRequest("POST", f.baseURL+"/responses", strings.NewReader(body))
+					req.Header.Set("x-codex-turn-metadata", fmt.Sprintf(`{"thread_id":"F%d-%d"}`, i, n))
+					if res, err := http.DefaultClient.Do(req); err == nil {
+						res.Body.Close()
+					}
+				}
+			}(i)
+		}
+		time.Sleep(time.Minute)
 	case "environment":
 		_ = os.WriteFile(text, []byte(strings.Join(os.Environ(), "\n")), 0o600)
 	case "die":

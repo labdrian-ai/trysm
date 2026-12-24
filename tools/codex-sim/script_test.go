@@ -41,6 +41,7 @@ func TestReadScriptRejectsMalformed(t *testing.T) {
 		"trailing data":     {`{` + turns + `} {}`, "after the script"},
 		"no turns":          {`{}`, "no turns"},
 		"turn not object":   {`{"turns": ["go"]}`, "turn 1"},
+		"turn null":         {`{"turns": [null]}`, "turn 1"},
 		"thread name":       {`{` + turns + `, "responses": {"child": []}}`, `"child"`},
 		"child zero":        {`{` + turns + `, "responses": {"child:0": []}}`, `"child:0"`},
 		"item no type":      {`{` + turns + `, "responses": {"main": [[{"name": "x"}]]}}`, `"type"`},

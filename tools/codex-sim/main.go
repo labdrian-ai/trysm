@@ -45,7 +45,9 @@ func leaveNetwork(args []string, sys system) error {
 	if err != nil {
 		return err
 	}
-	namespace := []string{bwrap, "--unshare-net", "--dev-bind", "/", "/", "--"}
+	// Whoever ends the process it started ends bwrap, and with it the namespace
+	// of processes that holds the simulator and its session.
+	namespace := []string{bwrap, "--unshare-net", "--die-with-parent", "--unshare-pid", "--dev-bind", "/", "/", "--proc", "/proc", "--"}
 	// Once replaced, a bwrap that fails would exit as a failed run does.
 	if err := sys.try(append(slices.Clone(namespace), self, "version")); err != nil {
 		return err

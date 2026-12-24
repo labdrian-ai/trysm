@@ -3,8 +3,6 @@ package main
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -39,17 +37,18 @@ type record struct {
 		Path    string   `json:"path"`
 		Version string   `json:"version"`
 		Args    []string `json:"args"`
+		Exit    string   `json:"exit"` // how it ended, as os.ProcessState says it
 	} `json:"codex"`
-	Env               []string          `json:"env"`
-	NetworkInterfaces []string          `json:"network_interfaces"`
-	Session           string            `json:"session_folder,omitempty"`
-	Work              string            `json:"work_folder"`
-	ThreadID          string            `json:"thread_id"`
-	Threads           map[string]string `json:"threads"`
-	Turns             []string          `json:"turns"`
-	Approvals         []approvalRecord  `json:"approvals"`
-	Requests          int               `json:"requests"`
-	WorkFiles         []string          `json:"work_files"`
+	Env               []string            `json:"env"`
+	NetworkInterfaces []string            `json:"network_interfaces"`
+	Session           string              `json:"session_folder,omitempty"`
+	Work              string              `json:"work_folder"`
+	ThreadID          string              `json:"thread_id"`
+	Threads           map[string]string   `json:"threads"`
+	Turns             map[string][]string `json:"turns"` // thread name -> status of each turn
+	Approvals         []approvalRecord    `json:"approvals"`
+	Requests          int                 `json:"requests"`
+	WorkFiles         []string            `json:"work_files"`
 }
 
 const (
@@ -71,19 +70,37 @@ func run(ctx context.Context, o options) (*record, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Before anything is read or made in them.
+	folders := []string{o.Out, o.Home, o.CodexHome, o.Work}
+	if cwd, ok := script.Thread["cwd"].(string); ok && cwd != "" {
+		if !filepath.IsAbs(cwd) {
+			// It starts at the working folder; the one a run makes is as deep as this.
+			base := o.Work
+			if base == "" {
+				base = filepath.Join(os.TempDir(), "codex-sim", "work")
+			}
+			cwd = filepath.Join(base, cwd)
+		}
+		folders = append(folders, cwd)
+	}
+	if err := refuseUserFolders(folders...); err != nil {
+		return nil, err
+	}
 	for _, name := range []string{recordFile, requestsFile, messagesFile, stderrFile} {
 		if _, err := os.Lstat(filepath.Join(o.Out, name)); !errors.Is(err, fs.ErrNotExist) {
 			return nil, fmt.Errorf("%s already holds a record (%s)", o.Out, name)
 		}
 	}
-	if err := refuseUserFolders(o.Home, o.CodexHome, o.Work); err != nil {
-		return nil, err
-	}
 
+	// Orphans of the session become children of this process: see killDescendants.
+	const prSetChildSubreaper = 36
+	if _, _, errno := syscall.Syscall(syscall.SYS_PRCTL, prSetChildSubreaper, 1, 0); errno != 0 {
+		return nil, fmt.Errorf("cannot adopt the orphans of the session: %w", errno)
+	}
 	ctx, cancel := context.WithTimeout(ctx, o.Timeout)
 	defer cancel()
 
-	rec := &record{Failures: []string{}}
+	rec := &record{Failures: []string{}, Turns: map[string][]string{}}
 	s, err := prepare(ctx, o, script, rec)
 	if err != nil {
 		return nil, err
@@ -149,7 +166,7 @@ func run(ctx context.Context, o options) (*record, error) {
 	rec.Codex.Args = codexArgs(script, "http://"+listener.Addr().String()+"/v1")
 	rec.NetworkInterfaces = interfaceNames()
 
-	c := &client{script: script, cwd: rec.Work, settle: o.Settle, setMain: m.setMain, record: rec, fail: fail,
+	c := &client{script: script, cwd: rec.Work, settle: o.Settle, setMain: m.setMain, nameOf: m.nameOf, record: rec, fail: fail,
 		logWrite: func(dir string, line []byte) {
 			entry := map[string]any{"dir": dir}
 			if json.Valid(line) {
@@ -161,7 +178,13 @@ func run(ctx context.Context, o options) (*record, error) {
 		}}
 
 	exit := s.session(ctx, c, logs[stderrFile], abort, activity)
-	server.Close()
+	// Nothing of the record is read while a handler may still write it.
+	shutdown, done := context.WithTimeout(context.Background(), 5*time.Second)
+	defer done()
+	if err := server.Shutdown(shutdown); err != nil {
+		fail("requests to the model were still being handled when the session ended")
+	}
+	m.close()
 
 	switch {
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
@@ -171,7 +194,7 @@ func run(ctx context.Context, o options) (*record, error) {
 	case exit != "":
 		fail(exit)
 	}
-	for _, reason := range append(m.unused(), c.unasked()...) {
+	for _, reason := range append(append(m.unused(), c.unasked()...), c.racedChildren()...) {
 		fail(reason)
 	}
 	rec.Threads = map[string]string{}
@@ -209,10 +232,15 @@ func refuseUserFolders(folders ...string) error {
 		if err != nil {
 			return filepath.Clean(path)
 		}
-		if resolved, err := filepath.EvalSymlinks(abs); err == nil {
-			return resolved
+		// Links are resolved in the part that exists.
+		for at, rest := abs, ""; ; at, rest = filepath.Dir(at), filepath.Join(filepath.Base(at), rest) {
+			if resolved, err := filepath.EvalSymlinks(at); err == nil {
+				return filepath.Join(resolved, rest)
+			}
+			if at == filepath.Dir(at) {
+				return abs
+			}
 		}
-		return abs
 	}
 	for _, folder := range folders {
 		if folder == "" {
@@ -234,8 +262,8 @@ func refuseUserFolders(folders ...string) error {
 }
 
 type sessionFolders struct {
-	root, id, codex string
-	env             []string
+	root, codex string
+	env         []string
 }
 
 // prepare makes the folders and the environment of a session. The environment
@@ -250,11 +278,7 @@ func prepare(ctx context.Context, o options, script *Script, rec *record) (s *se
 	if codex, err = filepath.Abs(codex); err != nil {
 		return nil, err
 	}
-	raw := make([]byte, 8)
-	if _, err := rand.Read(raw); err != nil {
-		return nil, err
-	}
-	s = &sessionFolders{id: hex.EncodeToString(raw)}
+	s = &sessionFolders{}
 	if s.root, err = os.MkdirTemp("", "codex-sim-"); err != nil {
 		return nil, err
 	}
@@ -264,6 +288,7 @@ func prepare(ctx context.Context, o options, script *Script, rec *record) (s *se
 			os.RemoveAll(root)
 		}
 	}()
+	defer killDescendants() // what git or the version call left running
 	for _, name := range []string{"home", "codex", "claude", "work", "tmp", "bin"} {
 		if err := os.Mkdir(filepath.Join(s.root, name), 0o700); err != nil {
 			return nil, err
@@ -319,7 +344,6 @@ func prepare(ctx context.Context, o options, script *Script, rec *record) (s *se
 		"CLAUDE_CONFIG_DIR=" + filepath.Join(s.root, "claude"),
 		"GIT_SSH_COMMAND=false",
 		"TMPDIR=" + filepath.Join(s.root, "tmp"),
-		sessionEnv + "=" + s.id,
 	}
 	var extra []string
 	for name, value := range script.Env {
@@ -390,11 +414,11 @@ func codexArgs(script *Script, baseURL string) []string {
 }
 
 // session starts codex, drives it and leaves no process of it behind. It
-// returns why codex ended the session, or "".
+// returns why codex did not end the session as it should, or "".
 func (s *sessionFolders) session(ctx context.Context, c *client, stderr *os.File, abort, activity <-chan struct{}) string {
 	cmd := exec.Command(s.codex, c.record.Codex.Args...)
 	cmd.Env, cmd.Dir, cmd.Stderr = s.env, c.cwd, stderr
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true} // Ctrl-C is for the simulator
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return err.Error()
@@ -412,78 +436,103 @@ func (s *sessionFolders) session(ctx context.Context, c *client, stderr *os.File
 		return "codex did not start: " + err.Error()
 	}
 	child.Close()
-	kill := func() { killSession(cmd.Process.Pid, s.id) }
-	stop := context.AfterFunc(ctx, kill)
+	// os.Process signals nothing once Wait has reaped codex.
+	stop := context.AfterFunc(ctx, func() { _ = cmd.Process.Kill() })
 	defer stop()
 
-	var status error
 	exited := make(chan struct{})
 	go func() {
-		status = cmd.Wait()
-		kill() // closes the pipe, whoever still holds it
+		_ = cmd.Wait() // cmd.ProcessState says how it went
+		if !killDescendants() {
+			c.fail("a process of the session could not be killed")
+		}
+		// What is in the pipe is still read; nothing can hold the reader longer.
+		_ = stdout.SetReadDeadline(time.Now().Add(2 * time.Second))
 		close(exited)
 	}()
 	c.stdin = stdin
 	lines := make(chan []byte)
 	go c.read(stdout, lines)
 
-	finished := c.drive(ctx, lines, abort, activity)
+	finished, gone := c.drive(ctx, lines, abort, activity)
 	stdin.Close()
-	if finished {
+	c.closed = true
+	// Codex that has done its turns, or closed its output, is about to end.
+	limit := time.After(0)
+	if finished || gone {
+		limit = time.After(5 * time.Second)
+	}
+	killed := false
+	for pending, running := lines, exited; pending != nil || running != nil; {
 		select {
-		case <-exited:
-		case <-time.After(5 * time.Second):
-		}
-	}
-	gone := false
-	select {
-	case <-exited:
-		gone = true
-	default:
-		// Codex that closed its stdout is about to exit.
-		if !finished {
-			select {
-			case <-exited:
-				gone = true
-			case <-time.After(200 * time.Millisecond):
+		case line, open := <-pending:
+			if open {
+				c.handle(line) // it is read, and a late request refused
+			} else {
+				pending = nil
 			}
+		case <-limit:
+			killed = cmd.Process.Kill() == nil
+		case <-running:
+			running = nil
 		}
 	}
-	kill()
-	for range lines {
-	}
-	<-exited
-	if !finished && gone {
-		return fmt.Sprintf("codex exited before the session ended: %v", status)
+	how := cmd.ProcessState.String()
+	c.record.Codex.Exit = how
+	switch {
+	case gone && killed:
+		return "codex closed its stdout before the session ended"
+	case gone:
+		return "codex exited before the session ended: " + how
+	case !finished:
+		return "" // the reason is a failure already
+	case killed:
+		return "codex did not end within 5s of its stdin closing and was killed"
+	case !cmd.ProcessState.Success():
+		return "codex ended with " + how + " after the session"
 	}
 	return ""
 }
 
-// killSession kills the group of codex and every process that carries the
-// session in its environment, which covers children that left the group.
-func killSession(pgid int, id string) {
-	_ = syscall.Kill(-pgid, syscall.SIGKILL)
-	marker := []byte(sessionEnv + "=" + id + "\x00")
-	for round := 0; round < 3; round++ {
-		entries, err := os.ReadDir("/proc")
-		if err != nil {
-			return
+// killDescendants kills every process that descends from this one. run makes
+// this process a child subreaper, so a process that loses its parent becomes a
+// child here: killing and reaping the children until there is none reaches them
+// all, whatever their group, session or environment. Only this function reaps
+// those, so a pid it read cannot have passed to another process. It is called
+// while no exec.Cmd waits, and returns false when a process would not die.
+func killDescendants() bool {
+	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(5 * time.Millisecond) {
+		children := childPids()
+		if len(children) == 0 {
+			return true
 		}
-		found := false
-		for _, e := range entries {
-			pid, err := strconv.Atoi(e.Name())
-			if err != nil || pid == os.Getpid() {
-				continue
-			}
-			env, err := os.ReadFile(filepath.Join("/proc", e.Name(), "environ"))
-			if err == nil && bytes.Contains(env, marker) {
-				found = syscall.Kill(pid, syscall.SIGKILL) == nil || found
-			}
+		if time.Now().After(deadline) {
+			return false
 		}
-		if !found {
-			return
+		for _, pid := range children {
+			_ = syscall.Kill(pid, syscall.SIGKILL)
+			_, _ = syscall.Wait4(pid, nil, syscall.WNOHANG, nil)
 		}
 	}
+}
+
+func childPids() []int {
+	self := strconv.Itoa(os.Getpid())
+	var pids []int
+	stats, _ := filepath.Glob("/proc/[0-9]*/stat")
+	for _, path := range stats {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			continue // it ended meanwhile
+		}
+		// The name, in parentheses, may hold spaces: state and parent follow it.
+		fields := strings.Fields(string(data[bytes.LastIndexByte(data, ')')+1:]))
+		if len(fields) > 1 && fields[1] == self {
+			pid, _ := strconv.Atoi(filepath.Base(filepath.Dir(path)))
+			pids = append(pids, pid)
+		}
+	}
+	return pids
 }
 
 func interfaceNames() []string {
