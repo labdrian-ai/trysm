@@ -1,6 +1,6 @@
 # trysm-codex
 
-Status: Draft of 2026-12-23, complete, waiting for the owner's acceptance.
+Status: Accepted on 2026-12-24 (trysm-codex-6).
 
 Type: feature that adds a technology, Codex CLI; no new skill to build this repository, and one new skill of the product, `codex-setup`.
 
@@ -25,13 +25,15 @@ What a user of Codex gets: the skills, the rules and the wiki at session start, 
 
 ## Out of scope
 
-- memorycard in Codex. trysm-codex-2 asks for it, and it is a work of its own repository, which has its own wiki and the decision claude-code-plugin-9 to change. It is opened after U1, whose simulator it can use; trysm keeps working without it (procedural-memory-3).
+- memorycard in Codex. trysm-codex-2 asks for it, and it is a work of its own repository, opened after U1, whose simulator it uses (trysm-codex-5); it changes claude-code-plugin-9 there; trysm keeps working without it (procedural-memory-3).
 - `trysm apply` for Codex: only the plugin.
 - macOS and Windows; opencode, Pi and Hermes.
 - Questions with buttons in the default mode, which Codex does not offer: the skills ask in text.
 - A claim that trysm improves the work of a model of Codex: it needs real runs.
 
 ## Units
+
+The source of Codex that `study.md` cites is `https://github.com/openai/codex` at the tag `rust-v0.167.0`; clone it outside the repository to read it.
 
 Every check of what is installed or run uses a `PATH`, a `HOME`, a `CODEX_HOME` and a `CLAUDE_CONFIG_DIR` of its own, with `GIT_SSH_COMMAND=false`; `git push` goes to a local bare repository and `gh` is a stub that records its calls, so "not run" is counted there. A unit that changes a verb or a hook updates its section of `docs/reference.md` and the docs test in the same commit. The base of the work is the commit `525676fe`: from U2 on, each unit's check includes `git diff 525676fe -- plugins/trysm/`, empty but for what another work merged to `main`.
 
