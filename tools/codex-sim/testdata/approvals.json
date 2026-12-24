@@ -1,0 +1,15 @@
+{
+  "model": "gpt-5.5",
+  "turns": [{"input": [{"type": "text", "text": "Create the two markers."}]}],
+  "responses": {
+    "main": [
+      [{"type": "function_call", "call_id": "call-accepted", "name": "exec_command", "arguments": "{\"cmd\":\"echo codex-sim > marker-accepted\"}"}],
+      [{"type": "function_call", "call_id": "call-refused", "name": "exec_command", "arguments": "{\"cmd\":\"echo codex-sim > marker-refused\"}"}],
+      [{"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": "Done."}]}]
+    ]
+  },
+  "approvals": [
+    {"decision": "accept", "method": "item/commandExecution/requestApproval", "contains": "marker-accepted"},
+    {"decision": "refuse", "method": "item/commandExecution/requestApproval", "contains": "marker-refused"}
+  ]
+}
