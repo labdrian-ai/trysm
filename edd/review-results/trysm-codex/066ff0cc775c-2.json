@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "8d4c08488dc429daa170aa063e3a6f0ac8001a65",
+    "head": "066ff0cc775c182099ebcf74a6ff22ed88df94cc",
+    "diff_sha256": "0f455773d5767c734313f84e294687e70b4d965a5fa6d5959d6ecc92284e0b95",
+    "paths": [
+      "engine/plugingen/codex.go",
+      "engine/plugingen/codex_export_test.go",
+      "engine/plugingen/codex_test.go",
+      "engine/plugingen/codex_texts.go",
+      "engine/plugingen/codex_texts_test.go",
+      "plugins/trysm-codex/skills/audit/SKILL.md"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability",
+    "hunt"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "8d4c08488dc429daa170aa063e3a6f0ac8001a65",
+      "head": "066ff0cc775c182099ebcf74a6ff22ed88df94cc",
+      "diff_sha256": "0f455773d5767c734313f84e294687e70b4d965a5fa6d5959d6ecc92284e0b95"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "engine/plugingen/codex.go",
+        "engine/plugingen/codex_export_test.go",
+        "engine/plugingen/codex_test.go",
+        "engine/plugingen/codex_texts.go",
+        "engine/plugingen/codex_texts_test.go",
+        "plugins/trysm-codex/skills/audit/SKILL.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "engine/plugingen/codex_texts.go:388-399",
+        "severity": "SUGGESTION",
+        "claim": "A front matter that repeats disable-model-invocation is accepted, although the new contract of codexFrontMatter says that what it cannot read is an error. With `disable-model-invocation: true` followed by `disable-model-invocation: false`, the skill silently ships the manual-only policy file. With the key set to true twice, two File entries with the same path agents/openai.yaml are returned: Generate writes both and succeeds, but Check then always reports that file as missing, because differences() deletes the path from `have` at the first entry and does not find it at the second. The advice to run plugin-generate again never clears it. No source has a repeated key today, so no realistic input is shown to reach this. An error on a key already seen would close it.",
+        "evidence_class": "inferential",
+        "causal_disposition": "pre-existing",
+        "proof_refs": [
+          "engine/plugingen/codex_texts.go:388-399 appends a File for each line whose value is true and keeps no record of the keys seen",
+          "engine/plugingen/plugingen.go:377-383 deletes have[f.Path] at the first entry and reports the second as missing",
+          "The base code in the diff also appended one File for each line equal to `disable-model-invocation: true`"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff and, at head, codex.go, codex_texts.go, codex_export_test.go, codex_test.go, codex_texts_test.go and plugingen.go. No test, build or generator was run: this role only reads.",
+      "Traced codexFrontMatter by reading for: no opening fence, no closing fence, blank line, comment line, continuation before any key, an empty value, a value with a comment, a capitalised value, spaces around the value, a space before the colon, CRLF line ends, and a skill's own agents/openai.yaml. Each unreadable case becomes an error that names the file, and CodexFiles returns it before any file is written.",
+      "Searched the fences, the descriptions and the disable-model-invocation lines of every SKILL.md under plugins/trysm/skills: _shared, role-chain and sweeper have the key as plain `true`, and _shared/SKILL.md is left out of the Codex plugin. This agrees with the two openai.yaml files the file-list test expects.",
+      "Traced the error for a word limited to one file, and its test, against the occurrences of inception-pipeline in skills/_shared/pre-sdd-contracts.md: the kept passage is held before the words are applied, so the asserted error is reached.",
+      "Checked the narrowed byte comparison in codex_test.go: a word with a path no longer exempts other files, so the two schemas are compared.",
+      "Compared the generated audit SKILL.md line with its table entry, with the Claude Code text quoted in that entry, and with the Codex audit steps.md and first-run.md: the explicit request of the owner is restored, and the generated line equals the table's replacement.",
+      "The diff changes no path under plugins/trysm/ (S5)."
+    ]
+  }
+}

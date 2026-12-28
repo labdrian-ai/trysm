@@ -1,0 +1,180 @@
+{
+  "kind": "sweeper",
+  "base": "74f029c173ef68d941b71f2d66c848feda91d86f",
+  "head": "e29cea2864c1b3c52a0de3ea938da9348b80b96d",
+  "diff_sha256": "a1073c9806943c580c5dffa56a1cc92ab7456a5ad4dbc34210a5b582566c5cc9",
+  "sweep": "e29cea2864c1-1.sweep.json",
+  "commit": null,
+  "candidates": [
+    {
+      "candidate": "T1 path: plugins/trysm-codex/scripts/dialog-table.sh",
+      "disposition": "live",
+      "evidence": "source engine/plugingen/shell/scripts/dialog-table.sh and copy plugins/trysm/scripts/dialog-table.sh exist at tip 725dc7e3; left out of the Codex plugin by engine/plugingen/codex.go:22-28, asserted by codex_test.go:38-44. rg of the file names over plugins/trysm-codex/ hits only NOTICE:107-120, the attribution of what was copied into plugins/trysm/, allowed by codex_texts_test.go:200-201; no hook, script or skill there refers to it"
+    },
+    {
+      "candidate": "T1 path: plugins/trysm-codex/scripts/import-dialogs.sh",
+      "disposition": "live",
+      "evidence": "source engine/plugingen/shell/scripts/import-dialogs.sh and copy plugins/trysm/scripts/import-dialogs.sh exist at tip 725dc7e3; left out of the Codex plugin by engine/plugingen/codex.go:22-28, asserted by codex_test.go:38-44. rg of the file names over plugins/trysm-codex/ hits only NOTICE:107-120, the attribution of what was copied into plugins/trysm/, allowed by codex_texts_test.go:200-201; no hook, script or skill there refers to it"
+    },
+    {
+      "candidate": "T1 path: plugins/trysm-codex/scripts/presets.sh",
+      "disposition": "live",
+      "evidence": "source engine/plugingen/shell/scripts/presets.sh and copy plugins/trysm/scripts/presets.sh exist at tip 725dc7e3; left out of the Codex plugin by engine/plugingen/codex.go:22-28, asserted by codex_test.go:38-44. rg of the file names over plugins/trysm-codex/ hits only NOTICE:107-120, the attribution of what was copied into plugins/trysm/, allowed by codex_texts_test.go:200-201; no hook, script or skill there refers to it"
+    },
+    {
+      "candidate": "T1 path: plugins/trysm-codex/scripts/redact.sed",
+      "disposition": "live",
+      "evidence": "source engine/plugingen/shell/scripts/redact.sed and copy plugins/trysm/scripts/redact.sed exist at tip 725dc7e3; left out of the Codex plugin by engine/plugingen/codex.go:22-28, asserted by codex_test.go:38-44. rg of the file names over plugins/trysm-codex/ hits only NOTICE:107-120, the attribution of what was copied into plugins/trysm/, allowed by codex_texts_test.go:200-201; no hook, script or skill there refers to it"
+    },
+    {
+      "candidate": "T1 path: plugins/trysm-codex/scripts/settings-write.sh",
+      "disposition": "live",
+      "evidence": "source engine/plugingen/shell/scripts/settings-write.sh and copy plugins/trysm/scripts/settings-write.sh exist at tip 725dc7e3; left out of the Codex plugin by engine/plugingen/codex.go:22-28, asserted by codex_test.go:38-44. rg of the file names over plugins/trysm-codex/ hits only NOTICE:107-120, the attribution of what was copied into plugins/trysm/, allowed by codex_texts_test.go:200-201; no hook, script or skill there refers to it"
+    },
+    {
+      "candidate": "T1 path: plugins/trysm-codex/scripts/startup-context.sh",
+      "disposition": "live",
+      "evidence": "source engine/plugingen/shell/scripts/startup-context.sh and copy plugins/trysm/scripts/startup-context.sh exist at tip 725dc7e3; left out of the Codex plugin by engine/plugingen/codex.go:22-28, asserted by codex_test.go:38-44. rg of the file names over plugins/trysm-codex/ hits only NOTICE:107-120, the attribution of what was copied into plugins/trysm/, allowed by codex_texts_test.go:200-201; no hook, script or skill there refers to it"
+    },
+    {
+      "candidate": "T1 path: plugins/trysm-codex/skills/presets/SKILL.md",
+      "disposition": "live",
+      "evidence": "source skills/presets/ and copy plugins/trysm/skills/presets/ exist at tip 725dc7e3; left out of the Codex plugin by engine/plugingen/codex.go:22-28, asserted by codex_test.go:38-44. rg of the file names over plugins/trysm-codex/ hits only NOTICE:107-120, the attribution of what was copied into plugins/trysm/, allowed by codex_texts_test.go:200-201; no hook, script or skill there refers to it"
+    },
+    {
+      "candidate": "T1 name: --arg",
+      "disposition": "live",
+      "evidence": "jq flag used at engine/plugingen/shell/scripts/settings-write.sh:73; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: --argjson",
+      "disposition": "live",
+      "evidence": "jq flag used at engine/plugingen/shell/scripts/presets.sh:252; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: --args",
+      "disposition": "live",
+      "evidence": "jq flag used at engine/plugingen/shell/scripts/settings-write.sh:79; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: --depth",
+      "disposition": "live",
+      "evidence": "awk expression --depth at engine/plugingen/shell/scripts/startup-context.sh:244, not a flag; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: --git-common-dir",
+      "disposition": "live",
+      "evidence": "git flag used at engine/plugingen/shell/scripts/startup-context.sh:150; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: --path-format",
+      "disposition": "live",
+      "evidence": "git flag used at engine/plugingen/shell/scripts/startup-context.sh:150; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: --rawfile",
+      "disposition": "live",
+      "evidence": "jq flag used at engine/plugingen/shell/scripts/import-dialogs.sh:76; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: --slurpfile",
+      "disposition": "live",
+      "evidence": "jq flag used at engine/plugingen/shell/scripts/dialog-table.sh:87; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: build_mode",
+      "disposition": "live",
+      "evidence": "declared and called at tip in plugins/trysm-codex/hooks/session-start.sh:56,67, engine/plugingen/shell/hooks/session-start.sh:56 and shell/scripts/startup-context.sh:162; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: claude_file",
+      "disposition": "live",
+      "evidence": "declared in engine/plugingen/shell/scripts/startup-context.sh:84; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: desc_chars",
+      "disposition": "live",
+      "evidence": "declared in engine/plugingen/shell/scripts/startup-context.sh:209; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: die",
+      "disposition": "live",
+      "evidence": "declared in shell/scripts/presets.sh:36, settings-write.sh:21, import-dialogs.sh:28, dialog-table.sh:58; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: file_row",
+      "disposition": "live",
+      "evidence": "declared in engine/plugingen/shell/scripts/startup-context.sh:57; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: nbytes",
+      "disposition": "live",
+      "evidence": "declared in engine/plugingen/shell/scripts/startup-context.sh:51; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: nlines",
+      "disposition": "live",
+      "evidence": "declared in engine/plugingen/shell/scripts/startup-context.sh:50; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: ov_extract",
+      "disposition": "live",
+      "evidence": "declared in engine/plugingen/shell/scripts/startup-context.sh:235; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: ov_get",
+      "disposition": "live",
+      "evidence": "declared in engine/plugingen/shell/scripts/startup-context.sh:257; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: override_of",
+      "disposition": "live",
+      "evidence": "declared in engine/plugingen/shell/scripts/startup-context.sh:273; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: project_dir",
+      "disposition": "live",
+      "evidence": "declared in plugins/trysm-codex/hooks/lib.sh:33, called by hooks/adopt.sh:8 and hooks/session-start.sh:53; also shell/hooks/lib.sh:33 and shell/scripts/presets.sh:61; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: row",
+      "disposition": "live",
+      "evidence": "declared in engine/plugingen/shell/scripts/startup-context.sh:54; the word in plugins/trysm-codex/hooks (builder-mode.md:1, session-start.sh:100,130) is prose about a table row, not a call; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: same_agent",
+      "disposition": "live",
+      "evidence": "declared in engine/plugingen/shell/scripts/presets.sh:178; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: same_skill",
+      "disposition": "live",
+      "evidence": "declared in engine/plugingen/shell/scripts/presets.sh:177; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: setting",
+      "disposition": "live",
+      "evidence": "declared in engine/plugingen/shell/scripts/startup-context.sh:73, called at :145 and :190; the two codex hits (security-audit/DESKTOP-MOBILE-AND-LOCAL-IPC.md:39,58) are the English word; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: settings_files",
+      "disposition": "live",
+      "evidence": "declared in engine/plugingen/shell/scripts/startup-context.sh:72; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: skill_name",
+      "disposition": "live",
+      "evidence": "declared in engine/plugingen/shell/scripts/startup-context.sh:265; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: tally",
+      "disposition": "live",
+      "evidence": "declared in engine/plugingen/shell/scripts/startup-context.sh:286, called at :328-330; only the Codex copy went away"
+    },
+    {
+      "candidate": "T1 name: valid_name",
+      "disposition": "live",
+      "evidence": "declared in engine/plugingen/shell/scripts/presets.sh:53; only the Codex copy went away"
+    }
+  ]
+}

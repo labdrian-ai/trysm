@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "725dc7e355173aaaa392653de21198a7cd4a502b",
+    "head": "8d4c08488dc429daa170aa063e3a6f0ac8001a65",
+    "diff_sha256": "793232dcf1064c50ab3c561b9a2901223c9dcb0949b4ff4a648c7722f78f6614",
+    "paths": [
+      "docs/reference.md",
+      "engine/architecture_retired_targets_test.go",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/plugingen/codex.go",
+      "engine/plugingen/codex_export_test.go",
+      "engine/plugingen/codex_test.go",
+      "engine/plugingen/codex_texts.go",
+      "engine/plugingen/codex_texts_test.go",
+      "plugins/trysm-codex/skills/_shared/pre-sdd-contracts.md",
+      "plugins/trysm-codex/skills/audit-learning/SKILL.md",
+      "plugins/trysm-codex/skills/audit-learning/references/steps.md",
+      "plugins/trysm-codex/skills/audit/SKILL.md",
+      "plugins/trysm-codex/skills/audit/references/first-run.md",
+      "plugins/trysm-codex/skills/audit/references/steps.md",
+      "plugins/trysm-codex/skills/branch-pr/SKILL.md",
+      "plugins/trysm-codex/skills/close/SKILL.md",
+      "plugins/trysm-codex/skills/define/SKILL.md",
+      "plugins/trysm-codex/skills/procedure-learning/SKILL.md",
+      "plugins/trysm-codex/skills/procedure-learning/references/reading.md",
+      "plugins/trysm-codex/skills/release/SKILL.md",
+      "plugins/trysm-codex/skills/role-chain/SKILL.md",
+      "plugins/trysm-codex/skills/role-chain/agents/openai.yaml",
+      "plugins/trysm-codex/skills/skill-creator/SKILL.md",
+      "plugins/trysm-codex/skills/skill-improver/SKILL.md",
+      "plugins/trysm-codex/skills/skill-registry/SKILL.md",
+      "plugins/trysm-codex/skills/suggest/SKILL.md",
+      "plugins/trysm-codex/skills/suggest/references/steps.md",
+      "plugins/trysm-codex/skills/sweeper/SKILL.md",
+      "plugins/trysm-codex/skills/sweeper/agents/openai.yaml"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability",
+    "hunt"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "725dc7e355173aaaa392653de21198a7cd4a502b",
+      "head": "8d4c08488dc429daa170aa063e3a6f0ac8001a65",
+      "diff_sha256": "793232dcf1064c50ab3c561b9a2901223c9dcb0949b4ff4a648c7722f78f6614"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/reference.md",
+        "engine/architecture_retired_targets_test.go",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/plugingen/codex.go",
+        "engine/plugingen/codex_export_test.go",
+        "engine/plugingen/codex_test.go",
+        "engine/plugingen/codex_texts.go",
+        "engine/plugingen/codex_texts_test.go",
+        "plugins/trysm-codex/skills/_shared/pre-sdd-contracts.md",
+        "plugins/trysm-codex/skills/audit-learning/SKILL.md",
+        "plugins/trysm-codex/skills/audit-learning/references/steps.md",
+        "plugins/trysm-codex/skills/audit/SKILL.md",
+        "plugins/trysm-codex/skills/audit/references/first-run.md",
+        "plugins/trysm-codex/skills/audit/references/steps.md",
+        "plugins/trysm-codex/skills/branch-pr/SKILL.md",
+        "plugins/trysm-codex/skills/close/SKILL.md",
+        "plugins/trysm-codex/skills/define/SKILL.md",
+        "plugins/trysm-codex/skills/procedure-learning/SKILL.md",
+        "plugins/trysm-codex/skills/procedure-learning/references/reading.md",
+        "plugins/trysm-codex/skills/release/SKILL.md",
+        "plugins/trysm-codex/skills/role-chain/SKILL.md",
+        "plugins/trysm-codex/skills/role-chain/agents/openai.yaml",
+        "plugins/trysm-codex/skills/skill-creator/SKILL.md",
+        "plugins/trysm-codex/skills/skill-improver/SKILL.md",
+        "plugins/trysm-codex/skills/skill-registry/SKILL.md",
+        "plugins/trysm-codex/skills/suggest/SKILL.md",
+        "plugins/trysm-codex/skills/suggest/references/steps.md",
+        "plugins/trysm-codex/skills/sweeper/SKILL.md",
+        "plugins/trysm-codex/skills/sweeper/agents/openai.yaml"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "engine/plugingen/codex_texts.go:367",
+        "severity": "WARNING",
+        "claim": "The manual-only policy is emitted only when the front matter line is byte for byte `disable-model-invocation: true`. Any equivalent YAML spelling (`disable-model-invocation: true ` with a trailing space, `disable-model-invocation:  true`, `True`, or `true # reason`) fails that comparison, and the key is then cut because it is not in codexKeys. The skill ships with neither the key nor agents/openai.yaml, so Codex may invoke it on its own, and the generator reports nothing. The test does not catch it either: it derives the expected policy from the same exact string `\\ndisable-model-invocation: true\\n`, so it expects an empty policy. No current source uses such a spelling. An unrecognised value of this key should be an error.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex_texts.go:367-377",
+          "engine/plugingen/codex_texts_test.go:526-532"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "engine/plugingen/codex_texts.go:284",
+        "severity": "WARNING",
+        "claim": "The new path-limited words break S1. When a word with `path` is not found, the error is still `no skill and not rules.md holds the text ...`, which does not name the file. For the word `inception-pipeline`, limited to skills/_shared/pre-sdd-contracts.md, the message would also be false: if that text leaves the contracts file, skills/_shared/actuals-record.schema.json and entry-contract.schema.json still hold it. The maintainer is told that no skill holds a text that two shipped files hold, and is not told which file to look at. The message should name w.path when it is set. No test covers a path-limited word that is missing.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex_texts.go:73-74",
+          "engine/plugingen/codex_texts.go:275-285",
+          "plugins/trysm-codex/skills/_shared/actuals-record.schema.json:5",
+          "plugins/trysm-codex/skills/_shared/entry-contract.schema.json:30"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "engine/plugingen/codex_texts.go:114",
+        "severity": "WARNING",
+        "claim": "The Codex audit now says that what belongs to the user's level `is only reported, never changed (one-audit-5)`, but the cited decision is used everywhere else in the sources for the opposite rule: changed only when the owner asks for it explicitly. The source skill states that rule under the same ID, and skills/update/SKILL.md and the audit steps call the owner's yes `the explicit request one-audit-5 asks for`. The Codex text therefore attributes to a decision something it does not say, and drops a permission that still applies in Codex: an owner who explicitly asks the audit to fix a line of `~/.codex/AGENTS.md` meets a rule that forbids it. The base text of this passage carried the rule correctly.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "plugins/trysm-codex/skills/audit/SKILL.md:25",
+          "skills/audit/SKILL.md:26",
+          "skills/audit/references/steps.md:71",
+          "skills/update/SKILL.md:19"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "engine/plugingen/codex_texts.go:371-377",
+        "severity": "SUGGESTION",
+        "claim": "The front matter filter treats every line that does not start with a space as a new key, blank lines included. An empty line inside a kept block, such as a two-paragraph `description: >` or `metadata:` with a blank line in it, gives the key \"\", sets keep to false, and drops every following indented line of that block. The description would ship truncated with no error. A key that is in neither product's known set is likewise cut without notice, although the comment on codexKeys asserts that every other key is Claude Code's. No current source triggers either case.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex_texts.go:346-348",
+          "engine/plugingen/codex_texts.go:366-378"
+        ]
+      },
+      {
+        "id": "F5",
+        "location": "engine/plugingen/codex_export_test.go:8-10",
+        "severity": "SUGGESTION",
+        "claim": "CodexTable returns only w.old and drops the new `path` of a word, so the byte-for-byte test treats a path-limited word as if it applied to every skill file. skills/_shared/actuals-record.schema.json and entry-contract.schema.json hold `inception-pipeline`, which the table changes only in pre-sdd-contracts.md, so both files are skipped by the comparison although the table does not change them. A generator change that altered either schema in the Codex copy would pass this test, contrary to its comment that what the table does not name or change is compared.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex_test.go:67-79",
+          "engine/plugingen/codex_texts.go:73-74",
+          "plugins/trysm-codex/skills/_shared/actuals-record.schema.json:5",
+          "plugins/trysm-codex/skills/_shared/entry-contract.schema.json:30"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff, which covers all 29 changed paths, and at head the full codex.go, codex_texts.go, codex_texts_test.go, codex_test.go and plugingen.go.",
+      "Read at head the generated audit, audit-learning, procedure-learning (SKILL.md), role-chain (SKILL.md), sweeper, suggest (steps), skill-creator (SKILL.md), skill-registry, pre-sdd-contracts.md, rules.md, hooks/builder-mode.md and bin/trysm; the other generated files were inspected in the diff.",
+      "Compared the Codex audit steps with plugins/trysm/skills/audit/references/steps.md: numbering and cross-references hold.",
+      "Searched the shipped Codex skills for uses of the command trysm: every skill with a SKILL.md that runs it carries the new PATH note.",
+      "Checked the field names of .github/ISSUE_TEMPLATE/suggest-bug.yml against the new suggest text: the field `Claude Code version` exists.",
+      "Searched the worktree outside plugins/ for one-audit-5; the row of the decision itself was not found there, so F3 rests on how the sources cite it.",
+      "The diff touches no path under plugins/trysm/ (S5).",
+      "Read spec.md and decisions.md of trysm-codex in the main checkout; baseline.md was not read.",
+      "No test, build or generator was run: this role only reads. The SHA-256 values of the tails were not recomputed."
+    ]
+  }
+}

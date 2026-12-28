@@ -1,0 +1,15 @@
+{
+  "kind": "sweeper",
+  "base": "e29cea2864c1b3c52a0de3ea938da9348b80b96d",
+  "head": "9b54cd1cd34839aa30c7b055b70a5573062f2722",
+  "diff_sha256": "898994c2fb6522669b4037c3a978be08f7efb776679cbf55a26cf125b5263a20",
+  "sweep": "9b54cd1cd348-1.sweep.json",
+  "commit": null,
+  "candidates": [
+    {
+      "candidate": "T2 shellcheck .: plugins/trysm-codex/hooks/adopt.sh: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]",
+      "disposition": "live",
+      "evidence": "shellcheck at tip reports SC2016 (info) at plugins/trysm-codex/hooks/adopt.sh:14,16. The single quotes are intended: $trysm:audit and $trysm:define are the literal names of Codex skills the message tells the person to run; in double quotes the shell would expand $trysm (unset) and the message would lose the name. CI shellcheck (.github/workflows/ci.yml:24) covers bin/ only"
+    }
+  ]
+}

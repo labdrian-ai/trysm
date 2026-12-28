@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "e29cea2864c1b3c52a0de3ea938da9348b80b96d",
+    "head": "9b54cd1cd34839aa30c7b055b70a5573062f2722",
+    "diff_sha256": "898994c2fb6522669b4037c3a978be08f7efb776679cbf55a26cf125b5263a20",
+    "paths": [
+      "engine/plugingen/codex_texts.go",
+      "plugins/trysm-codex/bin/trysm",
+      "plugins/trysm-codex/hooks/adopt.sh",
+      "plugins/trysm-codex/hooks/builder-mode.md",
+      "plugins/trysm-codex/rules.md",
+      "plugins/trysm-codex/skills/_shared/anti-generic-design.md",
+      "plugins/trysm-codex/skills/_shared/minimalism-contract.md",
+      "plugins/trysm-codex/skills/close/references/steps.md",
+      "plugins/trysm-codex/skills/define/SKILL.md",
+      "plugins/trysm-codex/skills/define/references/steps.md",
+      "plugins/trysm-codex/skills/judgment-day/SKILL.md",
+      "plugins/trysm-codex/skills/judgment-day/references/prompts-and-formats.md",
+      "plugins/trysm-codex/skills/procedure-learning/references/reading.md",
+      "plugins/trysm-codex/skills/release/SKILL.md",
+      "plugins/trysm-codex/skills/role-chain/SKILL.md",
+      "plugins/trysm-codex/skills/role-chain/references/models.md",
+      "plugins/trysm-codex/skills/role-chain/references/worktrees.md",
+      "plugins/trysm-codex/skills/security-audit/SKILL.md",
+      "plugins/trysm-codex/skills/suggest/SKILL.md",
+      "plugins/trysm-codex/skills/suggest/references/steps.md"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability",
+    "hunt"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "e29cea2864c1b3c52a0de3ea938da9348b80b96d",
+      "head": "9b54cd1cd34839aa30c7b055b70a5573062f2722",
+      "diff_sha256": "898994c2fb6522669b4037c3a978be08f7efb776679cbf55a26cf125b5263a20"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "engine/plugingen/codex_texts.go",
+        "plugins/trysm-codex/bin/trysm",
+        "plugins/trysm-codex/hooks/adopt.sh",
+        "plugins/trysm-codex/hooks/builder-mode.md",
+        "plugins/trysm-codex/rules.md",
+        "plugins/trysm-codex/skills/_shared/anti-generic-design.md",
+        "plugins/trysm-codex/skills/_shared/minimalism-contract.md",
+        "plugins/trysm-codex/skills/close/references/steps.md",
+        "plugins/trysm-codex/skills/define/SKILL.md",
+        "plugins/trysm-codex/skills/define/references/steps.md",
+        "plugins/trysm-codex/skills/judgment-day/SKILL.md",
+        "plugins/trysm-codex/skills/judgment-day/references/prompts-and-formats.md",
+        "plugins/trysm-codex/skills/procedure-learning/references/reading.md",
+        "plugins/trysm-codex/skills/release/SKILL.md",
+        "plugins/trysm-codex/skills/role-chain/SKILL.md",
+        "plugins/trysm-codex/skills/role-chain/references/models.md",
+        "plugins/trysm-codex/skills/role-chain/references/worktrees.md",
+        "plugins/trysm-codex/skills/security-audit/SKILL.md",
+        "plugins/trysm-codex/skills/suggest/SKILL.md",
+        "plugins/trysm-codex/skills/suggest/references/steps.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "plugins/trysm-codex/skills/suggest/references/steps.md:11",
+        "severity": "WARNING",
+        "claim": "The replacement renames the Bug heading to `### Codex version`, but step 8 of the same file (line 17) tells the agent to put each heading's text into the form's field of the same name. The form suggest-bug.yml has no field `Codex version`; it has a required field `Claude Code version` with the placeholder `Output of claude --version`. Failing case: a Codex user without `gh` (or not signed in) follows step 8 for a Bug. The Codex version has no field to go in, and the form cannot be submitted until the user fills in a Claude Code version they do not have. Neither the form nor step 8 was adapted (S4: a cross-reference that leads nowhere).",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "diff hunk plugins/trysm-codex/skills/suggest/references/steps.md: `### Claude Code version` (`claude --version`) -> `### Codex version` (`codex --version`)",
+          "plugins/trysm-codex/skills/suggest/references/steps.md:17 `each heading's text into the form's field of the same name`",
+          ".github/ISSUE_TEMPLATE/suggest-bug.yml:42-48 label `Claude Code version`, required: true",
+          "engine/plugingen/codex_texts.go:164"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "plugins/trysm-codex/skills/security-audit/SKILL.md:13",
+        "severity": "SUGGESTION",
+        "claim": "The new sentence says `the headings of this copy say `agent role``, which is false at this commit: the headings of the shipped files still say `subagent_type:`, and WORKFLOW.md:22 still explains `subagent_type:` in a heading. No entry of the table at this head makes that change (`codexWords` is empty). The provenance note of vendored MIT code therefore describes an adaptation that was not made, until the later commit makes it.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex_texts.go:159-160 (the new sentence) and :33 (`var codexWords []codexWord`, empty)",
+          "plugins/trysm-codex/skills/security-audit/AI-AND-LLM.md:20 `(subagent_type: `general`)`",
+          "plugins/trysm-codex/skills/security-audit/ATTACK-CLASSES.md:29",
+          "plugins/trysm-codex/skills/security-audit/WORKFLOW.md:22"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "plugins/trysm-codex/bin/trysm:2",
+        "severity": "WARNING",
+        "claim": "The change drops the statement that the program puts this command on the PATH, but nothing in the Codex copy says how to run it instead. The skills still tell the agent to run a bare `trysm ...`: `trysm review bind` and `trysm roles append` in role-chain, `trysm review sweep` in sweeper, `trysm skills lint` in skill-creator. If Codex does not add a plugin's bin/ to the PATH, as the removal implies, a user with only the plugin gets `trysm: command not found` and the role-chain cannot bind or record a review (S4: commands that run). The bare commands came with the generated folder in U2a; this commit only removes the comment. That Codex leaves bin/ off the PATH was not observed in this review.",
+        "evidence_class": "inferential",
+        "causal_disposition": "pre-existing",
+        "proof_refs": [
+          "diff hunk plugins/trysm-codex/bin/trysm: `, which Claude Code puts on the PATH of its Bash tool` removed",
+          "plugins/trysm-codex/skills/role-chain/SKILL.md:17,33,34",
+          "plugins/trysm-codex/skills/sweeper/SKILL.md:13",
+          "plugins/trysm-codex/skills/skill-creator/SKILL.md:25",
+          "a search for PATH under plugins/trysm-codex/ finds no match"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff: it touches only engine/plugingen/codex_texts.go and files under plugins/trysm-codex/, so no path of plugins/trysm/ is in it (S5)",
+      "Read codex_texts.go whole at head: each passage must match exactly once or the generator fails naming the file and the text (S1); an unknown path is reported; problems are joined and returned, none swallowed; no new function was added",
+      "Read codex.go and codex_test.go; go.mod's Go 1.21 is respected by the calls seen (slices, errors.Join)",
+      "Read at head in whole: rules.md, bin/trysm, hooks/adopt.sh, hooks/lib.sh, SKILL.md of close, define, judgment-day, procedure-learning, release, role-chain, security-audit and suggest, and suggest/references/steps.md; the other changed files were read through their diff hunks",
+      "Checked adopt.sh: `$trysm:` is inside single quotes and is passed to printf as an argument, so the shell does not expand it",
+      "Checked the relative path from bin/ to the data folder in bin/trysm against the install layout in its comment and the data folder in baseline.md",
+      "Checked the reworded texts against decisions trysm-codex-8, -10, -11 and -12, the spec row U2b and baseline.md rows 2, 5, 6, 10, 11 and 13",
+      "Compared the headings of suggest with .github/ISSUE_TEMPLATE/suggest-bug.yml",
+      "Remaining general names (`CLAUDE.md`, `AskUserQuestion`, `${CLAUDE_PLUGIN_ROOT}`, `/trysm:`, `trysm:builder`) were not reported, as the brief says the third commit replaces them",
+      "Not run: the generator, its --check, the Go tests, shellcheck and Codex; this review was read-only"
+    ]
+  }
+}
