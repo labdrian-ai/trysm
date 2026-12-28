@@ -7,7 +7,8 @@
 # is the same command; remove deletes what was written. What was written is recorded in trysm-setup.sha256 of
 # the Codex home, one line "<sha256>  <path>" for each file. A file is written or deleted only when it is absent,
 # equal to the plugin's or as recorded: any other one, and a symbolic link, is left as it is and named, the
-# others go on, and the exit status is 1. A usage error is 2.
+# others go on, and the exit status is 1. remove leaves in the same way a file as the plugin has it that the
+# record does not name. A usage error is 2.
 set -u
 
 usage() {
@@ -57,37 +58,71 @@ is_sum() {
   case $1 in *[!0-9a-f]*) return 1 ;; esac
 }
 
-# The record, as it is to be: lines "<sha256>  <path>", each ended by a new line.
+# The record, as it is to be: lines "<sha256>  <path>", each ended by a new line. It is read and changed with the
+# shell alone, so that no tool that fails can lose a line of it.
+nl='
+'
 record=
+# What the record file holds, as far as it is known to be that.
+saved=
 if [ -f "$record_file" ]; then
+  saved='?'
   sum=
+  ignored=
   while read -r sum path rest || [ -n "$sum" ]; do
     if [ -z "$rest" ] && is_sum "$sum" && is_ours "$path"; then
-      record="$record$sum  $path
-"
+      record="$record$sum  $path$nl"
     else
       echo "codex-setup: ignored a line of $record_file that names no file of the setup" >&2
+      ignored=yes
     fi
     sum=
   done <"$record_file"
+  [ -n "$ignored" ] || [ -z "$record" ] || saved=$record
 fi
 
+# recorded PATH: sets found to the hash the record holds for PATH, or to nothing.
 recorded() {
-  printf '%s' "$record" | awk -v path="$1" '$2 == path { print $1; exit }'
+  found=
+  case $record in
+    *"  $1$nl"*)
+      found=${record%%"  $1$nl"*}
+      found=${found##*"$nl"}
+      ;;
+  esac
 }
 
-# set_record PATH SUM: records SUM for PATH, or with no SUM forgets PATH.
+# set_record PATH SUM: records SUM for PATH, in its place, or with no SUM forgets PATH.
 set_record() {
-  record=$({
-    printf '%s' "$record" | awk -v path="$1" '$2 != path'
-    [ -z "$2" ] || printf '%s  %s\n' "$2" "$1"
-  } | LC_ALL=C sort -k 2)
-  [ -z "$record" ] || record="$record
-"
+  recorded "$1"
+  [ "$found" != "$2" ] || return 0
+  before=$record
+  after=
+  if [ -n "$found" ]; then
+    before=${record%%"$found  $1$nl"*}
+    after=${record#*"$found  $1$nl"}
+  fi
+  record=$before${2:+$2  $1$nl}$after
 }
 
+# list_recorded: sets paths to those the record names.
+list_recorded() {
+  paths=
+  left=$record
+  while [ -n "$left" ]; do
+    line=${left%%"$nl"*}
+    left=${left#*"$nl"}
+    paths="$paths ${line##* }"
+  done
+}
+
+# sum_of FILE: sets sum to the SHA-256 of FILE. It is all that files are compared by, so a sha256sum that fails
+# ends the run, before anything is done on its answer.
 sum_of() {
-  sha256sum <"$1" | cut -d ' ' -f 1
+  if ! sum=$(sha256sum <"$1") || ! is_sum "${sum%% *}"; then
+    die "sha256sum could not read $1: stopped"
+  fi
+  sum=${sum%% *}
 }
 
 # put DEST: writes its input into a temporary file beside DEST and renames it over DEST, so that DEST is whole,
@@ -108,11 +143,13 @@ status=0
 # save_record writes the record when it changed, and removes it when it names no file. It is called after each
 # file, so that a run cut in the middle leaves at most one file unrecorded, which the next run records.
 save_record() {
+  [ "$record" != "$saved" ] || return 0
   if [ -z "$record" ]; then
-    [ ! -e "$record_file" ] || rm -f "$record_file" || failed_record
-  elif ! printf '%s' "$record" | cmp -s - "$record_file"; then
-    printf '%s' "$record" | put "$record_file" || failed_record
+    rm -f "$record_file" || { failed_record; return; }
+  else
+    printf '%s' "$record" | put "$record_file" || { failed_record; return; }
   fi
+  saved=$record
 }
 
 failed_record() {
@@ -131,25 +168,40 @@ fi
 shipped="$shipped rules/trysm.rules"
 # The recorded files the plugin no longer ships.
 dropped=
-for path in $(printf '%s' "$record" | awk '{ print $2 }'); do
+list_recorded
+for path in $paths; do
   case " $shipped " in *" $path "*) ;; *) dropped="$dropped $path" ;; esac
 done
 
-# state_of PATH: what is in the place of PATH in the Codex home: absent, same (as the plugin's), recorded (as the
-# setup wrote it, and not the plugin's), changed, link or other.
+# state_of PATH: sets state to what is in the place of PATH in the Codex home: absent, same (as the plugin's),
+# recorded (as the setup wrote it, and not the plugin's), changed, link or other. It sets found as recorded does,
+# have to the hash of a file it read and want to that of the plugin's.
 state_of() {
+  want=
+  have=
+  if [ -f "$plugin/setup/$1" ]; then
+    sum_of "$plugin/setup/$1"
+    want=$sum
+  fi
+  recorded "$1"
   if [ -L "$home/$1" ]; then
-    echo link
+    state='link'
   elif [ ! -e "$home/$1" ]; then
-    echo absent
+    state=absent
   elif [ ! -f "$home/$1" ]; then
-    echo other
-  elif [ -f "$plugin/setup/$1" ] && cmp -s "$home/$1" "$plugin/setup/$1"; then
-    echo same
-  elif [ -n "$(recorded "$1")" ] && [ "$(recorded "$1")" = "$(sum_of "$home/$1")" ]; then
-    echo recorded
+    state=other
+  elif [ ! -r "$home/$1" ]; then
+    state=changed
   else
-    echo changed
+    sum_of "$home/$1"
+    have=$sum
+    if [ "$have" = "$want" ]; then
+      state=same
+    elif [ "$have" = "$found" ]; then
+      state=recorded
+    else
+      state=changed
+    fi
   fi
 }
 
@@ -159,7 +211,8 @@ why() {
     link) echo 'a symbolic link' ;;
     other) echo 'not a regular file' ;;
     changed)
-      if [ -n "$(recorded "$2")" ]; then
+      recorded "$2"
+      if [ -n "$found" ]; then
         echo 'changed by hand since the setup wrote it'
       else
         echo 'not written by the setup'
@@ -187,19 +240,27 @@ show() {
   echo "Codex home: $home"
   echo "Plugin: $plugin"
   for path in $shipped; do
-    state=$(state_of "$path")
+    state_of "$path"
     case $state in
       absent) echo "$path: not installed; install writes it" ;;
-      same) echo "$path: installed, as the plugin has it" ;;
-      recorded) echo "$path: of another version of the plugin; install updates it" ;;
+      same)
+        if [ "$found" = "$have" ]; then
+          echo "$path: installed, as the plugin has it; remove deletes it"
+        elif [ -n "$found" ]; then
+          echo "$path: as the plugin has it, its record is old; install records it, remove deletes it"
+        else
+          echo "$path: as the plugin has it, not recorded; install records it, remove leaves it"
+        fi
+        ;;
+      recorded) echo "$path: of another version of the plugin; install updates it, remove deletes it" ;;
       *) echo "$path: left: $(why "$state" "$path")" ;;
     esac
   done
   for path in $dropped; do
-    state=$(state_of "$path")
+    state_of "$path"
     case $state in
       absent) ;;
-      recorded) echo "$path: no longer shipped; install removes it" ;;
+      recorded) echo "$path: no longer shipped; install removes it, remove deletes it" ;;
       *) echo "$path: left: $(why "$state" "$path")" ;;
     esac
   done
@@ -208,7 +269,7 @@ show() {
 install() {
   wrote=
   for path in $shipped; do
-    state=$(state_of "$path")
+    state_of "$path"
     case $state in
       same) echo "current $path" ;;
       absent | recorded)
@@ -226,11 +287,11 @@ install() {
         continue
         ;;
     esac
-    set_record "$path" "$(sum_of "$plugin/setup/$path")"
+    set_record "$path" "$want"
     save_record
   done
   for path in $dropped; do
-    state=$(state_of "$path")
+    state_of "$path"
     case $state in
       absent) set_record "$path" '' ;;
       recorded)
@@ -244,11 +305,21 @@ install() {
   [ -z "$wrote" ] || echo 'Start a new Codex session: Codex reads agents and command rules only as a session starts.'
 }
 
-# A file left because it was changed is forgotten with the record; one that could not be removed stays in it.
+# A file left because it was changed is forgotten with the record; one that could not be removed stays in it. A
+# file as the plugin has it that the record does not name is not the setup's to delete, and is named.
 remove() {
+  list_recorded
+  all=$paths
   [ -n "$record" ] || echo "nothing to remove: $record_file names no file"
-  for path in $(printf '%s' "$record" | awk '{ print $2 }'); do
-    state=$(state_of "$path")
+  for path in $shipped; do
+    state_of "$path"
+    if [ "$state" = same ] && [ -z "$found" ]; then
+      echo "left $path: as the plugin has it, but not recorded: run install, which records it, then remove"
+      status=1
+    fi
+  done
+  for path in $all; do
+    state_of "$path"
     case $state in
       absent) set_record "$path" '' ;;
       same | recorded) delete "$path" ;;

@@ -801,21 +801,25 @@ engine plugin-generate [--check]
     It has one skill the other plugin has not, `codex-setup`, from `engine/plugingen/codex-setup-skill.md`, and its
     script `scripts/codex-setup.sh`, from `engine/plugingen/codex-setup.sh`. The script takes `status`, `install` or
     `remove`, and any other argument is a usage error, exit 2; its target is `${CODEX_HOME:-$HOME/.codex}`, which has to
-    exist. `status` writes nothing and says for each file what `install` would do. `install` makes the files equal to
-    those under `setup/` of its plugin, so an update is the same command and no version is compared. It records what it
-    wrote, a SHA-256 and a path for each file, in `trysm-setup.sha256` of the Codex home, which an uninstall of the plugin
-    does not take. A file that is absent or as recorded is written, one equal to the plugin's is only recorded, and
-    anything else, a file changed by hand, one the setup did not write or a symbolic link, is left as it is and named, the
-    others go on and the exit status is 1. A recorded file that the plugin no longer ships is removed when it is as
-    recorded. `remove` deletes what is as recorded, or equal to the plugin's at a recorded path, and the record; the
-    folders stay. Of the record it acts only on `agents/trysm-<name>.toml` and `rules/trysm.rules`. Each file is written
+    exist. `status` writes nothing and says for each file what `install` and `remove` do with it, and tells a file as the
+    plugin has it that the record does not name. `install` makes the files equal to those under `setup/` of its plugin,
+    so an update is the same command and no version is compared. It records what it wrote, a SHA-256 and a path for each
+    file, in `trysm-setup.sha256` of the Codex home, which an uninstall of the plugin does not take. A file that is
+    absent or as recorded is written, one equal to the plugin's is only recorded, and anything else, a file changed by
+    hand, one the setup did not write or a symbolic link, is left as it is and named, the others go on and the exit
+    status is 1. A recorded file that the plugin no longer ships is removed when it is as recorded. `remove` deletes what
+    is as recorded, or equal to the plugin's at a recorded path, and the record; the folders stay. It leaves a file as
+    the plugin has it that the record does not name, since the record is what says a file is the setup's: it names it,
+    says to run `install`, which records it, and then `remove`, and exits 1. Of the record it acts only on
+    `agents/trysm-<name>.toml` and `rules/trysm.rules`. It reads and changes the record with the shell alone and compares
+    files by their `sha256sum`; a `sha256sum` that fails ends the run before it acts on its answer. Each file is written
     to a temporary file in its folder and renamed, so a write that fails leaves the old file whole; it is named, and the
     record does not claim it. The skill shows the status, waits for the user's yes in text, and runs the script asking
     Codex to run it outside the sandbox, with `sandbox_permissions: "require_escalated"`, since the Codex home is not
-    writable inside it; where Codex cannot ask, as under the approval policy `never`, it gives the user the command.
-    Codex reads agents and command rules only as a session starts, so a new session is needed after an install. `remove`
-    has to run before the plugin is uninstalled, since the script goes with it; with the plugin still installed and no
-    rules, the hook denies each delivery of a session started after it.
+    writable inside it; where Codex cannot ask, as under the approval policy `never`, it gives the user the command of
+    what was asked, `install` or `remove`. Codex reads agents and command rules only as a session starts, so a new
+    session is needed after an install. `remove` has to run before the plugin is uninstalled, since the script goes with
+    it; with the plugin still installed and no rules, the hook denies each delivery of a session started after it.
     Its `hooks/session-start.sh` is a script of its own, `engine/plugingen/codex-session-start.sh`: it prints the rules,
     the folder of the plugin, which the skills write as `<plugin>`, and the README of the project's wiki, with no language
     question, no option and no driven session. The build mode is the line `Build mode: main` or `Build mode: builder` in

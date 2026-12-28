@@ -535,3 +535,118 @@ func TestTheSkillCodexSetupRunsTheScriptAndWaitsForAYes(t *testing.T) {
 		t.Error("the plugin of the other program ships the skill")
 	}
 }
+
+// A file that cannot be read is not judged equal to anything: it is left, and the others are done.
+func TestCodexSetupLeavesAFileItCannotReadAndDoesTheRest(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root reads any file")
+	}
+	s := newSetupInstall(t)
+	s.ok("install")
+	if err := os.Chmod(filepath.Join(s.home, setupBuilder), 0); err != nil {
+		t.Fatal(err)
+	}
+	s.ship(setupRules, "rules two\n")
+
+	out, code := s.run(nil, "install")
+
+	if code != 1 {
+		t.Errorf("exit %d, want 1: %s", code, out)
+	}
+	wantOutput(t, out, "left "+setupBuilder, "written "+setupRules)
+}
+
+// A file equal to the plugin's that the record does not name is told apart, so that install is run to record it.
+func TestCodexSetupStatusTellsAFileThatIsNotRecorded(t *testing.T) {
+	s := newSetupInstall(t)
+	s.put(setupBuilder, "builder one\n")
+	s.put(setupRules, "rules one\n")
+
+	wantOutput(t, s.ok("status"), setupBuilder+": as the plugin has it, not recorded; install records it, remove leaves it\n")
+
+	s.ok("install")
+	wantOutput(t, s.ok("status"), setupBuilder+": installed, as the plugin has it; remove deletes it\n")
+
+	// A record that holds an older hash of the file, as a cut run leaves it.
+	s.ship(setupRules, "rules two\n")
+	s.put(setupRules, "rules two\n")
+	wantOutput(t, s.ok("status"), setupRules+": as the plugin has it, its record is old; install records it, remove deletes it\n")
+}
+
+// Ownership is the record, so remove keeps such a file, and says so and what to do.
+func TestCodexSetupRemoveNamesAFileThatIsNotRecorded(t *testing.T) {
+	s := newSetupInstall(t)
+	s.put(setupBuilder, "builder one\n")
+	s.put(setupRules, "rules one\n")
+	s.put(setupOld, "mine\n")
+
+	out, code := s.run(nil, "remove")
+
+	if code != 1 {
+		t.Errorf("exit %d, want 1: %s", code, out)
+	}
+	for _, rel := range []string{setupBuilder, setupRules} {
+		wantOutput(t, out, "left "+rel+": as the plugin has it, but not recorded: run install, which records it, then remove\n")
+	}
+	// A file of the user under a name of the setup is not spoken of.
+	if strings.Contains(out, setupOld) {
+		t.Errorf("remove names the user's file: %s", out)
+	}
+	s.wantTree(map[string]string{setupBuilder: "builder one\n", setupRules: "rules one\n", setupOld: "mine\n"})
+
+	if _, code := s.run(nil, "install"); code != 1 {
+		t.Errorf("install: exit %d, want 1 for the user's file", code)
+	}
+	s.ok("remove")
+	s.wantTree(map[string]string{setupOld: "mine\n"})
+}
+
+// A tool that is there and fails never loses the record, nor ends a run well that did not do its work.
+func TestCodexSetupAToolThatFailsNeverLosesTheRecordNorPassesForDone(t *testing.T) {
+	after := map[string]map[string]string{
+		"install": {setupBuilder: "builder two\n", setupOld: "old one\n", setupRules: "rules one\n",
+			setupRecord: record(map[string]string{setupBuilder: "builder two\n", setupOld: "old one\n", setupRules: "rules one\n"})},
+		"remove": {},
+	}
+	for _, tool := range []string{"awk", "sort", "cut", "cmp", "sha256sum"} {
+		for verb, done := range after {
+			t.Run(tool+" "+verb, func(t *testing.T) {
+				s := newSetupInstall(t)
+				s.ok("install")
+				s.ship(setupBuilder, "builder two\n")
+				before := s.tree()
+
+				out, code := s.run(s.stub(tool, "exit 2\n"), verb)
+
+				if code == 0 {
+					s.wantTree(done)
+				} else {
+					s.wantTree(before)
+				}
+				// Only the hash has no substitute.
+				if (code != 0) != (tool == "sha256sum") {
+					t.Errorf("exit %d: %s", code, out)
+				}
+			})
+		}
+	}
+}
+
+// The skill holds for a removal as for an install (reviews of U5b).
+func TestTheSkillCodexSetupHoldsForARemoval(t *testing.T) {
+	text := string(codexPlanned(t)["skills/codex-setup/SKILL.md"].Content)
+	for _, want := range []string{
+		"`CODEX_HOME=\"<Codex home>\" sh \"<plugin>/scripts/codex-setup.sh\" install`",
+		"`CODEX_HOME=\"<Codex home>\" sh \"<plugin>/scripts/codex-setup.sh\" remove`",
+		"For an install or an update, list the files a line says `install` writes, updates, removes or records",
+		"For a removal, list the files a line says `remove deletes`, and those it says `remove leaves`",
+		"run `install` before `remove`",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the skill does not say %q", want)
+		}
+	}
+	if strings.Contains(text, "With nothing to write") {
+		t.Error("the skill stops a removal that has nothing to write")
+	}
+}
