@@ -828,6 +828,18 @@ engine plugin-generate [--check]
     no contract and no memory instructions. When the engine fails, the hook denies every launch of `trysm-builder`,
     whatever its message, reading `agent_type` inside `tool_input`, so that a launch the builder makes of another agent is
     not taken for one of it. That is weaker than in Claude Code: an encrypted brief is not checked.
+    An edit in Codex is the tool `apply_patch`, matched exactly, whose `tool_input.command` is a patch. Its files are the
+    paths of its header lines, cleaned and without a tab or a CR inside, which Codex drops, read as Codex reads them: without the white space around a header, but inside an
+    `Update File` only without that at its end, so a line of context or an added line that spells a header names no file.
+    `skills guard-hook` denies a patch that adds, updates or moves to an approval record, in any of its files; one that
+    only deletes it goes on. A patch that is malformed or cut short, which Codex refuses, is judged by what its headers
+    name. The projection gate of a paused workflow denies `apply_patch` as it does `Write`, and like it lets through an
+    input over 1 MiB. The matchers on an edit are those of the other plugin, since Codex gives `apply_patch` the aliases
+    `Write` and `Edit`. No command of `hooks/engine.json` reads `CLAUDE_PROJECT_DIR`: Codex sets none, and one inherited
+    from a session of Claude Code would name another project, so the folder is that of the hook. `review stop-hook` is the
+    same in both: Codex gives `stop_hook_active` and reads its block. Known limit: an `apply_patch` run inside a shell
+    command reaches the hooks as `Bash`, whose files no hook reads, as with any write of a shell in Claude Code. The
+    session start also says that `trysm` in a command is the plugin's `bin/trysm`, which Codex does not put on the `PATH`.
     Its `hooks/fetch-engine.sh` reads `.codex-plugin/engine.release`. A download that fails is said in the
     `systemMessage` of the hook, which ends well, since of a hook that fails Codex shows only `hook exited with code N`
     and drops what the hook wrote. No marketplace file names it yet, so nobody can install it. A release writes nothing in it yet.
@@ -1018,6 +1030,7 @@ engine projection hook --event UserPromptSubmit|PreToolUse|SessionStart|PostTool
     reported by `status-hooks` and removed by `install-hooks` and by the removal of the hooks, and an entry of
     another program that shares their matcher is left as it is. Its tests feed it hook JSON.
     UserPromptSubmit, PreToolUse, SessionStart and PostToolUse are the events supported.
+    In the plugin for Codex CLI the paused gate denies `apply_patch`, the tool that edits there, too.
     PostToolUse (C23 M7, docs/architecture/adr-c23-m7-read-evidence.md): after a memory read the PreToolUse
     gate checks has run (a memorycard mem_search, mem_context or mem_get; the Skill tool for a procedural skill of the lock, or a Read of its SKILL.md), while an open
     workflow is bound, append one line to `<state home>/trysm/workflows/<project>/<workflow>.memory.jsonl`
@@ -1145,6 +1158,9 @@ engine skills guard-hook
     form it may run after reading every file of the skill, `trysm skills approve --id <id> --approver agent:<name>`, and gives the
     human the command to run in their own terminal: `trysm skills approve --id <id> --approver <name>`. Reading the record, the other skills verbs, and file
     contents that merely mention the verb are never denied.
+    In the plugin for Codex CLI it also denies a patch (`apply_patch`) that adds, updates or moves to a `.approval.json`,
+    in any of its files; a patch that only deletes one, and lines of a patch that spell a header or the name, are not
+    denied. An `apply_patch` inside a shell command is a `Bash` call, whose files it does not read.
     It is a speed bump, not a security boundary. It matches text only: the entry point (trysm, which names the command and the engine
     binary; labdrian and labdrian-overlay, the command's former names, as a script under them can be on disk; or gentle-ai-overlay, the binary's former name; with or without a path) followed by `skills approve` anywhere in a Bash command, including after
     `cd x &&` and inside `sh -c '...'`, or a file tool whose target file is named `.approval.json` (the last path component
@@ -1199,6 +1215,8 @@ engine review stop-hook
     default branch, once for each session), remembered under $XDG_STATE_HOME/trysm/review-stop/ (default ~/.local/state), outside the
     working tree; a session with no session_id counts as one session. It never blocks the stop of an agent that a stop
     hook is already making continue (stop_hook_active).
+    The plugin for Codex CLI runs it the same way: Codex gives the input `stop_hook_active` and reads the block, and the
+    `trysm` its reason names is the plugin's `bin/trysm`, which the session start says.
     Input: the hook JSON on stdin, at most 1 MiB (more is input it cannot use). Only session_id, cwd, hook_event_name
     and stop_hook_active are read, and an event other than Stop is ignored.
     Output: nothing (the stop happens), or exactly one JSON object, {"decision":"block","reason":"..."}, with exit 0.

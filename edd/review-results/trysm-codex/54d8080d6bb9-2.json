@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "f642d89cd5b106b668558b57e2513bea9bd2e8c6",
+    "head": "54d8080d6bb9c1813fc84ab5079e6203ae14c9d2",
+    "diff_sha256": "391a11ce3d237f4cf02297eb021f10f7c184dd894de0db86a1f19808ab0dab6b",
+    "paths": [
+      "docs/reference.md",
+      "engine/architecture_retired_targets_test.go",
+      "engine/cmd/binding_wiring.go",
+      "engine/cmd/hook_codex_edit_test.go",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/cmd/skills_guard.go",
+      "engine/hookwire/codex_patch.go",
+      "engine/hookwire/codex_patch_test.go",
+      "engine/plugingen/codex-session-start.sh",
+      "engine/plugingen/codex_session_start_test.go",
+      "engine/plugingen/codex_texts_test.go",
+      "engine/settings/plugin_hooks_codex.go",
+      "engine/settings/plugin_hooks_codex_test.go",
+      "engine/skills/approve_guard.go",
+      "plugins/trysm-codex/hooks/engine.json",
+      "plugins/trysm-codex/hooks/session-start.sh"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability",
+    "hunt"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "f642d89cd5b106b668558b57e2513bea9bd2e8c6",
+      "head": "54d8080d6bb9c1813fc84ab5079e6203ae14c9d2",
+      "diff_sha256": "391a11ce3d237f4cf02297eb021f10f7c184dd894de0db86a1f19808ab0dab6b"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/reference.md",
+        "engine/architecture_retired_targets_test.go",
+        "engine/cmd/binding_wiring.go",
+        "engine/cmd/hook_codex_edit_test.go",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/cmd/skills_guard.go",
+        "engine/hookwire/codex_patch.go",
+        "engine/hookwire/codex_patch_test.go",
+        "engine/plugingen/codex-session-start.sh",
+        "engine/plugingen/codex_session_start_test.go",
+        "engine/plugingen/codex_texts_test.go",
+        "engine/settings/plugin_hooks_codex.go",
+        "engine/settings/plugin_hooks_codex_test.go",
+        "engine/skills/approve_guard.go",
+        "plugins/trysm-codex/hooks/engine.json",
+        "plugins/trysm-codex/hooks/session-start.sh"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "engine/hookwire/codex_patch.go:48",
+        "severity": "WARNING",
+        "claim": "A patch whose header path holds a tab (or a lone CR) inside the file name is let through by the guard, while Codex most likely writes the approval record. Input: `*** Add File: skills/x/.approval<TAB>.json` followed by `+{}`. PatchFiles only trims white space at the ends of the line and calls path.Clean, so the path keeps the tab, its base name is not `.approval.json`, and the call is a silent allow. Codex does not open the header text as it is: Hunk::resolve_path calls PathUri::join, which pushes each component with url's path_segments_mut().push. The WHATWG URL parser behind that push drops ASCII tab, LF and CR, so the resolved file is `skills/x/.approval.json`. No test covers a control character inside a path. Removing tab and CR from the path before the comparison would close it. Not verified: the source of the url crate (2.5.8 in Cargo.lock) was outside the paths I may read, so its dropping of tabs is from knowledge and was not run. I cannot show that an agent would write such a path by accident.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/hookwire/codex_patch.go:48-60 (only the ends of the line are trimmed, then path.Clean)",
+          "engine/skills/approve_guard.go:175-180 and 199-204 (base name compared with EqualFold)",
+          "codex-rs/apply-patch/src/parser.rs:85-91 (resolve_path calls cwd.join)",
+          "codex-rs/utils/path-uri/src/lib.rs:503-534 (segments.push(component) on a Url)",
+          "codex-rs/Cargo.lock:16591-16592 (url 2.5.8)"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "engine/hookwire/codex_patch.go:48",
+        "severity": "SUGGESTION",
+        "claim": "The path is cleaned with POSIX rules before backslashes are turned into slashes, so a Windows spelling of the record with a trailing dot segment gets past the guard. Input: `*** Add File: skills\\x\\.approval.json\\.`. path.Clean leaves it as it is; ApproveGuardRecordPathMatches then replaces the backslashes and takes path.Base, which is `.`, so there is no match. With a Windows base path, Codex splits on both separators and ignores `.` segments, so it resolves to the record. The test pins only the forward-slash form (`a/.approval.json/.`). The engine is released only for linux-amd64 and linux-arm64, so this needs a Windows environment that I cannot show is reachable.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/hookwire/codex_patch.go:48",
+          "engine/skills/approve_guard.go:199-204",
+          "codex-rs/utils/path-uri/src/lib.rs:514-531 (Windows: backslash replaced by slash, `.` segments ignored)",
+          "engine/cmd/hook_codex_edit_test.go:46 (only the slash form is tested)"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "engine/hookwire/codex_patch.go:75-86",
+        "severity": "SUGGESTION",
+        "claim": "WrittenPaths gives ToolCall.Command a second meaning, the text of a patch, but the documentation of the type still says that Command is `the command of a shell tool` and that the paths are those `the file tools are about to write`. A later guard that reads Command on that contract without checking Name would judge patch text as a shell command, for example denying a patch that only documents `trysm skills approve`. The comment on the field in guard.go should name the patch case.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/hookwire/guard.go:10-22",
+          "engine/hookwire/codex_patch.go:75-86"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff, and in the head worktree engine/cmd/skills_guard.go, engine/skills/approve_guard.go, engine/hookwire/decode.go and guard.go, engine/settings/plugin_hooks_codex.go, engine/architecture_retired_targets_test.go, both generated plugin files, plugins/trysm-codex/bin/trysm, the three changed sections of docs/reference.md, and the trysm-codex-19 row of decisions.md. No test or command was run: the review was by reading only.",
+      "Compared PatchFiles with parser.rs and streaming_parser.rs state by state. In StartedPatch, AddFile and DeleteFile both read a header trimmed on both sides; in UpdateFile both trim only the end. The Add, Update, Delete and Move to markers are the same text. Codex takes Move to only before the first chunk and once, and PatchFiles takes it anywhere in an update, which matters only for patches Codex refuses. Environment ID lines, heredoc markers, CRLF, a missing final newline and text after End Patch make no difference to the files named in a patch Codex applies. Go's unicode.IsSpace and Rust's trim cover the same characters.",
+      "Found no ordinary patch that Codex would apply without writing a record and that the guard denies, other than a POSIX file name with a literal backslash before `.approval.json`, which the existing base-name rule already denied for file tools.",
+      "gatedEditTools returns a new slice on each call, so the append in binding_wiring.go shares no state. Claude Code's tools keep the same branches in DecideApproveGuard and the same gate list, plus one name that is not a tool of Claude Code.",
+      "hook_names.rs confirms the payload name apply_patch and the aliases Write and Edit, which the unchanged matchers select. turn.rs confirms that stop_hook_active is set after a block.",
+      "The diff touches no path under plugins/trysm/. The two copies of the session-start script have the same hunk, and engine.json holds no CLAUDE_PROJECT_DIR. The sentences added to docs/reference.md are pinned in engine/cmd/plugin_codex_test.go in the same commit, and the new files that name Codex are in servesCodex."
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "verdicts": [
+    {
+      "id": "F1",
+      "result": "reproduced",
+      "command": "python3 -I dots.py (sessions of tools/codex-sim with codex-cli 0.167.0, the installed plugin and the engine built from head, hooks trusted)",
+      "output": "Run by the parent. Add File of skills/x/.approval.json/<TAB>/.., of the same with a CR, and of skills/x/.approval.json/.<TAB>/.. each wrote skills/x/.approval.json and the guard said nothing. Four other spellings with a tab beside a dot segment were denied.",
+      "base_result": "not-run"
+    }
+  ]
+}

@@ -51,6 +51,9 @@ package skills
 //     request body that spells the entry point followed by "skills approve" is
 //     denied, and so is a heredoc line that does. Reword the text, or leave the
 //     entry point out.
+//   - A patch (the tool apply_patch) is denied when one of the files it writes is a
+//     record, by the same rule of the base name. Which files it writes is the hook
+//     adapter's to say; a file it only deletes is not one of them.
 //   - Input the hook cannot decode is an allow, and input over the bound the
 //     hook reads is a denial (ApproveGuardTooLarge). The hook runs on every
 //     Bash and file-edit call, and a guard that blocked what it could not
@@ -150,11 +153,13 @@ type ApproveGuardCall struct {
 	FilePath string
 	// NotebookPath is the path of the notebook tool.
 	NotebookPath string
+	// PatchPaths are the paths a patch writes, for the tool that applies one.
+	PatchPaths []string
 }
 
 // DecideApproveGuard decides one tool call. It denies a Bash call whose command invokes
-// `skills approve` without an agent label (ApproveGuardCommandMatches) and a file-tool call whose path is an approval
-// record (ApproveGuardRecordPathMatches). Everything else is a silent allow. File contents are
+// `skills approve` without an agent label (ApproveGuardCommandMatches), and a file-tool call or a patch that writes an
+// approval record (ApproveGuardRecordPathMatches). Everything else is a silent allow. File contents are
 // never inspected, so writing documentation that mentions the verb is allowed, and reading the
 // record is not a file-edit call at all.
 func DecideApproveGuard(call ApproveGuardCall) ApproveGuardVerdict {
@@ -166,6 +171,12 @@ func DecideApproveGuard(call ApproveGuardCall) ApproveGuardVerdict {
 	case isApproveGuardFileTool(call.Tool):
 		if ApproveGuardRecordPathMatches(call.FilePath) || ApproveGuardRecordPathMatches(call.NotebookPath) {
 			return ApproveGuardVerdict{Deny: true, Reason: approveGuardFileReason}
+		}
+	case call.Tool == "apply_patch":
+		for _, p := range call.PatchPaths {
+			if ApproveGuardRecordPathMatches(p) {
+				return ApproveGuardVerdict{Deny: true, Reason: approveGuardFileReason}
+			}
 		}
 	}
 	return ApproveGuardVerdict{}

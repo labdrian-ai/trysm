@@ -105,6 +105,7 @@ func TestCodexSessionStartPrintsTheRulesTheFolderOfThePluginAndTheWiki(t *testin
 	for _, part := range []string{
 		strings.Join(want, "\n"),
 		"The folder of the trysm plugin is `" + c.root + "`: it is what the skills write as `<plugin>`.",
+		"`trysm` in a command, as in what a hook says, is that folder's `bin/trysm`, which Codex does not put on the PATH.\n",
 		"\n# The wiki: docs/trysm/README.md\n\n# The wiki of the test\n",
 	} {
 		if !strings.Contains(out, part) {

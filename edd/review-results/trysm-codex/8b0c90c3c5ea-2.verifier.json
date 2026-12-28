@@ -1,0 +1,11 @@
+{
+  "verdicts": [
+    {
+      "id": "F1",
+      "result": "reproduced",
+      "command": "python3 -I two.py (sessions of tools/codex-sim with codex-cli 0.167.0, the installed plugin and the engine of head, hooks trusted)",
+      "output": "Run by the parent. Add File of skills/x/.approval.json/<TAB>/.<TAB>. and of skills/x/.approval.json/.<TAB>/.<TAB>. each wrote skills/x/.approval.json and the guard said nothing; .approval.json/<TAB>/.. was denied. Carried in the spec, since the guard is a speed bump and nobody writes such a path by accident.",
+      "base_result": "not-run"
+    }
+  ]
+}

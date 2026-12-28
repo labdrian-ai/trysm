@@ -13,7 +13,8 @@ import (
 type ToolCall struct {
 	// Name is tool_name, or empty when the input has none.
 	Name string
-	// Command is tool_input.command: the command of a shell tool.
+	// Command is tool_input.command: the command of a shell tool, or the patch of the tool that applies one
+	// (WrittenPaths).
 	Command string
 	// FilePath is tool_input.file_path: the path of Write, Edit and MultiEdit.
 	FilePath string

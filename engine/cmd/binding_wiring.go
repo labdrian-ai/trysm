@@ -6,6 +6,7 @@ import (
 
 	"github.com/labdrian-ai/labdrian-sdd-overlay/identity"
 
+	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/hookwire"
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/projection"
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/projection/app"
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/workflow"
@@ -34,7 +35,9 @@ func (d deps) promptHook() app.HookService {
 		Repositories: newRepoLocator(),
 		Bindings:     d.runBindings(),
 		Workflows:    workflowReader{},
-		EditTools:    gatedEditTools(),
+		// The tool that applies a patch edits files too; no matcher of an install names it, so it is added
+		// here and not to the list the matchers are checked against.
+		EditTools: append(gatedEditTools(), hookwire.PatchTool),
 		// memorycard names a project by the last segment of its shared identity (C23 M2 decision 3),
 		// which the gate's project check compares a read with.
 		MemoryProjectName: identity.MemoryProjectName,

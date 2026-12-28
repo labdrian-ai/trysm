@@ -38,8 +38,11 @@ var codexName = regexp.MustCompile(`(?i)codex(_home)?-?`)
 var servesCodex = map[string]string{
 	"cmd/hook_codex.go":                     "what the hooks on an agent launch do for Codex",
 	"cmd/hook_codex_test.go":                "tests the hooks on an agent launch of Codex",
+	"cmd/hook_codex_edit_test.go":           "tests the hooks on an edit of Codex and its stop",
 	"hookwire/codex.go":                     "reads the launch of an agent in Codex",
 	"hookwire/codex_test.go":                "tests the launch of an agent in Codex",
+	"hookwire/codex_patch.go":               "reads the files a patch of Codex names",
+	"hookwire/codex_patch_test.go":          "tests the files a patch of Codex names",
 	"cmd/plugin_codex_test.go":              "pins what plugin-generate says of the plugin for Codex",
 	"cmd/plugin_generate.go":                "the verb writes the plugin for Codex",
 	"plugingen/codex.go":                    "writes the plugin for Codex",

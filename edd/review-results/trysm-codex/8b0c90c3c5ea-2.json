@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "330540596f4a64862a4812571dae9bdaba29cd72",
+    "head": "8b0c90c3c5ea1e281cd2b3951d3c06528a0b1063",
+    "diff_sha256": "f7fbc711c89d9f87de0d3ab671438a9bf4c77aae4cbbcbdc9c7acd0c2d3a03c3",
+    "paths": [
+      "docs/playbook/works/trysm-codex/checks/edit.py",
+      "docs/reference.md",
+      "engine/cmd/hook_codex_edit_test.go",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/hookwire/codex_patch.go",
+      "engine/hookwire/codex_patch_test.go",
+      "engine/hookwire/guard.go"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "330540596f4a64862a4812571dae9bdaba29cd72",
+      "head": "8b0c90c3c5ea1e281cd2b3951d3c06528a0b1063",
+      "diff_sha256": "f7fbc711c89d9f87de0d3ab671438a9bf4c77aae4cbbcbdc9c7acd0c2d3a03c3"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/playbook/works/trysm-codex/checks/edit.py",
+        "docs/reference.md",
+        "engine/cmd/hook_codex_edit_test.go",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/hookwire/codex_patch.go",
+        "engine/hookwire/codex_patch_test.go",
+        "engine/hookwire/guard.go"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "engine/hookwire/codex_patch.go:53-55",
+        "severity": "WARNING",
+        "claim": "A spelling with two tab segments probably still reaches the record while the guard reads another base name: `*** Add File: x/.approval.json/<TAB>/.<TAB>.`, and likewise `x/.approval.json/.<TAB>/.<TAB>.`, or with a CR for the tab. The engine's first Clean keeps both segments, the drop gives `x/.approval.json//..`, and the second Clean collapses the empty segment and then pops `.approval.json`, giving `x`, so the guard allows the patch. In Codex, join matches neither segment as `.` or `..` and hands each to the url crate's path_segments_mut. That crate drops the tab while parsing the segment: the first leaves an empty segment, and `.<TAB>.` becomes `..`, which removes only that empty segment (the WHATWG rule). The URL is then `.../x/.approval.json/`, the record with a trailing slash. The second path.Clean assumes that empty segments collapse before `..` is resolved, which is not how a URL path is shortened. No test covers a `..` that only appears after the drop. Not a regression: the base read the base name `.<TAB>.` and allowed it too. Not run in Codex. Two steps are from knowledge of code outside the permitted paths: the url crate's handling of the segments, and the trailing slash being stripped before the write. Confirm with one simulator session. If confirmed, resolve the `..` that appears after the drop against the uncollapsed segments, so that it removes an empty segment first.",
+        "evidence_class": "inferential",
+        "causal_disposition": "pre-existing",
+        "proof_refs": [
+          "engine/hookwire/codex_patch.go:54",
+          "engine/hookwire/codex_patch_test.go:46-50",
+          "/home/labdrian/codex-src/codex/codex-rs/utils/path-uri/src/lib.rs:518-531",
+          "/home/labdrian/codex-src/codex/codex-rs/utils/path-uri/src/absolute_path_normalization.rs:18-44",
+          "/home/labdrian/codex-src/codex/codex-rs/apply-patch/src/parser.rs:85-90"
+        ]
+      }
+    ],
+    "evidence": [
+      "No command or test was run; everything here comes from reading files.",
+      "Read the whole diff, codex_patch.go, guard.go, codex_patch_test.go, hook_codex_edit_test.go and checks/edit.py at head, and the changed passages of docs/reference.md and plugin_codex_test.go.",
+      "The earlier finding is closed: for `.approval.json/<TAB>/..` the first path.Clean pops the tab folder as Codex's join does (lib.rs:518-531), giving the record. Tests pin it in codex_patch_test.go:48-50 and hook_codex_edit_test.go:49, and edit.py:201-205 checks that the record itself is absent.",
+      "No spelling denied at the base is let through now: a base denial means path.Clean(p) already ends in the record's name, which holds no tab or CR, so the drop and the second Clean leave that last segment as it is.",
+      "A single `.<TAB>.` agrees on both sides: `x/.approval.json/y/.<TAB>.` reads as the record in the engine and is denied; `x/.approval.json/.<TAB>.` reads as `x` in both.",
+      "Traced the Codex path: Hunk::resolve_path to PathUri::join, for relative paths (lib.rs:495-534) and absolute ones (lib.rs:833-841, absolute_path_normalization.rs). The url crate and AbsolutePathBuf are outside the permitted paths and were not read.",
+      "Project rules: no path under plugins/trysm/ is in the diff; docs/reference.md and its pin in plugin_codex_test.go change with the same text; the new comment in guard.go names no Codex, and the changed Go files under engine/ that name it are in servesCodex.",
+      "decisions.md trysm-codex-19 speaks only of the cleaned path and does not mention the drop of a tab or a CR; noted, not raised as a defect."
+    ]
+  }
+}

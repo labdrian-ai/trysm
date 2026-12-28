@@ -28,3 +28,7 @@
 - In the input of a hook of Codex 0.167.0, one line of JSON, `tool_name` comes before `tool_input`, and a top-level `agent_type` is the subagent that calls, not the one launched (U4a).
 - In Codex 0.167.0 the first version of `spawn_agent` ignores a field it does not know and the second refuses it, so a rewrite gives back the input exactly (U4a).
 - A matcher of Codex that is a regular expression on the end of a tool's name also selects an MCP tool of that name, so the engine leaves out `mcp__` before it reads an argument (U4a).
+- Codex 0.167.0 drops a tab or a CR inside the path of a patch after it resolves `..`, so a guard that compares the name cleans the path before the drop and again after it (U4b).
+- Codex 0.167.0 passes an inherited `CLAUDE_PROJECT_DIR` on to its hooks, so a hook of Codex uses its own folder (U4b).
+- In `codex-sim` a blocked end of a turn is a `hook/completed` with `eventName` `stop` and `status` `blocked`, and its reason stays in every later request (U4b).
+- `review sweep` takes about 3 minutes, and its check T3 reads `git status`: run it in the background and edit nothing of the repository until it ends (U4b).

@@ -33,7 +33,7 @@
       {
         "hooks": [
           {
-            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 || exit 0; \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" review-receipt hook --cwd \"${CLAUDE_PROJECT_DIR:-$PWD}\"",
+            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 || exit 0; \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" review-receipt hook --cwd \"$PWD\"",
             "type": "command"
           }
         ],
@@ -109,7 +109,7 @@
       {
         "hooks": [
           {
-            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" propagate --registry \"${CLAUDE_PROJECT_DIR:-.}/.atl/skill-registry.md\" --contract-file \"${CLAUDE_PLUGIN_ROOT}/skills/_shared/minimalism-contract.md\" --contract-path \"${CLAUDE_PLUGIN_ROOT}/skills/_shared/minimalism-contract.md\" || true",
+            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" propagate --registry \"./.atl/skill-registry.md\" --contract-file \"${CLAUDE_PLUGIN_ROOT}/skills/_shared/minimalism-contract.md\" --contract-path \"${CLAUDE_PLUGIN_ROOT}/skills/_shared/minimalism-contract.md\" || true",
             "type": "command"
           }
         ]
@@ -117,7 +117,7 @@
       {
         "hooks": [
           {
-            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" propagate --registry \"${CLAUDE_PROJECT_DIR:-.}/.atl/skill-registry.md\" --embedded-contract anti-generic-design --contract-path \"${CLAUDE_PLUGIN_ROOT}/skills/_shared/anti-generic-design.md\" || true",
+            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" propagate --registry \"./.atl/skill-registry.md\" --embedded-contract anti-generic-design --contract-path \"${CLAUDE_PLUGIN_ROOT}/skills/_shared/anti-generic-design.md\" || true",
             "type": "command"
           }
         ]
@@ -133,7 +133,7 @@
       {
         "hooks": [
           {
-            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" registry refresh --cwd \"${CLAUDE_PROJECT_DIR:-$PWD}\" --quiet --skip-if-busy || true",
+            "command": "command -v \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" >/dev/null 2>&1 && \"${CLAUDE_PLUGIN_DATA}/bin/trysm\" registry refresh --cwd \"$PWD\" --quiet --skip-if-busy || true",
             "type": "command"
           }
         ]
