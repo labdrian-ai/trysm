@@ -1,10 +1,10 @@
-// Package plugingen writes plugins/trysm/, the root of the Claude Code plugin, from the sources of the
-// repository (trysm-launch-33). Claude Code copies only what is under a plugin's root and the plugin
+// Package plugingen writes plugins/trysm/, the root of the Claude Code plugin, and plugins/trysm-codex/ (CodexFiles),
+// from the sources of the repository (trysm-launch-33). Claude Code copies only what is under a plugin's root and the plugin
 // ships a part of the skills and agents, so the folder is generated and committed, and Check says where
 // the committed copy differs.
 //
-// The generator owns every file of the folder but the manifest under .claude-plugin/, which is written
-// by hand and which release.yml writes the version into.
+// The generator owns every file of the two folders but their manifests, which are written by hand;
+// release.yml writes the version into the one under .claude-plugin/.
 package plugingen
 
 import (
@@ -138,6 +138,11 @@ type File struct {
 	Executable bool
 }
 
+// claudeHooksFile is the hooks file of the Claude Code plugin, under its root.
+const claudeHooksFile = "hooks/hooks.json"
+
+func byPath(a, b File) int { return strings.Compare(a.Path, b.Path) }
+
 // Files are the files the generator writes for the repository at repoRoot, in the order of their paths.
 func Files(repoRoot string) ([]File, error) {
 	var files []File
@@ -213,15 +218,15 @@ func Files(repoRoot string) ([]File, error) {
 	files = append(files,
 		File{Path: settings.PluginAskFirstFile, Content: rule},
 		File{Path: settings.PluginBuilderModeFile, Content: []byte(builderModeRule)},
-		File{Path: "hooks/hooks.json", Content: hooks},
+		File{Path: claudeHooksFile, Content: hooks},
 		File{Path: settings.PluginDownloadScript, Content: fetchEngine, Executable: true},
 		File{Path: "bin/" + brand.Name, Content: command, Executable: true})
-	slices.SortFunc(files, func(a, b File) int { return strings.Compare(a.Path, b.Path) })
+	slices.SortFunc(files, byPath)
 	return files, nil
 }
 
 // committed are the files of the plugin folder at plugin that the generator owns, by their path under it.
-func committed(plugin string) (map[string]fs.FileMode, error) {
+func committed(plugin, manual string) (map[string]fs.FileMode, error) {
 	out := map[string]fs.FileMode{}
 	err := filepath.WalkDir(plugin, func(p string, entry fs.DirEntry, err error) error {
 		if err != nil {
@@ -232,7 +237,7 @@ func committed(plugin string) (map[string]fs.FileMode, error) {
 			return err
 		}
 		if entry.IsDir() {
-			if rel == manifestDir {
+			if rel == manual {
 				return filepath.SkipDir
 			}
 			return nil
@@ -247,32 +252,70 @@ func committed(plugin string) (map[string]fs.FileMode, error) {
 	return out, err
 }
 
-// pluginFolder is the plugin folder of the repository at repoRoot. It must hold its manifest: Generate
-// removes what it does not plan, so it does that only in a folder that is a plugin.
-func pluginFolder(repoRoot string) (string, error) {
-	plugin := filepath.Join(repoRoot, filepath.FromSlash(Dir))
-	manifest := filepath.Join(plugin, manifestDir, "plugin.json")
-	if _, err := os.Stat(manifest); err != nil {
-		return "", fmt.Errorf("plugin: %s has no manifest: %w", Dir, err)
+// folderWithManifest is the plugin folder dir of the repository at repoRoot. It must hold its manifest in manual:
+// Generate removes what it does not plan, so it does that only in a folder that is a plugin.
+func folderWithManifest(repoRoot, dir, manual string) (string, error) {
+	plugin := filepath.Join(repoRoot, filepath.FromSlash(dir))
+	if _, err := os.Stat(filepath.Join(plugin, manual, "plugin.json")); err != nil {
+		return "", fmt.Errorf("plugin: %s has no manifest: %w", dir, err)
 	}
 	return plugin, nil
 }
 
-// Generate writes the plugin folder of the repository at repoRoot: every planned file, and nothing else
-// beside the manifest. It reads every source before it changes the first file.
+// pluginFolder is the folder of the Claude Code plugin, which a release writes into.
+func pluginFolder(repoRoot string) (string, error) {
+	return folderWithManifest(repoRoot, Dir, manifestDir)
+}
+
+// generated is a plugin folder as it is to be and as it is: its path under the repository and on disk, the
+// files planned for it and those it holds beside its manifest.
+type generated struct {
+	dir, path string
+	files     []File
+	have      map[string]fs.FileMode
+}
+
+// plan reads the two plugin folders of the repository at repoRoot and every source of their files.
+func plan(repoRoot string) ([]generated, error) {
+	var out []generated
+	for _, p := range []struct {
+		dir, manual string
+		files       func(string) ([]File, error)
+	}{{Dir, manifestDir, Files}, {CodexDir, codexManifestDir, CodexFiles}} {
+		plugin, err := folderWithManifest(repoRoot, p.dir, p.manual)
+		if err != nil {
+			return nil, err
+		}
+		files, err := p.files(repoRoot)
+		if err != nil {
+			return nil, err
+		}
+		have, err := committed(plugin, p.manual)
+		if err != nil {
+			return nil, fmt.Errorf("plugin: %w", err)
+		}
+		out = append(out, generated{dir: p.dir, path: plugin, files: files, have: have})
+	}
+	return out, nil
+}
+
+// Generate writes the two plugin folders of the repository at repoRoot: every planned file, and nothing else
+// beside the manifests. It reads every source before it changes the first file.
 func Generate(repoRoot string) error {
-	plugin, err := pluginFolder(repoRoot)
+	plugins, err := plan(repoRoot)
 	if err != nil {
 		return err
 	}
-	files, err := Files(repoRoot)
-	if err != nil {
-		return err
+	for _, p := range plugins {
+		if err := p.write(); err != nil {
+			return err
+		}
 	}
-	have, err := committed(plugin)
-	if err != nil {
-		return fmt.Errorf("plugin: %w", err)
-	}
+	return nil
+}
+
+func (p generated) write() error {
+	plugin, files, have := p.path, p.files, p.have
 	for _, f := range files {
 		delete(have, f.Path)
 	}
@@ -311,23 +354,30 @@ func Generate(repoRoot string) error {
 	return nil
 }
 
-// Check names every file of the committed plugin that differs from what Generate writes: missing, with
+// Check names every file of the committed plugins that differs from what Generate writes: missing, with
 // other content or another execute bit, or not planned at all. It writes nothing.
 func Check(repoRoot string) error {
-	plugin, err := pluginFolder(repoRoot)
+	plugins, err := plan(repoRoot)
 	if err != nil {
 		return err
-	}
-	files, err := Files(repoRoot)
-	if err != nil {
-		return err
-	}
-	have, err := committed(plugin)
-	if err != nil {
-		return fmt.Errorf("plugin: %w", err)
 	}
 	var problems []string
-	say := func(rel, what string) { problems = append(problems, Dir+"/"+rel+": "+what) }
+	for _, p := range plugins {
+		problems = append(problems, p.differences()...)
+	}
+	if len(problems) == 0 {
+		return nil
+	}
+	slices.Sort(problems)
+	return errors.New("the plugin folders are stale (run: OVERLAY_DIR=<repo-root> " + brand.Name + " plugin-generate):\n  " +
+		strings.Join(problems, "\n  "))
+}
+
+// differences says what of the folder is not what is planned.
+func (p generated) differences() []string {
+	plugin, files, have := p.path, p.files, p.have
+	var problems []string
+	say := func(rel, what string) { problems = append(problems, p.dir+"/"+rel+": "+what) }
 	for _, f := range files {
 		mode, ok := have[f.Path]
 		delete(have, f.Path)
@@ -348,10 +398,5 @@ func Check(repoRoot string) error {
 	for rel := range have {
 		say(rel, "is not part of the plugin")
 	}
-	if len(problems) == 0 {
-		return nil
-	}
-	slices.Sort(problems)
-	return errors.New("the plugin folder is stale (run: OVERLAY_DIR=<repo-root> " + brand.Name + " plugin-generate):\n  " +
-		strings.Join(problems, "\n  "))
+	return problems
 }

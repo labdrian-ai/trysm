@@ -1,7 +1,7 @@
 package main
 
-// The 'plugin-generate' subcommand: write plugins/trysm/ from the sources of the repository, or check
-// that the committed folder is what would be written (engine/plugingen, trysm-launch-33).
+// The 'plugin-generate' subcommand: write plugins/trysm/ and plugins/trysm-codex/, the plugin for Codex, from the
+// sources of the repository, or check that the committed folders are what would be written (engine/plugingen, trysm-launch-33).
 
 import (
 	"fmt"
@@ -28,9 +28,10 @@ func runPluginGenerate(p process, d deps, args []string) {
 		p.exit(1)
 		return
 	}
-	run, done := plugingen.Generate, plugingen.Dir+" written"
+	folders := plugingen.Dir + " and " + plugingen.CodexDir
+	run, done := plugingen.Generate, folders+" written"
 	if check {
-		run, done = plugingen.Check, "OK ("+plugingen.Dir+" matches its sources)"
+		run, done = plugingen.Check, "OK ("+folders+" match their sources)"
 	}
 	if err := run(root); err != nil {
 		fmt.Fprintf(p.stderr, "plugin-generate: %v\n", err)

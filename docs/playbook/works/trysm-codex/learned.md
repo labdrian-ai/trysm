@@ -13,3 +13,5 @@
 - `config.bypass_hook_trust` also runs the hooks of a plugin; `config/batchWrite` of `hooks.state` trusts them as `/hooks` does (U1b).
 - Managed configuration of Codex can be tried without touching the machine with `bwrap --overlay-src /etc --tmp-overlay /etc` and a `requirements.toml` in it (U1b).
 - `codex-sim` refuses the `HOME` and `CODEX_HOME` of its own process as `-home` and `-codex-home`, so a runner gives it a different pair (U1b).
+- `hooks/list` of Codex 0.167.0 gives each command with `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_PLUGIN_DATA}` already replaced, so a comparison with a hooks file has to replace them first (U2a).
+- A generated folder over 150000 bytes goes in two commits: first, `Risk: none`, the files identical to a copy already reviewed, then the generator and what is new (U2a).

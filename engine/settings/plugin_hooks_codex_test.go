@@ -1,0 +1,105 @@
+package settings
+
+import (
+	"encoding/json"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// hookEntry is an entry of a hooks file, with every field of its hooks.
+type hookEntry struct {
+	Matcher string
+	Hooks   []map[string]any
+}
+
+func hookFile(t *testing.T, data []byte) map[string][]hookEntry {
+	t.Helper()
+	var file struct{ Hooks map[string][]hookEntry }
+	if err := json.Unmarshal(data, &file); err != nil {
+		t.Fatalf("not a hooks file: %v\n%s", err, data)
+	}
+	return file.Hooks
+}
+
+// byEvent is a line "<matcher> <command>" for each hook of each event.
+func byEvent(t *testing.T, hooks map[string][]hookEntry) map[string][]string {
+	t.Helper()
+	out := map[string][]string{}
+	for event, entries := range hooks {
+		for _, entry := range entries {
+			for _, hook := range entry.Hooks {
+				command, _ := hook["command"].(string)
+				out[event] = append(out[event], entry.Matcher+" "+command)
+			}
+		}
+	}
+	return out
+}
+
+// The hooks of the plugin for Codex are those of the Claude Code plugin, split by what they run, less the
+// ones on tools Codex has not and with one entry per script (trysm-codex-10).
+func TestCodexHooksAreThoseOfTheClaudePluginSplitByWhatTheyRun(t *testing.T) {
+	shell, engine, err := CodexPluginHooks()
+	if err != nil {
+		t.Fatal(err)
+	}
+	claude, err := PluginHooks()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	wantShell, wantEngineHooks := map[string][]string{}, map[string][]string{}
+	for event, lines := range byEvent(t, hookFile(t, claude)) {
+		for _, line := range lines {
+			if strings.HasPrefix(line, "Skill|Read ") || strings.HasPrefix(line, "AskUserQuestion ") {
+				continue
+			}
+			to := wantShell
+			if strings.Contains(line, wantEngine) {
+				to = wantEngineHooks
+			}
+			if !slices.Contains(to[event], line) {
+				to[event] = append(to[event], line)
+			}
+		}
+	}
+	for name, c := range map[string]struct {
+		data []byte
+		want map[string][]string
+	}{"shell": {shell, wantShell}, "engine": {engine, wantEngineHooks}} {
+		got := byEvent(t, hookFile(t, c.data))
+		if len(got) == 0 || len(got) != len(c.want) {
+			t.Errorf("%s: events %v, want %v", name, got, c.want)
+		}
+		for event, want := range c.want {
+			if !slices.Equal(got[event], want) {
+				t.Errorf("%s, %s:\n%q\nwant\n%q", name, event, got[event], want)
+			}
+		}
+		for event, entries := range hookFile(t, c.data) {
+			for _, entry := range entries {
+				for _, hook := range entry.Hooks {
+					for _, field := range []string{"if", "onFailure"} {
+						if _, ok := hook[field]; ok {
+							t.Errorf("%s, %s: a hook has %q", name, event, field)
+						}
+					}
+				}
+			}
+		}
+	}
+
+	// Each script of the layer that Claude Code runs under several filters is one entry, and capture.sh,
+	// which only AskUserQuestion runs, is none.
+	wantBash := []string{
+		`Bash sh "${CLAUDE_PLUGIN_ROOT}/hooks/ask.sh"`,
+		`Bash sh "${CLAUDE_PLUGIN_ROOT}/hooks/commit-check.sh"`,
+	}
+	if got := byEvent(t, hookFile(t, shell))["PreToolUse"]; !slices.Equal(got, wantBash) {
+		t.Errorf("the shell hooks before a tool are %q, want %q", got, wantBash)
+	}
+	if strings.Contains(string(shell), "capture.sh") {
+		t.Error("capture.sh is run")
+	}
+}

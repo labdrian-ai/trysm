@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "64291886600959b9a7b4f2d0da0adaf5f390f97d",
+    "head": "fa21bfb0021dd797054a8259e8b2dc03799b069b",
+    "diff_sha256": "06f97d832e53183738da322298031084ad74e19b48dd0888ff93626c11189437",
+    "paths": [
+      "docs/playbook/works/trysm-codex/checks/plugin.py",
+      "engine/architecture_retired_targets_test.go",
+      "engine/cmd/plugin_codex_test.go"
+    ]
+  },
+  "rows": [
+    "recall",
+    "risk-line"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "64291886600959b9a7b4f2d0da0adaf5f390f97d",
+      "head": "fa21bfb0021dd797054a8259e8b2dc03799b069b",
+      "diff_sha256": "06f97d832e53183738da322298031084ad74e19b48dd0888ff93626c11189437"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/playbook/works/trysm-codex/checks/plugin.py",
+        "engine/architecture_retired_targets_test.go",
+        "engine/cmd/plugin_codex_test.go"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "WARNING",
+        "location": "docs/playbook/works/trysm-codex/checks/plugin.py:124-125",
+        "claim": "The new drain loop has no total time limit. WAIT bounds only the gap between two messages, so an app-server that keeps sending notifications after its stdin is closed, each less than WAIT seconds apart, keeps the loop running forever and p.wait(timeout=WAIT) is never reached. This breaks the project rule that every wait of the check script has a time limit; one deadline for the whole drain would satisfy it. No realistic input is shown to make app-server do this.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "docs/playbook/works/trysm-codex/checks/plugin.py:124-125 loops until receive returns None",
+          "docs/playbook/works/trysm-codex/checks/plugin.py:91 starts a fresh timeout=WAIT for each message"
+        ]
+      },
+      {
+        "id": "F2",
+        "severity": "SUGGESTION",
+        "location": "docs/playbook/works/trysm-codex/checks/plugin.py:93",
+        "claim": "On a timeout the message only gives the path of the stderr log, which is under self.t. If self.t is a temporary folder removed when the script exits, the file is gone by the time the user reads the message, and the cause is lost again. The diff does not show how self.t is created or removed. Printing the text, as line 111 does, avoids the dependency.",
+        "evidence_class": "inferential",
+        "causal_disposition": "unknown",
+        "proof_refs": [
+          "docs/playbook/works/trysm-codex/checks/plugin.py:70 puts the log under self.t",
+          "docs/playbook/works/trysm-codex/checks/plugin.py:93 prints only the path",
+          "docs/playbook/works/trysm-codex/checks/plugin.py:111 prints the content"
+        ]
+      },
+      {
+        "id": "F3",
+        "severity": "SUGGESTION",
+        "location": "docs/playbook/works/trysm-codex/checks/plugin.py:97-100",
+        "claim": "Only a line that fails to parse is reported as a bad line. A line that is valid JSON but not an object, such as a number, string, null or array, passes json.loads and then m.get raises AttributeError, so the script ends with a traceback instead of a fail message naming the line. No realistic app-server output is shown to trigger it.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "pre-existing",
+        "proof_refs": [
+          "docs/playbook/works/trysm-codex/checks/plugin.py:96-100 catches ValueError only around json.loads, then calls m.get"
+        ]
+      },
+      {
+        "id": "F4",
+        "severity": "SUGGESTION",
+        "location": "docs/playbook/works/trysm-codex/checks/plugin.py:76-79",
+        "claim": "The reader thread can still die without putting None: stdout is opened with text=True, so bytes that are not valid in the locale encoding raise UnicodeDecodeError in the for loop. The caller then waits WAIT seconds and reports that nothing came from app-server, which is the same kind of wrong cause this change set out to fix for lines that are not JSON. No realistic trigger is shown.",
+        "evidence_class": "inferential",
+        "causal_disposition": "pre-existing",
+        "proof_refs": [
+          "docs/playbook/works/trysm-codex/checks/plugin.py:72 opens the pipes with text=True",
+          "docs/playbook/works/trysm-codex/checks/plugin.py:76-79 puts None only after a normal end of the loop"
+        ]
+      },
+      {
+        "id": "F5",
+        "severity": "SUGGESTION",
+        "location": "engine/architecture_retired_targets_test.go:35",
+        "claim": "The guard still misses a retired target in a file that serves Codex when it is not directly after `codex-`. `codex-to-opencode` becomes ` to-opencode` and `codex--pi` becomes ` -pi`; in both the target follows a hyphen, which retiredTarget does not accept as a left boundary, so the line is allowed. The fix covers only one hyphen directly before the target, and the new cases test only that form.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "pre-existing",
+        "proof_refs": [
+          "engine/architecture_retired_targets_test.go:35 consumes at most one hyphen after codex",
+          "retiredTarget requires (?:^|[^\\w-]) before the name",
+          "engine/architecture_retired_targets_test.go:146-148 tests codex-pi, trysm-codex-opencode and pi-codex only"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff of the three changed paths; nothing was run, since no tools are available.",
+      "plugin.py: after stdin is closed, receive is called until the None that marks the end of stdout, and it records warning, configWarning and error notices, so a late warning is now kept.",
+      "plugin.py: JSON is now parsed in the caller, so a line that is not JSON reaches fail with its text instead of ending the reader thread; stderr goes to a file that is read when app-server ends early.",
+      "Guard: traced by hand, `codex-pi` becomes ` pi`, `trysm-codex-opencode` becomes `trysm- opencode` and `pi-codex` becomes `pi- `; retiredTarget matches each, as the new cases expect.",
+      "plugin_codex_test.go: the added sentence is checked with strings.Contains against docs/reference.md; that file is not in the diff, so its presence there was not confirmed."
+    ]
+  }
+}

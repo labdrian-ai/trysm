@@ -769,6 +769,14 @@ engine plugin-generate [--check]
     The manifest of the plugin declares no `dependencies`, and the marketplace no `allowCrossMarketplaceDependenciesOn`, since the plugin carries the playbook layer itself and needs no other plugin (trysm-standalone-1). An install that held `playbook@playbook` when this version arrived keeps it until `claude plugin prune` removes it (`acceptance.sh` runs the update and the prune, U7 of trysm-standalone), and while both plugins are enabled their hooks run in parallel with no de-duplication (docs `hooks.md`), so both print the rules and both ask before a delivery. trysm does not detect it (trysm-standalone-5); the README tells that user to run `claude plugin prune`, or `claude plugin uninstall playbook@playbook` for a copy installed by hand, and `claude plugin marketplace remove playbook` for its marketplace.
     The two `propagate` hooks name the plugin's copy of their contract (`--contract-path`), so the row they write in
     `.atl/skill-registry.md` points at a file that exists: a project of a plugin install holds no `skills/_shared/`.
+    It also writes plugins/trysm-codex/, the plugin for Codex CLI, which is experimental, from the same sources; --check
+    covers both folders. Its texts are still those of the Claude Code plugin. Its manifest is `.codex-plugin/plugin.json`,
+    written by hand like that of the other plugin, and names two hooks files that the generator writes: `hooks/shell.json`,
+    for the hooks that run a shell script or print a file, and `hooks/engine.json`, for those that run the engine. It leaves
+    out the agents, the output style, the skills `permissions` and `update`, `skills/_shared/SKILL.md`, the hooks on `Skill`,
+    `Read` and `AskUserQuestion`, and `hooks/capture.sh`; a hook has no `if` and no `onFailure`, and a script is one entry.
+    Its `hooks/fetch-engine.sh` reads `.codex-plugin/engine.release`. No marketplace file names it yet, so nobody can
+    install it. A release writes nothing in it yet.
 
 engine plugin-release --version <version> --assets-url <https url> --checksums <file>
     Engine verb, for the release workflow, which runs it as `OVERLAY_DIR=<repo-root> go run ./cmd/ plugin-release` on
