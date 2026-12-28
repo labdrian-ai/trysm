@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "3132cbd7a21f075f5cb7e886ee6c5aeb5819612c",
+    "head": "08046c6d2c41fdf7bcc758f2ac2fcafd10eeea9c",
+    "diff_sha256": "d7f8b2999e6aa0275a5ccd81fc26f6a84c1d34998c0c31d99102cab54942a18d",
+    "paths": [
+      "docs/reference.md",
+      "engine/architecture_retired_targets_test.go",
+      "engine/cmd/hook_codex.go",
+      "engine/cmd/hook_codex_test.go",
+      "engine/cmd/hook_translate.go",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/cmd/roles_builder_guard.go",
+      "engine/cmd/usage.go",
+      "engine/hookwire/codex.go",
+      "engine/hookwire/codex_test.go",
+      "engine/hookwire/decode.go",
+      "engine/hookwire/encode.go",
+      "engine/plugingen/codex_texts_test.go",
+      "engine/settings/plugin_hooks.go",
+      "engine/settings/plugin_hooks_codex.go",
+      "engine/settings/plugin_hooks_codex_test.go",
+      "plugins/trysm-codex/hooks/engine.json"
+    ]
+  },
+  "rows": [
+    "recall",
+    "risk-line"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "3132cbd7a21f075f5cb7e886ee6c5aeb5819612c",
+      "head": "08046c6d2c41fdf7bcc758f2ac2fcafd10eeea9c",
+      "diff_sha256": "d7f8b2999e6aa0275a5ccd81fc26f6a84c1d34998c0c31d99102cab54942a18d"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/reference.md",
+        "engine/architecture_retired_targets_test.go",
+        "engine/cmd/hook_codex.go",
+        "engine/cmd/hook_codex_test.go",
+        "engine/cmd/hook_translate.go",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/cmd/roles_builder_guard.go",
+        "engine/cmd/usage.go",
+        "engine/hookwire/codex.go",
+        "engine/hookwire/codex_test.go",
+        "engine/hookwire/decode.go",
+        "engine/hookwire/encode.go",
+        "engine/plugingen/codex_texts_test.go",
+        "engine/settings/plugin_hooks.go",
+        "engine/settings/plugin_hooks_codex.go",
+        "engine/settings/plugin_hooks_codex_test.go",
+        "plugins/trysm-codex/hooks/engine.json"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "engine/settings/plugin_hooks_codex.go:39-51",
+        "severity": "WARNING",
+        "claim": "The matcher `spawn_agent$` also selects MCP tools whose names end in spawn_agent, such as mcp__srv__spawn_agent, and gate-task does not leave them alone. isSpawnTool excludes mcp__, so DecodeAgentCall reads the call as a Claude Agent call. In a repository bound to a workflow, an MCP call with a `prompt` argument gets the memory instructions block appended. The reply's updatedInput holds only description, prompt, subagent_type and model, so every other argument of the MCP tool is dropped, empty fields are added and the reply says permissionDecision allow. This breaks criterion S3.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "behavior-activated",
+        "proof_refs": [
+          "plugins/trysm-codex/hooks/engine.json:22: the --contract-file gate-task entry moved from matcher Agent, which Codex matched only as an alias of its own spawn_agent, to the regex spawn_agent$",
+          "engine/hookwire/decode.go:253-265: a tool name starting with mcp__ falls through to the four-field Agent decode",
+          "engine/cmd/hook_translate.go:161-171: Rewritable is true when Spawn is nil, and instructions are asked for any call with a prompt",
+          "engine/gate/gate.go:93-108: the instructions block is appended even when the sub-agent type is empty",
+          "engine/hookwire/encode.go:170-180: the Agent echo writes only the four fields",
+          "engine/cmd/hook_codex_test.go:226-227: the MCP case covers only the builder guard, not gate-task"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "engine/hookwire/codex.go:595",
+        "severity": "SUGGESTION",
+        "claim": "The version is decided from the presence of `task_name` alone, but Codex's first-version SpawnAgentArgs does not set deny_unknown_fields and so ignores an extra task_name. A first-version builder launch with task_name and a one-token message is let through with the 'could not read' warning, where S2 says the first version denies it. The same message is also left out of gate-task's rewrite. It is not shown that a model sends task_name to the first version.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "/home/labdrian/codex-src/codex/codex-rs/core/src/tools/handlers/multi_agents/spawn.rs:219-228",
+          "engine/hookwire/codex.go:602-606 (Unreadable)"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "engine/settings/plugin_hooks_codex.go:56-64",
+        "severity": "SUGGESTION",
+        "claim": "When the engine fails, the shell fallback counts as white space only what [[:space:]] matches and the escapes \\t, \\n, \\r and \\f. Codex trims agent_type with Rust's Unicode trim, and serde writes a vertical tab as \\u000b. An agent_type of \"trysm-builder\\u000b\" therefore launches the builder unguarded, although S5 says the fallback denies it. A realistic model output that does this is not shown.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks_codex.go:59",
+          "/home/labdrian/codex-src/codex/codex-rs/core/src/tools/handlers/multi_agents/spawn.rs:66-70"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff, covering all 17 changed paths.",
+      "Read in the worktree: engine/hookwire/decode.go and encode.go, engine/cmd/roles_builder_guard.go, hook_translate.go and gate_task.go, engine/gate/gate.go, engine/workspec/reason.go, plugins/trysm-codex/hooks/engine.json and docs/playbook/works/trysm-codex/decisions.md.",
+      "Read in the Codex source: tools/registry.rs (hook tool names, hook input and input rewrite), both spawn handlers, the source choice in tools/router.rs, hook_names.rs, hooks/src/events/pre_tool_use.rs and the input schema.",
+      "Checked by reading that the refactored pluginBuilderGuardCommand builds the same steps in the same order for Claude Code, and that no file under plugins/trysm/ is in the diff.",
+      "No tests or commands were run (read-only review)."
+    ]
+  }
+}

@@ -1,30 +1,33 @@
 package main
 
-// roles subcommand, verb 'builder-guard': the Claude Code PreToolUse hook on the Agent tool that denies
-// launching the `builder` agent when its prompt does not cite a unit of a work spec
-// (<wiki>/works/<work>/spec.md; the builder never designs). It is an internal hook command, not one a person runs:
-// Claude Code starts it, hands it the tool call as JSON on stdin, and reads what it prints.
+// roles subcommand, verb 'builder-guard': the PreToolUse hook on an agent launch, the Agent tool of Claude Code
+// or a spawn_agent tool, that denies launching the `builder` agent when its brief does not cite a
+// unit of a work spec (<wiki>/works/<work>/spec.md; the builder never designs). It is an internal hook command,
+// not one a person runs: the program starts it, hands it the tool call as JSON on stdin, and reads what it
+// prints.
 //
-// The decision is engine/workspec's, a pure function of the prompt and the work spec; this file only
-// reads stdin (bounded by hookwire.MaxAgentCallBytes), has hookwire read it into a call, hands the prompt of
-// a builder launch to the use case of engine/workspec/app, and has hookwire write the denial. It is a speed
+// The decision is engine/workspec's, a pure function of the brief and the work spec; this file only
+// reads stdin (bounded by hookwire.MaxAgentCallBytes), has hookwire read it into a call, hands the brief of
+// a builder launch to the use case of engine/workspec/app, and has hookwire write the answer. It is a speed
 // bump against building what nobody defined, not a security boundary. The launch is not held to a workflow
 // (playbook-v5-convergence-27).
 //
-// The contract with Claude Code is the approve guard's (skills guard-hook):
+// The contract with the program is the approve guard's (skills guard-hook):
 //
 //   - stdout is empty, or exactly one JSON object: to deny, {"hookSpecificOutput":{"hookEventName":
-//     "PreToolUse","permissionDecision":"deny","permissionDecisionReason":"..."}}, and to allow, nothing. It
-//     never prints permissionDecision "allow", which would bypass Claude Code's normal permission flow.
+//     "PreToolUse","permissionDecision":"deny","permissionDecisionReason":"..."}}; to allow a builder launch by
+//     spawn_agent whose brief cannot be read, a systemMessage that warns of it (trysm-codex-8); and to allow any
+//     other, nothing. It never prints permissionDecision "allow", which would bypass the normal permission flow.
 //   - The exit code is 0 always, except 1 for a command line that is not understood. A denial is the JSON
 //     above with exit 0; it is never exit 2.
 //
 // It fails closed for the builder and open for the rest. Once the call is decoded and the role of its
-// subagent_type (agentRole, or pluginAgentRole with --plugin) is exactly "builder", every failure denies: a spec that cannot be read, a prompt that cites nothing, a
-// panic. Input it cannot decode, or a stdin that fails, cannot be told to be a builder launch and is allowed,
-// with one line on stderr: denying it would block every Agent call of the session. Input over the bound is
-// denied whatever the agent, because the agent controls the length of its own prompt. Every other agent is
-// allowed with no output and no file read.
+// agent (agentRole, or pluginAgentRole with --plugin, over calledAgent) is exactly "builder", every failure
+// denies: a spec that cannot be read, a brief that cites nothing, a panic. The one launch it lets through
+// unchecked is the one of the warning above. Input it cannot decode, or a stdin that fails, cannot be told to be
+// a builder launch and is allowed, with one line on stderr: denying it would block every launch of the session.
+// Input over the bound is denied whatever the agent, because the agent controls the length of its own brief.
+// Every other agent is allowed with no output and no file read, and so is a tool of an MCP server, of any size.
 
 import (
 	"errors"
@@ -62,11 +65,12 @@ func runRolesBuilderGuard(args []string, stdin io.Reader, stdout, stderr io.Writ
 	// a builder launch is a failure to check it, and is denied as one; a panic before the call is known to be a
 	// builder launch lets the call through, like any input that cannot be told to be one.
 	builder := false
+	worded := func(message string) string { return message }
 	defer func() {
 		if r := recover(); r != nil {
 			fmt.Fprintf(stderr, "roles builder-guard: internal error: %s\n", projection.PanicText(r))
 			if builder {
-				denyBuilderLaunch(stdout, workspec.ReasonInternal)
+				denyMessage(stdout, worded(workspec.Message(workspec.ReasonInternal)))
 			}
 			exit(0)
 		}
@@ -81,32 +85,40 @@ func runRolesBuilderGuard(args []string, stdin io.Reader, stdout, stderr io.Writ
 	call, err := hookwire.DecodeAgentCall(raw)
 	switch {
 	case errors.Is(err, hookwire.ErrTooLarge):
-		denyBuilderLaunch(stdout, workspec.TooLargeReason(hookwire.MaxAgentCallBytes))
+		if hookwire.SpawnToolInput(raw) {
+			worded = spawnWording
+		}
+		denyMessage(stdout, worded(workspec.Message(workspec.TooLargeReason(hookwire.MaxAgentCallBytes))))
 		exit(0)
 		return
 	case err != nil:
 		fmt.Fprintf(stderr, "roles builder-guard: cannot decode the hook input (%v); this Agent call was not checked.\n", err)
 		exit(0)
 		return
-	case role(call.SubagentType) != builderAgent:
+	case role(calledAgent(call)) != builderAgent:
 		exit(0)
 		return
 	}
 	builder = true
-	if message := specapp.New(docs).CheckLaunch(call.Prompt, call.Cwd); message != "" {
-		denyMessage(stdout, message)
+	if call.Spawn != nil {
+		worded = spawnWording
+	}
+	if call.Unreadable() {
+		writeReply(stdout, hookwire.PreToolUseReply{Warning: unreadableBriefWarning})
+	} else if message := specapp.New(docs).CheckLaunch(call.Prompt, call.Cwd); message != "" {
+		denyMessage(stdout, worded(message))
 	}
 	exit(0)
 }
 
-// denyBuilderLaunch writes the denial for reason. A write that fails changes nothing: the call goes through.
-func denyBuilderLaunch(stdout io.Writer, reason workspec.Reason) {
-	denyMessage(stdout, workspec.Message(reason))
-}
-
 // denyMessage writes the denial that says message.
 func denyMessage(stdout io.Writer, message string) {
-	out, err := hookwire.PreToolUseReply{Deny: true, Reason: message}.Encode()
+	writeReply(stdout, hookwire.PreToolUseReply{Deny: true, Reason: message})
+}
+
+// writeReply writes what the hook answers. A write that fails changes nothing: the call goes through.
+func writeReply(stdout io.Writer, answer hookwire.PreToolUseReply) {
+	out, err := answer.Encode()
 	if err == nil {
 		_, _ = stdout.Write(out)
 	}

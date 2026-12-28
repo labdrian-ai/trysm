@@ -815,6 +815,19 @@ engine plugin-generate [--check]
     hook, and Codex compares no rule for a shell other than sh, bash or zsh. A rules file that does not parse makes Codex
     drop the user's rules and only warn, while the record says `present`, so the hook says nothing of a plain delivery
     that then asks nobody. A `prompt` rule asks the reviewer the user configured, who may not be the person.
+    In `hooks/engine.json` the three entries on `Agent` have the matcher `spawn_agent$`, so they run on a launch of
+    either version, a namespace the user configured included. A launch is a tool whose name ends in `spawn_agent` and does
+    not start with `mcp__`, of the second version when the name has something before `spawn_agent`; the agent is
+    `agent_type`, without the white space around it, and the brief is `message`. The matcher selects a tool of an MCP
+    server of that name too, which the guard and `gate-task` let through untouched, whatever its size. The builder there is `trysm-builder`, and a denial names the skill
+    `$trysm:define`. A message of the second version that is one unbroken token with no white space cannot be read, since
+    the hook input does not say whether it is encrypted: the launch goes on with a warning that the builder stops by itself
+    when its brief has no `Spec:` line. In the first version the same token is denied. A launch of the first version that
+    has `items` in place of `message` is judged on the text of its items. `gate-task` rewrites `message` and gives back
+    every other field as it came; it leaves alone a message that cannot be read and a launch with `items`, which so get
+    no contract and no memory instructions. When the engine fails, the hook denies every launch of `trysm-builder`,
+    whatever its message, reading `agent_type` inside `tool_input`, so that a launch the builder makes of another agent is
+    not taken for one of it. That is weaker than in Claude Code: an encrypted brief is not checked.
     Its `hooks/fetch-engine.sh` reads `.codex-plugin/engine.release`. A download that fails is said in the
     `systemMessage` of the hook, which ends well, since of a hook that fails Codex shows only `hook exited with code N`
     and drops what the hook wrote. No marketplace file names it yet, so nobody can install it. A release writes nothing in it yet.
@@ -1205,7 +1218,8 @@ engine roles builder-guard
     It denies launching the builder (subagent_type "builder", or "trysm:builder" as a plugin install names it) unless its prompt cites a unit of a work spec.
     The plugin's hooks run it, and the two entries of gate-task, with `--plugin`: they then judge only the plugin's own
     agents, so "trysm:builder" is guarded and given the contracts, and an agent named "builder" is the user's and is left
-    alone. The
+    alone. In a launch by a `spawn_agent` tool, the plugin's builder is `trysm-builder` and `gate-task` rewrites `message`
+    (the paragraph on plugins/trysm-codex/ above). The
     prompt must hold exactly one line `Spec: <wiki>/works/<work>/spec.md, <unit>[, <unit>...]` (`<wiki>` is `docs/playbook` or `docs/trysm`, the folder of the project's wiki; the path is absolute,
     or relative to the root of the git worktree that holds the session cwd; a relative path that leaves the worktree,
     or one with no git repository holding the cwd, is refused). Each cited unit is exactly one row of the `## Units`
@@ -1220,7 +1234,7 @@ engine roles builder-guard
     a regular file, a link, over 8 MiB), a prompt that cites nothing, an internal error. Input it cannot decode, or a
     failing stdin, is allowed with one line on stderr, because denying it would block every Agent call of the session.
     An Agent call over 4 MiB is denied whatever the agent. Every other agent is allowed untouched, with no output and no
-    file read.
+    file read, and so is a tool of an MCP server, of any size.
     Output: nothing, or exactly one JSON object, {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"..."}},
     with exit 0 (the JSON decides; exit 2 is never used); an allow prints nothing and never permissionDecision "allow".
     The command that `install-hooks` writes never blocks by its exit code: with the engine binary missing the hook does
@@ -1230,7 +1244,8 @@ engine roles builder-guard
     guard could not run, and lets every other agent launch. On a machine with no `timeout` command it waits with no limit.
     The verb exits 0 always, except 1 on a command line it does not understand.
     Limits: it is a speed bump against building what nobody defined, not a security boundary. It reads text, so the
-    writer of the spec can add a row for a unit nobody defined, and it guards Claude Code only.
+    writer of the spec can add a row for a unit nobody defined. Beside Claude Code it guards only the plugin for Codex
+    CLI, more weakly, as the paragraph on plugins/trysm-codex/ above says.
 
 overlay --help
     Show this help.

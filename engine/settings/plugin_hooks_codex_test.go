@@ -76,6 +76,13 @@ func TestCodexHooksAreThoseOfTheClaudePluginSplitByWhatTheyRun(t *testing.T) {
 					line = command
 				}
 			}
+			// The entries on an agent launch match its tool in Codex, and the guard has a command of its own.
+			if rest, ok := strings.CutPrefix(line, "Agent "); ok {
+				line = "spawn_agent$ " + rest
+				if strings.Contains(line, BuilderGuardIdentity) {
+					line = "spawn_agent$ " + codexBuilderGuardCommand()
+				}
+			}
 			if strings.Contains(line, "/hooks/ask.sh") {
 				line = "Bash " + codexAsk
 			}

@@ -164,6 +164,9 @@ type updatedInput struct {
 // <, > and & as they are (Claude Code reads the same JSON either way; until Phase 9 batch 12a it
 // escaped them), and U+2028 and U+2029 are escaped, as they are in every reply.
 func (a AgentCall) UpdatedInput(prompt string) ([]byte, error) {
+	if a.Spawn != nil {
+		return a.Spawn.updatedInput(prompt)
+	}
 	resp := hookResponse{HookSpecificOutput: hookSpecificOutput{
 		HookEventName:      EventPreToolUse,
 		PermissionDecision: "allow",

@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "3132cbd7a21f075f5cb7e886ee6c5aeb5819612c",
+    "head": "360fe4532d7d112a818b93448ac2e558bd73bf3c",
+    "diff_sha256": "28951d958bc5267cd1528c1773518cbe74a9174b39afee6befac08e3f11229b5",
+    "paths": [
+      "docs/playbook/works/trysm-codex/checks/launch.py",
+      "docs/playbook/works/trysm-codex/decisions.md",
+      "docs/reference.md",
+      "engine/architecture_retired_targets_test.go",
+      "engine/cmd/hook_codex.go",
+      "engine/cmd/hook_codex_test.go",
+      "engine/cmd/hook_translate.go",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/cmd/roles_builder_guard.go",
+      "engine/cmd/usage.go",
+      "engine/hookwire/codex.go",
+      "engine/hookwire/codex_test.go",
+      "engine/hookwire/decode.go",
+      "engine/hookwire/encode.go",
+      "engine/plugingen/codex_texts_test.go",
+      "engine/settings/plugin_hooks.go",
+      "engine/settings/plugin_hooks_codex.go",
+      "engine/settings/plugin_hooks_codex_test.go",
+      "plugins/trysm-codex/hooks/engine.json"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "3132cbd7a21f075f5cb7e886ee6c5aeb5819612c",
+      "head": "360fe4532d7d112a818b93448ac2e558bd73bf3c",
+      "diff_sha256": "28951d958bc5267cd1528c1773518cbe74a9174b39afee6befac08e3f11229b5"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/playbook/works/trysm-codex/checks/launch.py",
+        "docs/playbook/works/trysm-codex/decisions.md",
+        "docs/reference.md",
+        "engine/architecture_retired_targets_test.go",
+        "engine/cmd/hook_codex.go",
+        "engine/cmd/hook_codex_test.go",
+        "engine/cmd/hook_translate.go",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/cmd/roles_builder_guard.go",
+        "engine/cmd/usage.go",
+        "engine/hookwire/codex.go",
+        "engine/hookwire/codex_test.go",
+        "engine/hookwire/decode.go",
+        "engine/hookwire/encode.go",
+        "engine/plugingen/codex_texts_test.go",
+        "engine/settings/plugin_hooks.go",
+        "engine/settings/plugin_hooks_codex.go",
+        "engine/settings/plugin_hooks_codex_test.go",
+        "plugins/trysm-codex/hooks/engine.json"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "engine/hookwire/codex.go:61",
+        "severity": "WARNING",
+        "claim": "A second-version launch is read as the first version when the user sets features.multi_agent_v2.tool_namespace to \"multi_agent_v1\". Codex accepts that value, and its hook-name function maps spawn_agent in that namespace to the bare name \"spawn_agent\" whatever the version. SecondVersion is then false, so an encrypted one-token message counts as readable. The guard denies every encrypted launch of trysm-builder, even one that cites a unit. For any launch gate-task does rewrite (for example another agent while a workflow is bound), it appends text to the ciphertext, which breaks the criterion that such a message is never rewritten. Before the fix, task_name identified this launch as the second version. No realistic user is shown to choose this namespace.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/hookwire/codex.go:61 (SecondVersion: tool != spawnTool)",
+          "engine/hookwire/codex.go:67-78 (Unreadable and Rewritable depend on SecondVersion)",
+          "/home/labdrian/codex-src/codex/codex-rs/core/src/tools/registry.rs:1129-1135 (namespace multi_agent_v1 gives HookToolName::spawn_agent with no version check)",
+          "/home/labdrian/codex-src/codex/codex-rs/core/src/config/mod.rs:3271-3332 (multi_agent_v1 is not among the reserved namespaces)",
+          "docs/playbook/works/trysm-codex/decisions.md:22 (trysm-codex-18 does not cover this case)"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "engine/settings/plugin_hooks_codex.go:50",
+        "severity": "SUGGESTION",
+        "claim": "The MCP exemption in the shell fallback searches the whole hook input for \"tool_name\":\"mcp__, not only the top-level field. The first version of spawn_agent ignores unknown arguments, so a launch with arguments {\"agent_type\":\"trysm-builder\",\"message\":\"x\",\"tool_name\":\"mcp__x\"} matches it. With an engine that fails, the hook then exits 0 with no output and the builder starts unchecked, although the reference says every launch of trysm-builder is denied in that case. Limiting the match to the text before \"tool_input\" would close it. No realistic input is shown to carry that argument.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks_codex.go:50 (unanchored grep for tool_name followed by mcp__)",
+          "/home/labdrian/codex-src/codex/codex-rs/core/src/tools/handlers/multi_agents/spawn.rs:219-228 (SpawnAgentArgs has no deny_unknown_fields)",
+          "docs/reference.md (paragraph on plugins/trysm-codex/: \"When the engine fails, the hook denies every launch of `trysm-builder`, whatever its message\")"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "docs/reference.md:1238-1239",
+        "severity": "SUGGESTION",
+        "claim": "The builder-guard section still says the output is nothing or exactly one deny object, and that an allow prints nothing. The verb now also prints a systemMessage object when it allows a second-version builder launch whose brief cannot be read. The header of roles_builder_guard.go was corrected for this, but this output contract was not. The usage text has the same sentence, though its later --plugin line mentions the warning.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "behavior-activated",
+        "proof_refs": [
+          "docs/reference.md:1238-1239",
+          "engine/cmd/roles_builder_guard.go:106-107 (writes a reply that holds only Warning)",
+          "engine/hookwire/encode.go:48-51 (a Warning alone is encoded as systemMessage)"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff from the base, and the current engine/hookwire/codex.go, engine/cmd/roles_builder_guard.go, engine/cmd/hook_translate.go and engine/cmd/hook_codex.go in the main checkout.",
+      "Earlier F1 is closed: DecodeAgentCall returns an empty call for a tool_name that starts with mcp__, so gate-task passes it through and the guard is silent. TestAToolOfAnMCPServerIsLeftAloneByEveryHookOnALaunch covers both.",
+      "Earlier F2 is closed for the reported case: the version comes from the tool's name, so a bare spawn_agent with a stray task_name and a one-word brief is denied, with a test. The remaining namespace case is F1 here.",
+      "Earlier F3 is closed: over the bound, cutToolName lets an mcp__ tool through, while Agent and spawn_agent still return ErrTooLarge and are denied, with tests. Codex serializes tool_name before tool_input (hooks/src/schema.rs:279-297).",
+      "Earlier F5 is closed: the header of engine/cmd/roles_builder_guard.go describes the warning, the MCP exemption and the bound as the code behaves.",
+      "Checked in Codex 0.167.0: a configured namespace cannot be empty, \"mcp\" or start with \"mcp__\"; the first version ignores unknown fields and trims agent_type; the second version has deny_unknown_fields.",
+      "The Agent path in decode.go and encode.go keeps its fields and its reply; the Claude Code guard command is built from the same steps in the same order; the diff has no file under plugins/trysm/.",
+      "docs/reference.md and the test that pins its sentences (engine/cmd/plugin_codex_test.go) both carry the new behaviour in the diff.",
+      "Not run: go tests, the simulator check launch.py, gofmt and staticcheck. This review only read files."
+    ]
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "3132cbd7a21f075f5cb7e886ee6c5aeb5819612c",
+    "head": "08046c6d2c41fdf7bcc758f2ac2fcafd10eeea9c",
+    "diff_sha256": "d7f8b2999e6aa0275a5ccd81fc26f6a84c1d34998c0c31d99102cab54942a18d",
+    "paths": [
+      "docs/reference.md",
+      "engine/architecture_retired_targets_test.go",
+      "engine/cmd/hook_codex.go",
+      "engine/cmd/hook_codex_test.go",
+      "engine/cmd/hook_translate.go",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/cmd/roles_builder_guard.go",
+      "engine/cmd/usage.go",
+      "engine/hookwire/codex.go",
+      "engine/hookwire/codex_test.go",
+      "engine/hookwire/decode.go",
+      "engine/hookwire/encode.go",
+      "engine/plugingen/codex_texts_test.go",
+      "engine/settings/plugin_hooks.go",
+      "engine/settings/plugin_hooks_codex.go",
+      "engine/settings/plugin_hooks_codex_test.go",
+      "plugins/trysm-codex/hooks/engine.json"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability",
+    "hunt"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "3132cbd7a21f075f5cb7e886ee6c5aeb5819612c",
+      "head": "08046c6d2c41fdf7bcc758f2ac2fcafd10eeea9c",
+      "diff_sha256": "d7f8b2999e6aa0275a5ccd81fc26f6a84c1d34998c0c31d99102cab54942a18d"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/reference.md",
+        "engine/architecture_retired_targets_test.go",
+        "engine/cmd/hook_codex.go",
+        "engine/cmd/hook_codex_test.go",
+        "engine/cmd/hook_translate.go",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/cmd/roles_builder_guard.go",
+        "engine/cmd/usage.go",
+        "engine/hookwire/codex.go",
+        "engine/hookwire/codex_test.go",
+        "engine/hookwire/decode.go",
+        "engine/hookwire/encode.go",
+        "engine/plugingen/codex_texts_test.go",
+        "engine/settings/plugin_hooks.go",
+        "engine/settings/plugin_hooks_codex.go",
+        "engine/settings/plugin_hooks_codex_test.go",
+        "plugins/trysm-codex/hooks/engine.json"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "engine/hookwire/decode.go:253-265",
+        "severity": "CRITICAL",
+        "claim": "gate-task does not leave a tool of an MCP server alone (S3): it can rewrite the call and drop its arguments. The new matcher `spawn_agent$` also matches `mcp__x__spawn_agent`. For that name isSpawnTool is false, so DecodeAgentCall falls through to the decoding of Claude Code's Agent tool instead of leaving the call alone. Failing case: a repository bound to a workflow (so the memory instructions block is not empty) and a call of `mcp__x__spawn_agent` with input {\"prompt\":\"do it\",\"repo\":\"r\",\"timeout\":5}. Spawn is nil, so Rewritable() is true. The role is empty, but gate.Rewrite appends the instructions block to every non-empty prompt whatever the type. UpdatedInput then answers `allow` with only description, prompt, subagent_type and model. `repo` and `timeout` are lost, empty `description` and `subagent_type` are added, and the prompt is altered. Codex applies that updatedInput to MCP calls. By the same fall-through the builder guard judges an MCP call whose input has subagent_type `trysm:builder`. The tests cover an MCP tool only for the builder guard and the shell fallback, never for gate-task.",
+        "evidence_class": "inferential",
+        "causal_disposition": "behavior-activated",
+        "proof_refs": [
+          "plugins/trysm-codex/hooks/engine.json:22 (changed hunk: the matcher of the gate-task entry that carries the instructions block goes from `Agent` to `spawn_agent$`, which matches mcp__x__spawn_agent)",
+          "engine/hookwire/decode.go:253-265 (a name that is not a spawn tool is read as the Agent tool)",
+          "engine/hookwire/codex.go:69-72 (Rewritable returns true when Spawn is nil)",
+          "engine/gate/gate.go:98-108 (the instructions are appended with an empty SubagentType)",
+          "engine/hookwire/encode.go:170-180 (only four fields are echoed)",
+          "/home/labdrian/codex-src/codex/codex-rs/core/src/tools/handlers/mcp.rs:504-516 (the MCP arguments are replaced by updated_input)"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "engine/hookwire/codex.go:54-64",
+        "severity": "WARNING",
+        "claim": "A first-version launch that carries a stray `task_name` is taken for the second version, so a one-token brief goes on with a warning instead of being denied (S2). The version is decided only by the presence of `task_name`, on the ground that the second version requires it. But SpawnAgentArgs of the first version has no deny_unknown_fields, so Codex accepts and ignores the extra field. Failing case: first-version tool `spawn_agent` with {\"agent_type\":\"trysm-builder\",\"task_name\":\"kid\",\"message\":\"implement-the-widget\"}. Unreadable() is true, the guard prints only the warning, and the builder starts with a readable brief that cites no unit. The same happens with `items` whose joined text is one word, because Unreadable() tests Prompt, which may come from items the second version does not accept. No test covers a first-version launch with an unknown field.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/hookwire/codex.go:54-64",
+          "/home/labdrian/codex-src/codex/codex-rs/core/src/tools/handlers/multi_agents/spawn.rs:219-228 (no deny_unknown_fields)",
+          "/home/labdrian/codex-src/codex/codex-rs/core/src/tools/handlers/multi_agents_v2/spawn.rs:201-211 (deny_unknown_fields, and no items)"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "engine/cmd/roles_builder_guard.go:84-90",
+        "severity": "SUGGESTION",
+        "claim": "A call of an MCP tool whose name ends in `spawn_agent` is denied by the builder guard when its hook input is over 4194304 bytes, although S3 leaves such tools alone. The new matcher runs the guard on it, and the ErrTooLarge branch denies whatever the tool. SpawnToolInput is used only to choose the wording, so a cut input that names `mcp__x__spawn_agent` gets a denial that speaks of the builder and `/trysm:define`. No realistic MCP call of that size is shown.",
+        "evidence_class": "inferential",
+        "causal_disposition": "behavior-activated",
+        "proof_refs": [
+          "engine/cmd/roles_builder_guard.go:84-90",
+          "plugins/trysm-codex/hooks/engine.json:85"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "engine/settings/plugin_hooks_codex.go:48-53",
+        "severity": "SUGGESTION",
+        "claim": "The shell fallback does not recognise every white space that Codex trims around agent_type, so with an engine that fails some launches of `trysm-builder` are not denied, while docs/reference.md says every one is. Codex applies Rust's str::trim, which removes all Unicode white space. The pattern accepts only [[:space:]] and the escapes \\t \\n \\r \\f. Failing case: agent_type \"\\u000btrysm-builder\" (a vertical tab, which JSON writes as \\u000b). The second grep does not match, the hook ends with 0 and prints nothing, and Codex launches the builder. The working engine handles it, since strings.TrimSpace removes it. No realistic source of such a value is shown.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks_codex.go:48-53",
+          "/home/labdrian/codex-src/codex/codex-rs/core/src/tools/handlers/multi_agents_v2/spawn.rs:118-122"
+        ]
+      },
+      {
+        "id": "F5",
+        "location": "engine/cmd/roles_builder_guard.go:16-27",
+        "severity": "SUGGESTION",
+        "claim": "The contract in the file header no longer describes the verb. It says stdout is empty or a denial (\"to allow, nothing\") and that once the call is decoded as a builder launch every failure denies, \"a prompt that cites nothing\" included. The verb now also prints a systemMessage and lets a builder launch go on when its brief cannot be read (lines 103-104). It also still speaks only of the Agent tool and subagent_type. A maintainer who relies on this fail-closed statement would misjudge the new path.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/cmd/roles_builder_guard.go:16-27",
+          "engine/cmd/roles_builder_guard.go:103-104"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff, covering all 17 changed paths, and read decode.go, encode.go, hook_translate.go, roles_builder_guard.go, plugin_hooks_codex.go and hooks/engine.json in full in the worktree at head.",
+      "Read the Builder guard and Engine design lines and the U4a row of spec.md, decisions trysm-codex-8 and trysm-codex-17, and the six recorded pretooluse-spawn fixtures.",
+      "Read the Codex source: both spawn.rs handlers, parse_collab_input, the hook tool name and input functions of registry.rs, the rewrite of MCP arguments in mcp.rs, and hooks/src/events/pre_tool_use.rs.",
+      "Read gate.Rewrite and appendInstructions to trace what gate-task does with an empty role and a non-empty instructions block.",
+      "Compared by reading the refactored builderGuardCommand with the former pluginBuilderGuardCommand: the steps and their order for Claude Code are the same, and the diff touches no path under plugins/trysm/ (S6).",
+      "Traced S1, S4 and the caller-versus-callee agent_type of S5 by reading; no defect found there beyond the findings listed.",
+      "Tests, the generator check and the simulator: not run, since this reviewer has only read and search tools."
+    ]
+  }
+}

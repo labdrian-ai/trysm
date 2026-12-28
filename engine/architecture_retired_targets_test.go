@@ -36,6 +36,10 @@ var codexName = regexp.MustCompile(`(?i)codex(_home)?-?`)
 
 // servesCodex maps a path under engine/, or a directory with a trailing slash, to the reason it may name Codex.
 var servesCodex = map[string]string{
+	"cmd/hook_codex.go":                     "what the hooks on an agent launch do for Codex",
+	"cmd/hook_codex_test.go":                "tests the hooks on an agent launch of Codex",
+	"hookwire/codex.go":                     "reads the launch of an agent in Codex",
+	"hookwire/codex_test.go":                "tests the launch of an agent in Codex",
 	"cmd/plugin_codex_test.go":              "pins what plugin-generate says of the plugin for Codex",
 	"cmd/plugin_generate.go":                "the verb writes the plugin for Codex",
 	"plugingen/codex.go":                    "writes the plugin for Codex",

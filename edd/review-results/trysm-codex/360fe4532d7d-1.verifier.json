@@ -1,0 +1,25 @@
+{
+  "verdicts": [
+    {
+      "id": "F1",
+      "result": "reproduced",
+      "command": "sh close.sh (engine built from head, HOME of its own); read core/src/tools/registry.rs:1129-1138 of Codex rust-v0.167.0",
+      "output": "Run by the parent. A bare spawn_agent with task_name and an opaque message to trysm-builder is denied as a brief with no citation. That Codex gives that bare name to a second version whose namespace is set to multi_agent_v1 was read in its source and not seen in a session.",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F2",
+      "result": "reproduced",
+      "command": "sh close.sh (engine built from head, HOME of its own)",
+      "output": "Run by the parent. With an engine that exits 3, the hook prints nothing for a launch of trysm-builder whose arguments hold \"tool_name\":\"mcp__x\", and denies the same launch without it.",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F3",
+      "result": "reproduced",
+      "command": "read docs/reference.md:1238-1239 of head",
+      "output": "Read by the parent. The section says the output is nothing or one deny object; the paragraph on plugins/trysm-codex/ says the launch goes on with a warning.",
+      "base_result": "not-reproduced"
+    }
+  ]
+}

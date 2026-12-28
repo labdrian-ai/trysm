@@ -158,13 +158,13 @@ func pluginAgentRole(subagentType string) string {
 // decision 2), so an Agent call is rewritten once.
 func rewrittenAgentCall(raw []byte, cfg gate.Config, instructions func(inputDir string) string, role func(subagentType string) string, encode func(hookwire.AgentCall, string) ([]byte, error)) ([]byte, bool) {
 	call, err := hookwire.DecodeAgentCall(raw)
-	if err != nil {
+	if err != nil || !call.Rewritable() {
 		return nil, false
 	}
 	if instructions != nil && call.Prompt != "" {
 		cfg.Instructions = instructions(call.Cwd)
 	}
-	prompt, changed := gate.Rewrite(gate.Call{SubagentType: role(call.SubagentType), Prompt: call.Prompt}, cfg)
+	prompt, changed := gate.Rewrite(gate.Call{SubagentType: role(calledAgent(call)), Prompt: call.Prompt}, cfg)
 	if !changed {
 		return nil, false
 	}
