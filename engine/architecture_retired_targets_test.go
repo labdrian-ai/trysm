@@ -30,8 +30,9 @@ var retiredTarget = regexp.MustCompile(`(?i)(?:^|[^\w-])(codex_home|codex|openco
 // citedWork is the earlier work whose name holds a retired target.
 const citedWork = "labdrian-orchestrator-opencode"
 
-// codexName is what an exempt file may name.
-var codexName = regexp.MustCompile(`(?i)codex(_home)?`)
+// codexName is what an exempt file may name. It takes the hyphen after it, which would hide the next word from
+// retiredTarget, as in codex-pi.
+var codexName = regexp.MustCompile(`(?i)codex(_home)?-?`)
 
 // servesCodex maps a path under engine/, or a directory with a trailing slash, to the reason it may name Codex.
 var servesCodex = map[string]string{
@@ -55,7 +56,7 @@ func judgeLine(path, line string) (refused bool, used string) {
 	if !exempt {
 		return true, ""
 	}
-	rest := codexName.ReplaceAllString(line, "it")
+	rest := codexName.ReplaceAllString(line, " ")
 	if rest == line {
 		return true, ""
 	}
@@ -142,6 +143,9 @@ func TestAFileThatServesCodexStillNamesNoRetiredTarget(t *testing.T) {
 		{served, `Codex and Pi`, true, true},
 		{served, `codex/pi`, true, true},
 		{served, `codex hermes`, true, true},
+		{served, `codex-pi`, true, true},
+		{served, `trysm-codex-opencode beside Codex`, true, true},
+		{served, `pi-codex`, true, true},
 		{served, `gentle-pi beside Codex`, true, true},
 		{served, `nothing named`, false, false},
 		{other, `the plugin for Codex`, true, false},

@@ -67,13 +67,15 @@ class Codex:
 
     def ask(self, *methods):
         """The answer of one app-server to each method for the work folder, and the warnings it sent."""
-        p = subprocess.Popen([*self.bwrap, 'codex', 'app-server'], env=self.env, cwd=self.t / 'work', text=True,
-                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        log = self.t / 'app-server.stderr'
+        with log.open('w') as stderr:
+            p = subprocess.Popen([*self.bwrap, 'codex', 'app-server'], env=self.env, cwd=self.t / 'work', text=True,
+                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr)
         received = queue.Queue()
 
         def read():
             for line in p.stdout:
-                received.put(json.loads(line))
+                received.put(line)
             received.put(None)
 
         threading.Thread(target=read, daemon=True).start()
@@ -83,19 +85,30 @@ class Codex:
             p.stdin.write(json.dumps(message) + '\n')
             p.stdin.flush()
 
+        def receive(what):
+            """The next message, None at the end of the output; a warning is kept on the way."""
+            try:
+                line = received.get(timeout=WAIT)
+            except queue.Empty:
+                fail(f'{what}: nothing from app-server in {WAIT} seconds; its stderr is in {log}')
+            if line is None:
+                return None
+            try:
+                m = json.loads(line)
+            except ValueError:
+                fail(f'{what}: app-server wrote a line that is not JSON: {line!r}')
+            if m.get('method') in ('warning', 'configWarning', 'error'):
+                text = json.dumps(m.get('params'))
+                if 'helper binaries' not in text:
+                    warnings.append(text)
+            return m
+
         def call(i, method, params):
             send({'id': i, 'method': method, 'params': params})
             while True:
-                try:
-                    m = received.get(timeout=WAIT)
-                except queue.Empty:
-                    fail(f'{method}: no answer in {WAIT} seconds')
+                m = receive(method)
                 if m is None:
-                    fail(f'{method}: app-server ended')
-                if m.get('method') in ('warning', 'configWarning', 'error'):
-                    text = json.dumps(m.get('params'))
-                    if 'helper binaries' not in text:
-                        warnings.append(text)
+                    fail(f'{method}: app-server ended: {log.read_text()}')
                 if m.get('id') == i and 'method' not in m:
                     if 'error' in m:
                         fail(f'{method}: {m["error"]}')
@@ -108,6 +121,8 @@ class Codex:
             for i, method in enumerate(methods, 1):
                 answers.append(call(i, method, {'cwds': [str(self.t / 'work')]})['data'][0])
             p.stdin.close()
+            while receive('the end') is not None:  # a warning may come after the last answer
+                pass
             p.wait(timeout=WAIT)
         finally:
             p.kill()

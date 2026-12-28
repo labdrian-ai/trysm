@@ -31,6 +31,7 @@ func TestTheDocsSayWhatPluginGenerateWritesForCodex(t *testing.T) {
 		"It leaves out the agents, the output style, the skills `permissions` and `update`, `skills/_shared/SKILL.md`, the hooks on `Skill`, `Read` and `AskUserQuestion`, and `hooks/capture.sh`; a hook has no `if` and no `onFailure`, and a script is one entry.",
 		"Its `hooks/fetch-engine.sh` reads `.codex-plugin/engine.release`.",
 		"No marketplace file names it yet, so nobody can install it.",
+		"A release writes nothing in it yet.",
 	} {
 		if !strings.Contains(reference, sentence) {
 			t.Errorf("docs/reference.md does not say: %s", sentence)
