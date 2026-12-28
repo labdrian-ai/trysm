@@ -1,0 +1,32 @@
+{
+  "kind": "sweep",
+  "base": "8906c09c8a67c0d891d1ed06e0f2505caf3bd838",
+  "head": "e0874bfb022b147758375c9e9b15ecb49070d96e",
+  "diff_sha256": "0d8f5a5667b711744131398bb62c0020a5ae41721e99e6a4b94e9e39606423dc",
+  "outcome": "fired",
+  "t1": {
+    "deleted_or_renamed": [],
+    "removed_names": [
+      {
+        "name": "bq_out",
+        "hits": [
+          "engine/plugingen/shell/hooks/session-start.sh",
+          "plugins/trysm/hooks/session-start.sh"
+        ]
+      },
+      {
+        "name": "rules_out",
+        "hits": [
+          "engine/plugingen/shell/hooks/session-start.sh",
+          "plugins/trysm/hooks/session-start.sh"
+        ]
+      }
+    ]
+  },
+  "t2": [],
+  "t3": [],
+  "t4": {
+    "leftovers": [],
+    "orphaned_fixtures": []
+  }
+}

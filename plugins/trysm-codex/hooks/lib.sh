@@ -27,12 +27,11 @@ field() {
     }'
 }
 
-# project_dir: the folder the session works in. The input's "cwd" follows
-# Claude, while CLAUDE_PROJECT_DIR keeps the folder the session started in after
-# /cd (session-cwd-1), so it is used only when "cwd" is missing or no folder.
+# project_dir: the folder the session works in: the input's "cwd", and the hook's
+# own, which is the session's, when "cwd" is missing or no folder.
 project_dir() {
   folder=$(field cwd)
-  [ -d "$folder" ] || folder=${CLAUDE_PROJECT_DIR:-.}
+  [ -d "$folder" ] || folder=.
   printf '%s\n' "$folder"
 }
 

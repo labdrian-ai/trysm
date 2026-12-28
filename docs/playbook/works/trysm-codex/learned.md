@@ -15,3 +15,7 @@
 - `codex-sim` refuses the `HOME` and `CODEX_HOME` of its own process as `-home` and `-codex-home`, so a runner gives it a different pair (U1b).
 - `hooks/list` of Codex 0.167.0 gives each command with `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_PLUGIN_DATA}` already replaced, so a comparison with a hooks file has to replace them first (U2a).
 - A generated folder over 150000 bytes goes in two commits: first, `Risk: none`, the files identical to a copy already reviewed, then the generator and what is new (U2a).
+- Codex 0.167.0 shows of a hook that fails only `hook exited with code N`; a message for the user goes in `systemMessage` with exit 0 (U3a).
+- `SessionStart` runs at the first turn, not as the session opens, and a subagent runs `SubagentStart` in its place (reading of the source, U3a).
+- A compaction can be provoked in `codex-sim` with `-c model_auto_compact_token_limit=1000` and a long tool output; the script needs one more response, the summary (U3a).
+- `codex-sim` refuses a script with `config` lines once `codex plugin add` has written `config.toml`, so settings go through `codex_args` with `-c` (U3a).

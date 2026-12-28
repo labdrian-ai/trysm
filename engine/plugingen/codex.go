@@ -6,6 +6,7 @@ package plugingen
 
 import (
 	"bytes"
+	_ "embed"
 	"slices"
 	"strings"
 
@@ -29,6 +30,13 @@ var codexLeftOut = []string{
 	"scripts/settings-write.sh", "scripts/startup-context.sh",
 }
 
+// codexSessionStartPath is the script of the session start, which the plugin for Codex has of its own
+// (trysm-codex-14): Codex has no options of a plugin and no driven session.
+const codexSessionStartPath = "hooks/session-start.sh"
+
+//go:embed codex-session-start.sh
+var codexSessionStart []byte
+
 // CodexFiles are the files the generator writes for the plugin for Codex, in the order of their paths.
 func CodexFiles(repoRoot string) ([]File, error) {
 	claude, err := Files(repoRoot)
@@ -45,6 +53,9 @@ func CodexFiles(repoRoot string) ([]File, error) {
 			return f.Path == out || strings.HasSuffix(out, "/") && strings.HasPrefix(f.Path, out)
 		}) {
 			continue
+		}
+		if f.Path == codexSessionStartPath {
+			f.Content = codexSessionStart
 		}
 		if f.Path == settings.PluginDownloadScript {
 			// The release file is beside the manifest of the plugin that is installed.
