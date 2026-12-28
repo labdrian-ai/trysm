@@ -1,0 +1,10 @@
+{
+  "name": "trysm",
+  "description": "Experimental in Codex CLI: a harness for solo software development, with skills and hooks that check some of the steps. No run with a real model has been made.",
+  "author": { "name": "labdrian-ai" },
+  "homepage": "https://github.com/labdrian-ai/trysm",
+  "repository": "https://github.com/labdrian-ai/trysm",
+  "license": "MIT",
+  "keywords": ["harness", "code-review", "agents", "skills"],
+  "hooks": ["./hooks/shell.json", "./hooks/engine.json"]
+}

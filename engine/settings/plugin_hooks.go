@@ -216,10 +216,29 @@ func pluginCommand(command string) string {
 
 // PluginHooks is the content of the plugin's hooks/hooks.json.
 func PluginHooks() ([]byte, error) {
+	hooks := pluginScriptHooks()
+	run, err := pluginEngineHooks()
+	if err != nil {
+		return nil, err
+	}
+	for event, entries := range run {
+		hooks[event] = append(hooks[event], entries...)
+	}
+	return hooksFile(hooks)
+}
+
+// pluginScriptHooks are the plugin's hooks that run a shell script or print a file, by event.
+func pluginScriptHooks() map[string][]interface{} {
 	hooks := map[string][]interface{}{"SessionStart": {pluginDownloadEntry(), pluginAskFirstEntry(), pluginBuilderModeEntry()}}
 	for event, entries := range pluginShellHooks() {
 		hooks[event] = append(hooks[event], entries...)
 	}
+	return hooks
+}
+
+// pluginEngineHooks are the plugin's hooks that run the engine, by event.
+func pluginEngineHooks() (map[string][]interface{}, error) {
+	hooks := map[string][]interface{}{}
 	for _, family := range installedFamilies {
 		for _, spec := range family.specs {
 			entry := family.build(pluginPlaceholder, spec)
@@ -241,6 +260,11 @@ func PluginHooks() ([]byte, error) {
 			hooks[spec.event] = append(hooks[spec.event], entry)
 		}
 	}
+	return hooks, nil
+}
+
+// hooksFile is the content of a hooks file that holds hooks.
+func hooksFile(hooks map[string][]interface{}) ([]byte, error) {
 	var out bytes.Buffer
 	encoder := json.NewEncoder(&out)
 	encoder.SetEscapeHTML(false)

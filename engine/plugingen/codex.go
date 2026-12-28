@@ -1,0 +1,55 @@
+package plugingen
+
+// The plugin for Codex CLI, plugins/trysm-codex/ (trysm-codex-10): the files of the Claude Code plugin less
+// those Codex has no use for, with hooks files and a manifest of its own. The texts are those of the Claude
+// Code plugin.
+
+import (
+	"bytes"
+	"slices"
+	"strings"
+
+	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/settings"
+)
+
+// CodexDir is the root of the plugin for Codex, relative to the repository.
+const CodexDir = Dir + "-codex"
+
+// codexManifestDir is the folder of that plugin that is written by hand.
+const codexManifestDir = ".codex-plugin"
+
+// codexLeftOut are the files and, with a trailing slash, the folders of the Claude Code plugin that the one
+// for Codex does not hold: a plugin of Codex cannot carry agents and has no output style, the two skills only
+// handle what is Claude Code's, Codex lists _shared/SKILL.md as a skill, and capture.sh runs on a tool Codex
+// has not. The hooks files are its own.
+var codexLeftOut = []string{
+	"agents/", "output-styles/", "skills/permissions/", "skills/update/",
+	"skills/_shared/SKILL.md", "hooks/capture.sh", claudeHooksFile,
+}
+
+// CodexFiles are the files the generator writes for the plugin for Codex, in the order of their paths.
+func CodexFiles(repoRoot string) ([]File, error) {
+	claude, err := Files(repoRoot)
+	if err != nil {
+		return nil, err
+	}
+	shell, engine, err := settings.CodexPluginHooks()
+	if err != nil {
+		return nil, err
+	}
+	files := []File{{Path: "hooks/shell.json", Content: shell}, {Path: "hooks/engine.json", Content: engine}}
+	for _, f := range claude {
+		if slices.ContainsFunc(codexLeftOut, func(out string) bool {
+			return f.Path == out || strings.HasSuffix(out, "/") && strings.HasPrefix(f.Path, out)
+		}) {
+			continue
+		}
+		if f.Path == settings.PluginDownloadScript {
+			// The release file is beside the manifest of the plugin that is installed.
+			f.Content = bytes.ReplaceAll(f.Content, []byte(manifestDir+"/"), []byte(codexManifestDir+"/"))
+		}
+		files = append(files, f)
+	}
+	slices.SortFunc(files, byPath)
+	return files, nil
+}

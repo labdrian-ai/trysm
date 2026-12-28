@@ -1,0 +1,58 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask.sh\"",
+            "type": "command"
+          },
+          {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/commit-check.sh\"",
+            "type": "command"
+          }
+        ],
+        "matcher": "Bash"
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/fetch-engine.sh\"",
+            "timeout": 120,
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "command": "grep -qsF -f \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-first.md\" \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md\" || cat \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-first.md\"",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "command": "[ \"$(sed -n -E 's/^[[:space:]]*(([-*+]|[0-9]+\\.)[[:space:]]+)?Build mode: ([a-z]+)[[:space:]]*$/\\3/p' \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md\" \"${CLAUDE_PROJECT_DIR:-.}/CLAUDE.local.md\" 2>/dev/null | tail -n 1)\" = builder ] && cat \"${CLAUDE_PLUGIN_ROOT}/hooks/builder-mode.md\" || true",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh\"",
+            "type": "command"
+          },
+          {
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/adopt.sh\"",
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -181,6 +181,7 @@ func repoWithAPlugin(t *testing.T) (root, plugin string) {
 	}
 	plugin = filepath.Join(root, filepath.FromSlash(plugingen.Dir))
 	write(t, filepath.Join(plugin, ".claude-plugin", "plugin.json"), `{"name":"`+brand.Name+`"}`)
+	write(t, filepath.Join(root, filepath.FromSlash(plugingen.CodexDir), ".codex-plugin", "plugin.json"), `{"name":"`+brand.Name+`"}`)
 	return root, plugin
 }
 
