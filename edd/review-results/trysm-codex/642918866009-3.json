@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "ce9f469de61c657b9e672f1f4e9fc67ad16413bd",
+    "head": "64291886600959b9a7b4f2d0da0adaf5f390f97d",
+    "diff_sha256": "c950fa83956e5af72828dc5e6eb3f781b4ff8de0abac9992933d8178d72a516d",
+    "paths": [
+      "docs/playbook/works/trysm-codex/checks/plugin.py",
+      "docs/reference.md",
+      "engine/architecture_retired_targets_test.go",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/cmd/plugin_generate.go",
+      "engine/plugingen/codex.go",
+      "engine/plugingen/codex_test.go",
+      "engine/plugingen/plugingen.go",
+      "engine/plugingen/plugingen_test.go",
+      "engine/settings/plugin_hooks.go",
+      "engine/settings/plugin_hooks_codex.go",
+      "engine/settings/plugin_hooks_codex_test.go",
+      "plugins/trysm-codex/.codex-plugin/plugin.json",
+      "plugins/trysm-codex/hooks/engine.json",
+      "plugins/trysm-codex/hooks/fetch-engine.sh",
+      "plugins/trysm-codex/hooks/shell.json"
+    ]
+  },
+  "rows": [
+    "risk-line",
+    "hunt"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "ce9f469de61c657b9e672f1f4e9fc67ad16413bd",
+      "head": "64291886600959b9a7b4f2d0da0adaf5f390f97d",
+      "diff_sha256": "c950fa83956e5af72828dc5e6eb3f781b4ff8de0abac9992933d8178d72a516d"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/playbook/works/trysm-codex/checks/plugin.py",
+        "docs/reference.md",
+        "engine/architecture_retired_targets_test.go",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/cmd/plugin_generate.go",
+        "engine/plugingen/codex.go",
+        "engine/plugingen/codex_test.go",
+        "engine/plugingen/plugingen.go",
+        "engine/plugingen/plugingen_test.go",
+        "engine/settings/plugin_hooks.go",
+        "engine/settings/plugin_hooks_codex.go",
+        "engine/settings/plugin_hooks_codex_test.go",
+        "plugins/trysm-codex/.codex-plugin/plugin.json",
+        "plugins/trysm-codex/hooks/engine.json",
+        "plugins/trysm-codex/hooks/fetch-engine.sh",
+        "plugins/trysm-codex/hooks/shell.json"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "engine/plugingen/codex.go:59-62",
+        "severity": "SUGGESTION",
+        "claim": "The Codex plugin leaves out the skills permissions and update, but the audit skill it ships still tells the agent to offer and follow them. On a first run of audit in Codex, or when the plugin is behind, the agent would be sent to a skill that is not installed. The location is codexLeftOut in codex.go. Nobody can install the plugin before U6, and U2b owns the text table, which the spec describes as replacing Claude Code names rather than removing references to skills that are not shipped.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "plugins/trysm-codex/skills/audit/references/steps.md:9 says to offer `/trysm:permissions` and follow the skill `permissions`",
+          "plugins/trysm-codex/skills/audit/references/steps.md:71 says to offer `/trysm:update` and follow the skill `update`",
+          "engine/plugingen/codex.go codexLeftOut holds skills/permissions/ and skills/update/"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "engine/settings/plugin_hooks_codex.go:8-27",
+        "severity": "SUGGESTION",
+        "claim": "Hooks on tools that Codex lacks are dropped only when the whole matcher string is exactly \"Skill|Read\" or \"AskUserQuestion\". A later matcher such as \"Skill\" alone, or \"AskUserQuestion|X\", would be shipped to Codex with no error. The Go test filters on the same two literals, so it would expect that entry too. No current entry triggers this.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks_codex.go: codexAbsentMatchers is an exact-key map looked up with entry[\"matcher\"]",
+          "engine/settings/plugin_hooks_codex_test.go: skips only lines that start with \"Skill|Read \" or \"AskUserQuestion \""
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff at /tmp/claude-1000/s/330317035702/scratchpad/u2a.diff.",
+      "Read engine/plugingen/plugingen.go (plan, write, Check, committed, folderWithManifest). Both manifests and all sources are read before the first write or delete, and each manifest folder is skipped from deletion.",
+      "Read engine/settings/plugin_hooks.go. The refactor into pluginScriptHooks, pluginEngineHooks and hooksFile keeps the order in which PluginHooks assembles its entries. No path under plugins/trysm/ is in the diff.",
+      "Read spec.md (unit U2a) and baseline.md, and searched decisions.md for the related rows.",
+      "Searched .github and engine for consumers of pluginFolder, plugin-generate, plugin-release and plugins/trysm. The release path still writes only the Claude Code plugin.",
+      "Read plugingen/fetch-engine.sh and command.sh, the generate and release section of docs/reference.md, and plugingen_test.go from line 150.",
+      "Searched plugins/trysm-codex for references to left-out files and skills.",
+      "Not run: go test, plugin-generate --check, checks/plugin.py and any Codex command."
+    ]
+  }
+}

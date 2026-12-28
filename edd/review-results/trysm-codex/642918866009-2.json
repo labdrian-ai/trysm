@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "ce9f469de61c657b9e672f1f4e9fc67ad16413bd",
+    "head": "64291886600959b9a7b4f2d0da0adaf5f390f97d",
+    "diff_sha256": "c950fa83956e5af72828dc5e6eb3f781b4ff8de0abac9992933d8178d72a516d",
+    "paths": [
+      "docs/playbook/works/trysm-codex/checks/plugin.py",
+      "docs/reference.md",
+      "engine/architecture_retired_targets_test.go",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/cmd/plugin_generate.go",
+      "engine/plugingen/codex.go",
+      "engine/plugingen/codex_test.go",
+      "engine/plugingen/plugingen.go",
+      "engine/plugingen/plugingen_test.go",
+      "engine/settings/plugin_hooks.go",
+      "engine/settings/plugin_hooks_codex.go",
+      "engine/settings/plugin_hooks_codex_test.go",
+      "plugins/trysm-codex/.codex-plugin/plugin.json",
+      "plugins/trysm-codex/hooks/engine.json",
+      "plugins/trysm-codex/hooks/fetch-engine.sh",
+      "plugins/trysm-codex/hooks/shell.json"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "ce9f469de61c657b9e672f1f4e9fc67ad16413bd",
+      "head": "64291886600959b9a7b4f2d0da0adaf5f390f97d",
+      "diff_sha256": "c950fa83956e5af72828dc5e6eb3f781b4ff8de0abac9992933d8178d72a516d"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/playbook/works/trysm-codex/checks/plugin.py",
+        "docs/reference.md",
+        "engine/architecture_retired_targets_test.go",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/cmd/plugin_generate.go",
+        "engine/plugingen/codex.go",
+        "engine/plugingen/codex_test.go",
+        "engine/plugingen/plugingen.go",
+        "engine/plugingen/plugingen_test.go",
+        "engine/settings/plugin_hooks.go",
+        "engine/settings/plugin_hooks_codex.go",
+        "engine/settings/plugin_hooks_codex_test.go",
+        "plugins/trysm-codex/.codex-plugin/plugin.json",
+        "plugins/trysm-codex/hooks/engine.json",
+        "plugins/trysm-codex/hooks/fetch-engine.sh",
+        "plugins/trysm-codex/hooks/shell.json"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "docs/playbook/works/trysm-codex/checks/plugin.py:104-114",
+        "severity": "WARNING",
+        "claim": "The check can pass although app-server sent a warning. Notifications are examined only inside call(), while it waits for an answer. After the skills/list answer arrives, ask() closes stdin, waits for the process and returns without draining the `received` queue. A 'warning', 'configWarning' or 'error' notification that arrives after that last answer is queued and never read, so the script exits 0. Its docstring promises exit 1 unless 'Codex gives no warning and no error'. Whether Codex 0.167.0 sends such a late notice was not shown.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "docs/playbook/works/trysm-codex/checks/plugin.py:95-102 is the only place where warnings are collected, inside call()",
+          "docs/playbook/works/trysm-codex/checks/plugin.py:110-114 closes stdin, waits, kills and returns with no read of `received`"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "docs/playbook/works/trysm-codex/checks/plugin.py:71-77",
+        "severity": "SUGGESTION",
+        "claim": "App-server failures are reported without their cause. stderr goes to DEVNULL, so when app-server dies at start the check says only 'app-server ended'. If one stdout line is not JSON, json.loads raises in the daemon reader thread, the None sentinel is never queued, and the main thread waits the full 120 seconds before it reports 'no answer in 120 seconds', which is the wrong cause.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "docs/playbook/works/trysm-codex/checks/plugin.py:71 passes stderr=subprocess.DEVNULL",
+          "docs/playbook/works/trysm-codex/checks/plugin.py:74-77 has no try/finally around json.loads before received.put(None)"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "engine/architecture_retired_targets_test.go:58-62",
+        "severity": "SUGGESTION",
+        "claim": "In a file listed in servesCodex, a retired target joined to Codex by a hyphen gets past the guard. For the line 'codex-pi' or 'codex-hermes', judgeLine replaces codex with 'it', giving 'it-pi' or 'it-hermes'. retiredTarget does not match a name preceded by '-', because its leading class is [^\\w-], so the line is accepted. With no exemption the same line is refused through its 'codex' part. The rule is that Pi, Hermes and opencode stay forbidden everywhere. The new test covers 'codex/pi' and 'codex hermes' but no hyphenated form. Replacing codex with a space would close the gap.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/architecture_retired_targets_test.go:28 leading class [^\\w-] excludes a preceding hyphen",
+          "engine/architecture_retired_targets_test.go:58 replaces the name with \"it\" and keeps the hyphen",
+          "engine/architecture_retired_targets_test.go:138-148 has no hyphenated case"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "engine/cmd/plugin_codex_test.go:27-34",
+        "severity": "SUGGESTION",
+        "claim": "The docs test pins every sentence of the new plugin-generate paragraph but the last, 'A release writes nothing in it yet.' When U6 makes the release write the version and engine.release into plugins/trysm-codex, that sentence can stay in docs/reference.md as a false statement with no test failing. The project rule asks for the docs test to pin the verb's section in the same commit.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "docs/reference.md:779 holds the sentence",
+          "engine/cmd/plugin_codex_test.go:27-34 lists six sentences and not this one"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff, and in the main checkout engine/settings/plugin_hooks.go, engine/plugingen/plugingen.go, engine/architecture_retired_targets_test.go, engine/cmd/plugin_generate.go, engine/plugingen/plugingen_test.go lines 140-389 and the plugin-generate section of docs/reference.md.",
+      "Compared the change with unit U2a of spec.md, row trysm-codex-10 of decisions.md, and rows 1, 4, 7 and 12 of baseline.md.",
+      "By reading, the split of PluginHooks keeps the order of entries per event (script hooks, then engine hooks), and the diff has no path under plugins/trysm/. No byte comparison was run.",
+      "By reading, forCodex changes only maps built afresh for each call. plan() reads both folders and all sources before the first write, so a missing Codex manifest stops Generate before either folder changes.",
+      "Compared the committed shell.json, engine.json, fetch-engine.sh and plugin.json with the generator code: no if or onFailure, no Skill|Read or AskUserQuestion entry, no capture.sh, and the release file path under .codex-plugin.",
+      "Read the shipped ask.sh and commit-check.sh: each decides from the command itself, so one unfiltered entry per script is enough.",
+      "Listed the files of plugins/trysm-codex in the review worktree: no agents, output-styles, skills/permissions, skills/update, skills/_shared/SKILL.md, hooks/hooks.json or hooks/capture.sh.",
+      "Not run: go test, plugin-generate --check, checks/plugin.py, and any codex command."
+    ]
+  }
+}
