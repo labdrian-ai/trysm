@@ -1,0 +1,65 @@
+# The command rules of trysm, written by its generator: Codex asks before a delivery.
+
+prefix_rule(
+    pattern = ["git", "push"],
+    decision = "prompt",
+    justification = "trysm: a push, a pull request, a merge and a release are the person's decisions",
+    match = ["git push"],
+    not_match = ["git status", "git fetch"],
+)
+
+prefix_rule(
+    pattern = ["gh", "pr", "create"],
+    decision = "prompt",
+    justification = "trysm: a push, a pull request, a merge and a release are the person's decisions",
+    match = ["gh pr create"],
+    not_match = ["gh pr view 1", "gh release view v1"],
+)
+
+prefix_rule(
+    pattern = ["gh", "pr", "merge"],
+    decision = "prompt",
+    justification = "trysm: a push, a pull request, a merge and a release are the person's decisions",
+    match = ["gh pr merge"],
+    not_match = ["gh pr view 1", "gh release view v1"],
+)
+
+prefix_rule(
+    pattern = ["gh", "release", "create"],
+    decision = "prompt",
+    justification = "trysm: a push, a pull request, a merge and a release are the person's decisions",
+    match = ["gh release create"],
+    not_match = ["gh pr view 1", "gh release view v1"],
+)
+
+prefix_rule(
+    pattern = ["gh", "release", "edit"],
+    decision = "prompt",
+    justification = "trysm: a push, a pull request, a merge and a release are the person's decisions",
+    match = ["gh release edit"],
+    not_match = ["gh pr view 1", "gh release view v1"],
+)
+
+prefix_rule(
+    pattern = ["gh", "release", "delete"],
+    decision = "prompt",
+    justification = "trysm: a push, a pull request, a merge and a release are the person's decisions",
+    match = ["gh release delete"],
+    not_match = ["gh pr view 1", "gh release view v1"],
+)
+
+prefix_rule(
+    pattern = ["gh", "release", "delete-asset"],
+    decision = "prompt",
+    justification = "trysm: a push, a pull request, a merge and a release are the person's decisions",
+    match = ["gh release delete-asset"],
+    not_match = ["gh pr view 1", "gh release view v1"],
+)
+
+prefix_rule(
+    pattern = ["gh", "release", "upload"],
+    decision = "prompt",
+    justification = "trysm: a push, a pull request, a merge and a release are the person's decisions",
+    match = ["gh release upload"],
+    not_match = ["gh pr view 1", "gh release view v1"],
+)

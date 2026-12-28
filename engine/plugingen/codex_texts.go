@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/brand"
+	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/workspec"
 )
 
 // codexPassage replaces old, which the file at path holds exactly once, with new. With tail, everything
@@ -25,7 +26,7 @@ type codexPassage struct {
 	path, old, new, tail string
 }
 
-// codexWord replaces old everywhere in the skills and in rules.md, or with path only in that file; at least
+// codexWord replaces old everywhere in the skills, the agents and rules.md, or with path only in that file; at least
 // one of them holds it. The hooks are not among them: their scripts are changed by other units.
 type codexWord struct{ old, new, path string }
 
@@ -102,7 +103,17 @@ const (
 	codexReading    = "skills/procedure-learning/references/reading.md"
 	codexContracts  = "skills/_shared/pre-sdd-contracts.md"
 	codexAsk        = "hooks/ask.sh"
+	codexAuditor    = "agents/auditor.md"
+	codexBuilder    = "agents/builder.md"
+	codexReviewer   = "agents/reviewer.md"
+	codexVerifier   = "agents/verifier.md"
 )
+
+// codexBuilderStop asks of a brief what the guard does (engine/workspec): the line that hooks/builder-mode.md
+// and the warning of the guard name, also to fix ledger ids, for which the guard has no other case.
+const codexBuilderStop = "When your brief does not hold exactly one line `" + workspec.SpecLine + "` (`<wiki>` is `" + brand.OldWikiDir + "` or `" +
+	brand.WikiDir + "`, the folder of the project's wiki) that cites a row of the `## Units` table of that spec, do no work: change nothing " +
+	"and return the envelope with status `blocked`, saying that the brief needs that line. A launch that fixes confirmed ledger ids needs it too."
 
 var codexPassages = []codexPassage{
 	{path: "rules.md", old: "in `~/.claude/CLAUDE.md` and a project's own rules, in its `CLAUDE.md` or `.claude/rules/`, add to these and win over them; the hooks that ask before heavy actions ask anyway.",
@@ -269,6 +280,31 @@ var codexPassages = []codexPassage{
 	{path: "hooks/adopt.sh", old: "run " + slash + "audit to adopt this project, or " + slash + "define to start", new: "run " + dollar + "audit to adopt this project, or " + dollar + "define to start"},
 	{path: "hooks/adopt.sh", old: "has no audit yet: run " + slash + "audit.", new: "has no audit yet: run " + dollar + "audit."},
 	{path: codexContracts, old: "`inception-pipeline` is not one of them", new: "The inception pipeline is not one of them"},
+
+	// The auditor reads the wiki only (trysm-codex-11), with the shell, which is how Codex reads.
+	{path: codexAuditor, old: "of one part of the audit (wiki, setup, or tools). Use it from the skill `audit`, to read one part of what sets up Claude in a project and return",
+		new: "of a project's wiki for the audit. Use it from the skill `audit`, to check the wiki against the code and return"},
+	{path: codexAuditor, old: "You explore one part of the audit. The brief names the part (wiki, setup, or tools), the steps to follow, and the format of the findings.",
+		new: "You explore the wiki for the audit. The brief gives the steps to follow and the format of the findings."},
+	{path: codexAuditor, old: "Read the files of your part with ONE command", new: "Read the files with ONE command"},
+	{path: codexAuditor, old: "read the whole part before you check anything. List files with the Glob tool and give the command only quoted paths that Glob or an earlier result listed",
+		new: "read them all before you check anything. Give the command only quoted paths that an earlier result listed"},
+	{path: codexAuditor, old: "read what it did not print with the Read tool. Check statements against the code with one Grep tool call of several",
+		new: "print the rest with another command. Check statements against the code with one search command of several"},
+	{path: codexAuditor, old: "such as a limit passed, a definition missing, or a server that does not connect, gives its quote with file and line, and the number or the limit.",
+		new: "such as a definition missing, gives its quote with file and line."},
+
+	// The guard cannot read an encrypted launch, so the builder holds itself to the line (trysm-codex-8); and
+	// Codex loads no skill for an agent.
+	{path: codexBuilder, old: "Do the work yourself; never launch sub-agents.\n",
+		new: "Do the work yourself; never launch sub-agents.\n" + codexBuilderStop + "\n"},
+	{path: codexBuilder, old: "Follow the `test-first` skill and report", new: "Before your first change, read the skill `" + dollar + "test-first` and follow it. Report"},
+
+	// Nothing keeps AGENTS.md from an agent of Codex, and the reviewer reads with the shell (trysm-codex-21).
+	{path: codexReviewer, old: ", since it does not read CLAUDE.md)", new: ")"},
+	{path: codexReviewer, old: ", since you do not read CLAUDE.md.", new: "."},
+	{path: codexReviewer, old: "Never edit, run, or delegate.", new: "Never edit or delegate, and run only commands that read."},
+	{path: codexVerifier, old: ", since it does not read CLAUDE.md)", new: ")"},
 	// The guard of Codex cannot read an encrypted launch, and lets it go on (trysm-codex-8).
 	{path: "hooks/builder-mode.md", old: "launch the agent `" + brand.Name + ":builder`, not the `builder` of another plugin:", new: "launch the agent `" + brand.Name + "-builder`, not another `builder`:"},
 	{path: "hooks/builder-mode.md", old: "which denies a launch whose prompt lacks", new: "which denies a launch whose message it can read and that lacks"},
@@ -310,7 +346,7 @@ func codexTexts(files []File) error {
 	for _, w := range codexWords {
 		found := false
 		for i, f := range files {
-			if f.Path != "rules.md" && !strings.HasPrefix(f.Path, "skills/") || w.path != "" && f.Path != w.path {
+			if f.Path != "rules.md" && !strings.HasPrefix(f.Path, "skills/") && !strings.HasPrefix(f.Path, "agents/") || w.path != "" && f.Path != w.path {
 				continue
 			}
 			if bytes.Contains(f.Content, []byte(w.old)) {
@@ -323,7 +359,7 @@ func codexTexts(files []File) error {
 		case w.path != "":
 			problems = append(problems, fmt.Errorf("%s does not hold the text %q", w.path, w.old))
 		default:
-			problems = append(problems, fmt.Errorf("no skill and not rules.md holds the text %q", w.old))
+			problems = append(problems, fmt.Errorf("no skill, no agent and not rules.md holds the text %q", w.old))
 		}
 	}
 	for path, pairs := range held {
