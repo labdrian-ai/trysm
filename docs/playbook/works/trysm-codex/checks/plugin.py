@@ -9,8 +9,8 @@ another). It makes a marketplace in a new temporary folder with a copy of the pl
 `hooks/list` and `skills/list`. Codex gets a HOME, a CODEX_HOME and a CLAUDE_CONFIG_DIR of its own in
 that folder and no network. It exits 1 unless the installed tree equals the repository's, Codex gives no
 warning and no error, the hooks listed are exactly those of hooks/shell.json and hooks/engine.json, and
-the skills listed as trysm:<name> are the folders of skills/ with a SKILL.md, less _shared, permissions
-and update. The temporary folder is left in place; its path is printed.
+the skills listed as trysm:<name> are the folders of skills/ with a SKILL.md, less _shared, permissions,
+presets and update. The temporary folder is left in place; its path is printed.
 """
 import collections
 import hashlib
@@ -27,7 +27,7 @@ import threading
 
 REPO = pathlib.Path(__file__).resolve().parents[5]
 PLUGIN = REPO / 'plugins/trysm-codex'
-NOT_SKILLS = {'_shared', 'permissions', 'update'}
+NOT_SKILLS = {'_shared', 'permissions', 'presets', 'update'}
 WAIT = 120  # seconds, for each command and each answer
 BWRAP = os.environ.get('BWRAP') or shutil.which('bwrap')
 CODEX, NODE = shutil.which('codex'), shutil.which('node')

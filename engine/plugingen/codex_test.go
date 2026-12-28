@@ -30,16 +30,19 @@ func codexPlanned(t *testing.T) map[string]plugingen.File {
 	return out
 }
 
-// The folder holds what the Claude Code one holds, byte for byte, but what Codex has no place for.
+// The folder holds what the Claude Code one holds, but what Codex has no place for; a file the table of texts
+// does not touch is byte for byte that of the other.
 func TestTheCodexPluginHoldsTheFilesOfTheClaudePluginButThoseCodexCannotUse(t *testing.T) {
 	claude, codex := planned(t), codexPlanned(t)
 	leftOut := func(path string) bool {
-		for _, prefix := range []string{"agents/", "output-styles/", "skills/permissions/", "skills/update/"} {
+		for _, prefix := range []string{"agents/", "output-styles/", "skills/permissions/", "skills/presets/", "skills/update/"} {
 			if strings.HasPrefix(path, prefix) {
 				return true
 			}
 		}
-		return slices.Contains([]string{"skills/_shared/SKILL.md", "hooks/hooks.json", "hooks/capture.sh"}, path)
+		return slices.Contains([]string{"skills/_shared/SKILL.md", "hooks/hooks.json", "hooks/capture.sh",
+			"scripts/dialog-table.sh", "scripts/import-dialogs.sh", "scripts/presets.sh", "scripts/redact.sed",
+			"scripts/settings-write.sh", "scripts/startup-context.sh"}, path)
 	}
 	var want, have []string
 	for path := range claude {
@@ -59,13 +62,16 @@ func TestTheCodexPluginHoldsTheFilesOfTheClaudePluginButThoseCodexCannotUse(t *t
 	if _, ok := codex["skills/_shared/minimalism-contract.md"]; !ok {
 		t.Error("the other files of _shared are gone")
 	}
-	for path, f := range codex {
-		of, shared := claude[path]
-		if !shared || path == "hooks/fetch-engine.sh" {
-			continue
-		}
-		if !reflect.DeepEqual(f, of) {
+	// The hooks in shell are changed by another unit, and these hold no Claude Code text to replace.
+	for _, path := range []string{"LICENSE", "NOTICE", "hooks/ask.sh", "hooks/commit-check.sh", "hooks/lib.sh", "hooks/session-start.sh",
+		"hooks/ask-first.md", "scripts/check-wiki.sh", "scripts/wiki-dir.sh", "skills/go-testing/SKILL.md"} {
+		if of, ok := claude[path]; !ok || !reflect.DeepEqual(codex[path], of) {
 			t.Errorf("%s differs from the one of the Claude Code plugin", path)
+		}
+	}
+	for path, f := range codex {
+		if of, shared := claude[path]; shared && f.Executable != of.Executable {
+			t.Errorf("%s: executable %v, want %v", path, f.Executable, of.Executable)
 		}
 	}
 }

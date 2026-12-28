@@ -2,7 +2,7 @@ package plugingen
 
 // The plugin for Codex CLI, plugins/trysm-codex/ (trysm-codex-10): the files of the Claude Code plugin less
 // those Codex has no use for, with hooks files and a manifest of its own. The texts are those of the Claude
-// Code plugin.
+// Code plugin with the table of codex_texts.go applied.
 
 import (
 	"bytes"
@@ -19,12 +19,14 @@ const CodexDir = Dir + "-codex"
 const codexManifestDir = ".codex-plugin"
 
 // codexLeftOut are the files and, with a trailing slash, the folders of the Claude Code plugin that the one
-// for Codex does not hold: a plugin of Codex cannot carry agents and has no output style, the two skills only
-// handle what is Claude Code's, Codex lists _shared/SKILL.md as a skill, and capture.sh runs on a tool Codex
-// has not. The hooks files are its own.
+// for Codex does not hold: a plugin of Codex cannot carry agents and has no output style; permissions, presets
+// and update only handle what is Claude Code's (trysm-codex-11); Codex lists _shared/SKILL.md as a skill;
+// capture.sh runs on a tool Codex has not; and the scripts served only what is cut. The hooks files are its own.
 var codexLeftOut = []string{
-	"agents/", "output-styles/", "skills/permissions/", "skills/update/",
+	"agents/", "output-styles/", "skills/permissions/", "skills/presets/", "skills/update/",
 	"skills/_shared/SKILL.md", "hooks/capture.sh", claudeHooksFile,
+	"scripts/dialog-table.sh", "scripts/import-dialogs.sh", "scripts/presets.sh", "scripts/redact.sed",
+	"scripts/settings-write.sh", "scripts/startup-context.sh",
 }
 
 // CodexFiles are the files the generator writes for the plugin for Codex, in the order of their paths.
@@ -51,5 +53,8 @@ func CodexFiles(repoRoot string) ([]File, error) {
 		files = append(files, f)
 	}
 	slices.SortFunc(files, byPath)
+	if err := codexTexts(files); err != nil {
+		return nil, err
+	}
 	return files, nil
 }

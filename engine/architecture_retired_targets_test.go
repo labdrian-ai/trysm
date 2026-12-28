@@ -40,6 +40,7 @@ var servesCodex = map[string]string{
 	"cmd/plugin_generate.go":              "the verb writes the plugin for Codex",
 	"plugingen/codex.go":                  "writes the plugin for Codex",
 	"plugingen/codex_test.go":             "tests the plugin for Codex",
+	"plugingen/codex_texts.go":            "the table of texts of the plugin for Codex",
 	"plugingen/plugingen_test.go":         "its fixture repository holds the manifest of the plugin for Codex",
 	"settings/plugin_hooks_codex.go":      "the hooks of the plugin for Codex",
 	"settings/plugin_hooks_codex_test.go": "tests the hooks of the plugin for Codex",
