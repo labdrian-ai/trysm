@@ -774,7 +774,9 @@ engine plugin-generate [--check]
     `engine/plugingen/codex_texts.go`: what is of Claude Code is replaced or cut, and the generator fails when a text of
     the table is not where the table says. It also fails when the end of a file that the table cuts is not the one that was
     cut. Of the front matter of a skill it keeps `name`, `description`, `license` and `metadata`; a skill with
-    `disable-model-invocation: true` gets `agents/openai.yaml`, so that Codex does not invoke it on its own.
+    `disable-model-invocation: true` gets `agents/openai.yaml`, so that Codex does not invoke it on its own. It fails too on
+    a front matter that is not closed, holds a blank line or a comment, or gives that key another value than `true` or
+    `false`, and on a skill with an `agents/openai.yaml` of its own.
     Its manifest is `.codex-plugin/plugin.json`,
     written by hand like that of the other plugin, and names two hooks files that the generator writes: `hooks/shell.json`,
     for the hooks that run a shell script or print a file, and `hooks/engine.json`, for those that run the engine. It leaves
