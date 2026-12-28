@@ -1,0 +1,172 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "bfba846dfb37901b1a45b2c0e5dc1f35179eb795",
+    "head": "a135d68c64048c992af106fd2c54d1e0f458a3cb",
+    "diff_sha256": "1bd7aff85517c3a9e65c9baa326d3df0697f632ff3304e4eda589cb18bfcd1bd",
+    "paths": [
+      ".github/workflows/ci.yml",
+      ".gitignore",
+      "docs/playbook/skills.md",
+      "docs/playbook/technology.md",
+      "tools/codex-sim/README.md",
+      "tools/codex-sim/client.go",
+      "tools/codex-sim/fake_test.go",
+      "tools/codex-sim/go.mod",
+      "tools/codex-sim/live_test.go",
+      "tools/codex-sim/main.go",
+      "tools/codex-sim/main_test.go",
+      "tools/codex-sim/run.go",
+      "tools/codex-sim/run_test.go",
+      "tools/codex-sim/script.go",
+      "tools/codex-sim/script_test.go",
+      "tools/codex-sim/server.go",
+      "tools/codex-sim/server_test.go",
+      "tools/codex-sim/session_test.go",
+      "tools/codex-sim/testdata/approvals.json"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "bfba846dfb37901b1a45b2c0e5dc1f35179eb795",
+      "head": "a135d68c64048c992af106fd2c54d1e0f458a3cb",
+      "diff_sha256": "1bd7aff85517c3a9e65c9baa326d3df0697f632ff3304e4eda589cb18bfcd1bd"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        ".github/workflows/ci.yml",
+        ".gitignore",
+        "docs/playbook/skills.md",
+        "docs/playbook/technology.md",
+        "tools/codex-sim/README.md",
+        "tools/codex-sim/client.go",
+        "tools/codex-sim/fake_test.go",
+        "tools/codex-sim/go.mod",
+        "tools/codex-sim/live_test.go",
+        "tools/codex-sim/main.go",
+        "tools/codex-sim/main_test.go",
+        "tools/codex-sim/run.go",
+        "tools/codex-sim/run_test.go",
+        "tools/codex-sim/script.go",
+        "tools/codex-sim/script_test.go",
+        "tools/codex-sim/server.go",
+        "tools/codex-sim/server_test.go",
+        "tools/codex-sim/session_test.go",
+        "tools/codex-sim/testdata/approvals.json"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "tools/codex-sim/run.go:503-536",
+        "severity": "WARNING",
+        "claim": "killDescendants kills every child of the simulator process, including children it had before the run started. A process keeps its children across exec, so a caller that starts something and then execs codex-sim hands it children that are not of the session. Failing case with -allow-network, or on a loopback-only machine, where the command does not move under bwrap: `sh -c 'server & exec codex-sim run -allow-network ...'`. A bash redirection such as `2> >(tee log)` should do the same, since bash forks the tee from the process that becomes the command. The deferred killDescendants in prepare() sends SIGKILL to that server or tee before Codex even starts. This breaks the criterion that no signal reaches a process that does not descend from the session. TestRunSignalsNothingThatIsNotItsDescendant only covers a process whose parent is the test, not one the simulator inherited. Recording the children present before the first exec and leaving them out would close it.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/run.go:519-536 (selects by parent pid only)",
+          "tools/codex-sim/run.go:512-515 (SIGKILL to each one)",
+          "tools/codex-sim/run.go:291 (runs in prepare, before the session starts)",
+          "tools/codex-sim/session_test.go:129-152 (the bystander is a child of the test, not of the simulator)"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "tools/codex-sim/run.go:457-494",
+        "severity": "WARNING",
+        "claim": "A turn that starts after the last settle period and never completes leaves no failure, so the record can say OK. Once drive() returns finished=true, session() still passes late messages to handle(), and a turn/started adds the thread to c.active, but nothing looks at c.active when Codex has ended. Failing case: an agent starts its turn just as the settle time expires, its model request takes the last scripted response of child:1, then stdin closes and Codex exits 0 with that turn cut off. Every response is used, the exit is success, no turn/completed arrives, and record.json says ok:true with no status for that thread. The check of a child's status (6216f175fc59-4 F1) only works when turn/completed is received. A non-empty c.active after the loop should be a failure.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/run.go:466-494 (late lines are handled, c.active is never checked)",
+          "tools/codex-sim/client.go:194-198 (turn/started only marks the thread active)",
+          "tools/codex-sim/run.go:197-207 (OK depends only on Failures)",
+          "codex-rs/app-server/src/lib.rs:1215-1219 and 1366-1376 (when stdio closes, the main loop ends and the threads are shut down)"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "tools/codex-sim/client.go:222-252",
+        "severity": "WARNING",
+        "claim": "After stdin is closed, a request of Codex can still be recorded as expected and accepted although no answer is sent. answer() drops the script's approvals only when over() is true, and over() turns false again as soon as a late turn/started makes c.active non-empty. Failing case: after finished=true a turn/started of an agent arrives, followed by its approval request, and the script still holds a matching accept entry. The entry is marked used, the record gets expected:true, decision accept and a response, send() returns without writing because c.closed is set, and unasked() reports nothing. If Codex then exits 0, the run is OK with an approval that was never delivered. This contradicts the README line that any request after the last turn is over is refused and fails the run, whatever the entries say. answer() should also test c.closed.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/client.go:87-89 (over() needs an empty c.active)",
+          "tools/codex-sim/client.go:223-236",
+          "tools/codex-sim/client.go:56-59 (send does nothing once closed)",
+          "tools/codex-sim/README.md:68",
+          "tools/codex-sim/session_test.go:267-284 (tests only requests with no late turn/started)"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "tools/codex-sim/run.go:95-99",
+        "severity": "WARNING",
+        "claim": "The simulator adopts every orphan of the session but reaps none until Codex has ended, so during the session each orphan that exits stays a zombie. Before the subreaper, init or the bwrap reaper collected them. A zombie still answers kill(pid, 0) and keeps its process group visible. Failing case: a hook or an accepted command that stops a double-forked process and waits with `while kill -0 $pid` never sees it go, and the run ends in the timeout. Codex is affected too: when it stops an MCP server whose wrapper exits first, wait_for_process_group_exit polls the group with signal 0 and spends its whole grace period on the zombie, which uses up part of the 5s that session() allows before it kills Codex and fails the run. The simulator therefore changes the behaviour it is meant to measure.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/run.go:95-99",
+          "tools/codex-sim/run.go:444-452 (the first reaping during a session comes after cmd.Wait returns)",
+          "codex-rs/utils/pty/src/process_group.rs:291-316 (its comment says an unreaped zombie keeps the group visible)",
+          "codex-rs/rmcp-client/src/stdio_server_launcher.rs:657-662"
+        ]
+      },
+      {
+        "id": "F5",
+        "location": "tools/codex-sim/run.go:75-85",
+        "severity": "SUGGESTION",
+        "claim": "The folder check resolves `..` by text, before links are followed, so two paths through a symbolic link get past it. (1) thread.cwd: with `-work link`, where link points to ~/a/work, and `\"cwd\": \"../../.codex\"`, the check looks beside the link and accepts, while Codex resolves a relative cwd from its real current directory and starts the thread in ~/.codex. (2) -out: with `-out link/../x`, where link points to ~/.codex/sub, the check looks at the cleaned path, but os.MkdirAll receives the raw path and the kernel creates ~/.codex/x. README says these folders are refused `also through a symbolic link`. Resolving the links of the base before joining, and cleaning o.Out once at the start, would close both. The tests cover only links with no `..` after them.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/run.go:75-85",
+          "tools/codex-sim/run.go:114 (MkdirAll on the raw o.Out)",
+          "tools/codex-sim/run.go:230-244 (filepath.Abs cleans before EvalSymlinks)",
+          "codex-rs/app-server/src/request_processors.rs:635-641",
+          "codex-rs/utils/absolute-path/src/absolutize.rs:14-20 (a relative path starts at env::current_dir)"
+        ]
+      },
+      {
+        "id": "F6",
+        "location": "tools/codex-sim/client.go:194-198",
+        "severity": "SUGGESTION",
+        "claim": "The race check for unnamed agents only sees turns that overlap, so a swap without overlap is still reported as OK. If one model response launches T1 and T2, and T2 starts, asks the model and completes before the turn/started of T1 arrives, then T2 is child:1 and T1 is child:2. c.together stays empty, both lists are used and the run passes with the answers given to the wrong agents, the case of 6216f175fc59-4 F10. It needs T1 to start later than a whole turn of T2, which was not shown to happen.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/client.go:194-200",
+          "tools/codex-sim/client.go:279-288",
+          "tools/codex-sim/server.go:72-83"
+        ]
+      },
+      {
+        "id": "F7",
+        "location": ".github/workflows/ci.yml:523-525",
+        "severity": "SUGGESTION",
+        "claim": "The regression test for the unlocked reads of the record (6216f175fc59-4 F7, 6216f175fc59-3 F5) says itself that it detects them with -race, but the CI job runs `go test ./... -cover` without -race. If m.close() or the Shutdown were removed, CI would fail only when the timing happens to change the counts or crash the map iteration. Adding -race to this job would make the check effective.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/workflows/ci.yml:523-525",
+          "tools/codex-sim/session_test.go:227-240"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read in full in the worktree: main.go, run.go, client.go, server.go, script.go, README.md, go.mod, testdata/approvals.json and all test files except session_test.go, which was read in full as a created file in fix-only.diff. Read the hunks of ci.yml, .gitignore, skills.md and technology.md in fix-range.diff.",
+      "Checked the named findings against the code. 6216f175fc59-4 F2, F4, F5, F6, F7, F8, F9, F12 and F15, and 6216f175fc59-3 F1, F2, F4, F5, F7 and F8, are closed for the cases they describe. What remains near 6216f175fc59-4 F1, F3 and F10, and near 6216f175fc59-3 F3 and F6, is in F2, F3, F5 and F6 here.",
+      "killDescendants: any living descendant has an ancestor that is a direct child and stays listed until this process reaps it, so an empty scan of a readable /proc means none is left; a pid it read cannot be reused before it reaps it. The one defect found in its scope is the inherited children (F1).",
+      "session(): after drive the loop keeps draining the reader, a kill at the limit or at the timeout leads to Wait, then killDescendants, then a read deadline, so it ends within a bounded time. No lock inversion was found between model.mu and the mutex of the record, and the request count and the names are read after m.close().",
+      "bwrap arguments: read only; --die-with-parent, --unshare-pid and --proc /proc agree with the README text on Ctrl-C and the missing record.",
+      "Codex source read: the shutdown of app-server when stdin closes, the resolution of a relative cwd, and the process group wait of the MCP launcher.",
+      "Not run: go build, go vet, go test, the race detector, bwrap, the live test and the failing cases above. This review is by reading only."
+    ]
+  }
+}

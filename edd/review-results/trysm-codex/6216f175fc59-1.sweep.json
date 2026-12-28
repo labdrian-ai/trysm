@@ -1,0 +1,36 @@
+{
+  "kind": "sweep",
+  "base": "bfba846dfb37901b1a45b2c0e5dc1f35179eb795",
+  "head": "6216f175fc5965243486799137dc4d6307fc43e8",
+  "diff_sha256": "753787b7bb5093efaab3864c8f978acf781dd133ef1c97efa5bcc85a020b23e2",
+  "outcome": "fired",
+  "t1": {
+    "deleted_or_renamed": [],
+    "removed_names": []
+  },
+  "t2": [
+    {
+      "tool": "errcheck",
+      "module": "tools/codex-sim",
+      "new": [
+        "fake_test.go: unchecked error: res.Body.Close()",
+        "run.go: unchecked error: child.Close()",
+        "run.go: unchecked error: defer f.Close()",
+        "run.go: unchecked error: defer os.RemoveAll(s.root)",
+        "run.go: unchecked error: defer server.Close()",
+        "run.go: unchecked error: defer stdout.Close()",
+        "run.go: unchecked error: file.Close()",
+        "run.go: unchecked error: os.RemoveAll(root)",
+        "run.go: unchecked error: server.Close()",
+        "run.go: unchecked error: stdin.Close()",
+        "server_test.go: unchecked error: defer res.Body.Close()",
+        "server_test.go: unchecked error: res.Body.Close()"
+      ]
+    }
+  ],
+  "t3": [],
+  "t4": {
+    "leftovers": [],
+    "orphaned_fixtures": []
+  }
+}

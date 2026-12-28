@@ -499,6 +499,31 @@ jobs:
         working-directory: tools/session-baseline
         run: go test ./... -cover
 
+  test-codex-sim:
+    name: Codex Simulator Tool
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: tools/codex-sim/go.mod
+
+      - name: Gofmt
+        working-directory: tools/codex-sim
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+
+      - name: Vet
+        working-directory: tools/codex-sim
+        run: go vet ./...
+
+      - name: Test
+        working-directory: tools/codex-sim
+        run: go test ./... -cover
+
   test-test-changed:
     name: Test Changed Tool
     runs-on: ubuntu-latest

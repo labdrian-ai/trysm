@@ -1,0 +1,123 @@
+{
+  "verdicts": [
+    {
+      "id": "F1",
+      "result": "reproduced",
+      "command": "head: in the scratch copy /tmp/claude-1000/s/862016324044/scratchpad/verify-TyZt/sim (tests v_test.go, fake extended in vfake_test.go): go test -run 'TestVF' -count=1 -v . (TestVF1); base: git ls-tree -r bfba846dfb37901b1a45b2c0e5dc1f35179eb795 -- tools/codex-sim | wc -l",
+      "output": "head: the fake child T1 takes its only response, then sends turn/completed with status failed. 'ok=true failures=[] turns=[\"completed\"]; record.json mentions the failed child: false; messages.jsonl does: true' --- PASS (each TestVF asserts the defect, so PASS means it was shown). base: 0 (path absent)",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F2",
+      "result": "reproduced",
+      "command": "head: go test -run 'TestVF' -count=1 -v . (TestVF2: builds codex-sim and runs it with -allow-network, a fake codex and \"turns\":[null]); base: git ls-tree -r bfba846dfb37901b1a45b2c0e5dc1f35179eb795 -- tools/codex-sim | wc -l",
+      "output": "head: 'exit: exit status 2; codex started: true; record.json: no such file or directory; panic: assignment to entry in nil map ... main.(*client).startTurn client.go:117 ... client.go:157 ... client.go:106' --- PASS. That killSession is not called was not observed separately. base: 0 (path absent)",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F3",
+      "result": "reproduced",
+      "command": "head: go test -run 'TestVF' -count=1 -v . (TestVF3: on stdin EOF the fake sends 3 approval requests and stays up 2 s); base: git ls-tree -r bfba846dfb37901b1a45b2c0e5dc1f35179eb795 -- tools/codex-sim | wc -l",
+      "output": "head: 'ok=true failures=[] approvals=0; late requests in messages.jsonl: 3 at the end, 1 one second into the window; any reply to them sent: false' --- PASS. The reader stopped after one line until Codex ended. Shown with the fake only; whether the real Codex sends requests in that window was not tried. base: 0 (path absent)",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F4",
+      "result": "reproduced",
+      "command": "head: go test -run 'TestVF' -count=1 -v . (TestVF4: the fake exits 7 on stdin EOF, or ignores EOF); base: git ls-tree -r bfba846dfb37901b1a45b2c0e5dc1f35179eb795 -- tools/codex-sim | wc -l",
+      "output": "head: 'exit7: took 0.1s ok=true failures=[]; exit status or kill in record.json: false' and 'ignore: took 5.1s ok=true failures=[]; exit status or kill in record.json: false' --- PASS. base: 0 (path absent)",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F5",
+      "result": "reproduced",
+      "command": "head: (a) go test -run 'TestVF' -count=1 -v . (TestVF5: the fake starts a setsid process without CODEX_SIM_SESSION); (b) real codex-cli 0.167.0 with its own PATH, HOME, CODEX_HOME, CLAUDE_CONFIG_DIR and GIT_SSH_COMMAND=false: /home/linuxbrew/.linuxbrew/bin/bwrap --unshare-net --dev-bind / / -- /tmp/claude-1000/s/862016324044/scratchpad/verify-TyZt/codex-sim run -timeout 6s -script mcp/script2.json -out mcp/out2 (config has an MCP server that execs 'sleep 60', and an accepted command sleeps 30 s); base: git ls-tree -r bfba846dfb37901b1a45b2c0e5dc1f35179eb795 -- tools/codex-sim | wc -l",
+      "output": "head (a): 'failures=[\"timeout after 2s: codex and its children were killed\"]; process outside the group without the marker alive 0.5s after run returned: true' and 'survivor holds stdout: run with a 2s timeout still blocked after 12s: true; it returned once the test killed the survivor' --- PASS. head (b): 'timeout after 6s: codex and its children were killed', exit 1; 1 s later ps showed '1393415 1 1393415 S sleep 60' (ppid 1, own group), and CODEX_SIM_SESSION was absent from the server's env; I killed it by pid. The blocked stdout was shown only with the fake. The shell_environment_policy variant was not run. Disclosure: before these runs I ran 'codex --version' once without the isolated HOME/CODEX_HOME and outside bwrap, against the prompt's rule. I did not check whether it touched ~/.codex. base: 0 (path absent)",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F6",
+      "result": "reproduced",
+      "command": "head: /home/linuxbrew/.linuxbrew/bin/bwrap --unshare-user --unshare-pid --cap-add ALL --dev-bind / / --proc /proc -- sh -c 'mount -t proc proc /proc; VF6=1 exec ../plain.test -test.run TestVF6 -test.v'; base: git ls-tree -r bfba846dfb37901b1a45b2c0e5dc1f35179eb795 -- tools/codex-sim | wc -l",
+      "output": "head: 'codex pid 18; reaped and group empty: true', 'unrelated process started by the test got pid and group 18, no session marker', 'unrelated process ended after 5.0s: signal: killed' --- PASS. The pid reuse was forced by writing ns_last_pid in a private pid namespace; natural reuse on a host was not observed. The window was seconds long, not short, because a marker-less process held stdout after Codex exited (the F5 case), so the timeout killed -pid long after the reap. The smaller race in the /proc scan was not run. base: 0 (path absent)",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F7",
+      "result": "reproduced",
+      "command": "head: go test -race -c -o ../race.test . ; ../race.test -test.run 'TestVF7a$' -test.count=60 (all requests come from the fake codex, 200 at once with 900 KB metadata) ; ../race.test -test.run 'TestVF7b$' -test.count=15 (requests come from the test process, large metadata) ; the same without -race, count 200 and 40; base: git ls-tree -r bfba846dfb37901b1a45b2c0e5dc1f35179eb795 -- tools/codex-sim | wc -l",
+      "output": "head 7a: exit 1, 3 'WARNING: DATA RACE': rec.Requests (write run.go:134, read by json.Marshal at run.go:186) and the failures (write run.go:122). An earlier 10-run pass also printed counts such as 'requests=7 failures=5', where some refused requests are missing from the failures. head 7b: 3 'WARNING: DATA RACE', including 'Write ... runtime.mapassign_faststr (*model).threadName server.go:62' against 'Previous read ... runtime.mapIterStart run.go:178'; that run was cut by its 50 s limit (exit 124) after the reports. The map race was seen only when the requests came from a process that is not killed with Codex. Without -race, 240 runs exited 0 with no 'fatal error', so the crash and the lost record.json were not observed. base: 0 (path absent)",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F8",
+      "result": "reproduced",
+      "command": "head: go test -run 'TestVF' -count=1 -v . (TestVF8: runs the built command in default mode on this host, with /home/linuxbrew/.linuxbrew/bin first on PATH and -timeout 8s, then sends SIGTERM to the original pid); base: git ls-tree -r bfba846dfb37901b1a45b2c0e5dc1f35179eb795 -- tools/codex-sim | wc -l",
+      "output": "head: 'original pid runs .../bubblewrap/0.11.2/bin/bwrap; the inner simulator is another pid: true', 'original pid after SIGTERM: signal: terminated; 2s later inner codex-sim alive: true, codex alive: true', 'inner run ended by itself with [\"timeout after 8s: codex and its children were killed\"]; left alive: false false' --- PASS. base: 0 (path absent)",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F9",
+      "result": "reproduced",
+      "command": "head: go test -run 'TestVF' -count=1 -v . (TestVF9: T0 and T1 both start a fileChange item with id p1, then T0 asks for approval; the script accepts only 'child-file'); base: git ls-tree -r bfba846dfb37901b1a45b2c0e5dc1f35179eb795 -- tools/codex-sim | wc -l",
+      "output": "head: 'ok=true failures=[]; answer to the change of T0 (main-file): accept; approval params={\"itemId\":\"p1\",\"threadId\":\"T0\"} item={\"changes\":[{\"path\":\"child-file\"}],\"id\":\"p1\",\"type\":\"fileChange\"}' --- PASS. Shown with the fake; two pending changes with one call_id were not driven through the real Codex. base: 0 (path absent)",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F10",
+      "result": "reproduced",
+      "command": "head: go test -run 'TestVF' -count=1 -v . (TestVF10: two children, both with agent_name /root, whose first requests are forced into each order); base: git ls-tree -r bfba846dfb37901b1a45b2c0e5dc1f35179eb795 -- tools/codex-sim | wc -l",
+      "output": "head: 'first requests in order T1,T2: ok=true failures=[]; T1 got child:1 answer-one' and 'first requests in order T2,T1: ok=true failures=[]; T1 got child:2 answer-two' --- PASS. The order was forced by the fake; the race between two children of the real Codex was not run. base: 0 (path absent)",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F11",
+      "result": "reproduced",
+      "command": "head: go test -run 'TestVF' -count=1 -v . (TestVF11: lists agent:/root/kid and child:1; the listed child asks first); base: git ls-tree -r bfba846dfb37901b1a45b2c0e5dc1f35179eb795 -- tools/codex-sim | wc -l",
+      "output": "head: 'listed child first: 200; unlisted child second: 400; failures=[\"request 2 (thread child:2, agent /root, POST /v1/responses): no step left in the script\"]' --- PASS. base: 0 (path absent)",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F12",
+      "result": "reproduced",
+      "command": "head: go test -run 'TestVF' -count=1 -v . (TestVF12: the codex command is a shell wrapper that starts a child and waits on --version; -timeout 1s); base: git ls-tree -r bfba846dfb37901b1a45b2c0e5dc1f35179eb795 -- tools/codex-sim | wc -l",
+      "output": "head: 'exit code 2 stdout \"\" stderr \"codex-sim: .../codex --version: signal: killed\"; child of codex alive: true; record.json: no such file or directory' --- PASS. A shell wrapper stood in for the npm launcher; the real launcher was not made to hang. base: 0 (path absent)",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F13",
+      "result": "not-reproduced",
+      "command": "head: /home/linuxbrew/.linuxbrew/bin/bwrap --unshare-net --dev-bind / / -- bat -pp /proc/net/dev ; rg '^(ipip|sit|ip_gre|ip6_tunnel|ip_tunnel|ip_vti|tunnel4) ' /proc/modules ; bat -pp /proc/sys/net/core/fb_tunnels_only_for_init_net ; go test -run 'TestVF' -count=1 -v . (TestVF13, emulation); base: git ls-tree -r bfba846dfb37901b1a45b2c0e5dc1f35179eb795 -- tools/codex-sim | wc -l",
+      "output": "head: the trigger did not occur on this host. The new namespace lists only 'lo', no tunnel module is loaded, and fb_tunnels_only_for_init_net is 0. I did not load a kernel module to force it. With injected interfaces [lo tunl0], the command logic did repeat: 'emulated interfaces [lo tunl0]: wrapped 20 times, exit 2', where 20 is the limit set by the test. That shows the loop only if such a device exists. base: 0 (path absent)",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F14",
+      "result": "reproduced",
+      "command": "head: go test -run 'TestVF' -count=1 -v . (TestVF14: a prepared -codex-home, a script with config, and -out under a read-only folder, then a rerun with a good -out); base: git ls-tree -r bfba846dfb37901b1a45b2c0e5dc1f35179eb795 -- tools/codex-sim | wc -l",
+      "output": "head: 'first run: mkdir .../ro/out: permission denied; config.toml left behind: true; corrected rerun: the script has \"config\" and config.toml cannot be created: open .../ch/config.toml: file exists' --- PASS. base: 0 (path absent)",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F15",
+      "result": "reproduced",
+      "command": "head: go test -run 'TestVF' -count=1 -v . (TestVF15: HOME is a temporary folder with a .codex, and -out is $HOME/.codex/run1); base: git ls-tree -r bfba846dfb37901b1a45b2c0e5dc1f35179eb795 -- tools/codex-sim | wc -l",
+      "output": "head: '-out $HOME/.codex/run1: ok=true, wrote [codex.stderr messages.jsonl record.json requests.jsonl]' --- PASS. base: 0 (path absent)",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F16",
+      "result": "reproduced",
+      "command": "head: go test -run 'TestVF' -count=1 -v . (TestVF16: a script with two \"main\" lists and two \"approvals\" fields); base: git ls-tree -r bfba846dfb37901b1a45b2c0e5dc1f35179eb795 -- tools/codex-sim | wc -l",
+      "output": "head: 'ok=true failures=[] requests=1; earlier main steps played: false' --- PASS. base: 0 (path absent)",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F17",
+      "result": "reproduced",
+      "command": "head: go test -run 'TestVF' -count=1 -v . (TestVF17: 'contains' equal to a command with quotes, and 'contains' that only matches cwd); base: git ls-tree -r bfba846dfb37901b1a45b2c0e5dc1f35179eb795 -- tools/codex-sim | wc -l",
+      "output": "head: contains = the exact command echo \"x\" gives 'ok=false failures=[\"unexpected request item/commandExecution/requestApproval: ...\" \"approval 1 ... was not asked for\"]'; contains = build with params {\"command\":\"rm -r data\",\"cwd\":\"/srv/build\"} gives 'ok=true decision=accept' --- PASS. Backslash and newline were not run. base: 0 (path absent)",
+      "base_result": "not-reproduced"
+    }
+  ]
+}

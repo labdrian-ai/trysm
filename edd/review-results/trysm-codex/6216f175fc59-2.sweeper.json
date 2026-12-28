@@ -1,0 +1,70 @@
+{
+  "kind": "sweeper",
+  "base": "bfba846dfb37901b1a45b2c0e5dc1f35179eb795",
+  "head": "6216f175fc5965243486799137dc4d6307fc43e8",
+  "diff_sha256": "753787b7bb5093efaab3864c8f978acf781dd133ef1c97efa5bcc85a020b23e2",
+  "sweep": "6216f175fc59-1.sweep.json",
+  "commit": null,
+  "candidates": [
+    {
+      "candidate": "T2 errcheck tools/codex-sim: fake_test.go: unchecked error: res.Body.Close()",
+      "disposition": "live",
+      "evidence": "fake_test.go:136 closes the fake Codex's HTTP response body after the scanner has read it. It is test code, and the items are already collected, so a lost close error cannot change them."
+    },
+    {
+      "candidate": "T2 errcheck tools/codex-sim: run.go: unchecked error: child.Close()",
+      "disposition": "live",
+      "evidence": "run.go:411 and :414 close the parent's copy of the pipe's write end, after a failed or a successful cmd.Start. The parent writes nothing through it, so no data can be lost, and the close is what lets the reader reach EOF."
+    },
+    {
+      "candidate": "T2 errcheck tools/codex-sim: run.go: unchecked error: defer f.Close()",
+      "disposition": "finding",
+      "evidence": "Low severity, found by reading the code and not reproduced. run.go:106 closes requests.jsonl, messages.jsonl and codex.stderr, which are files written as part of the run's output. Encode errors are recorded at run.go:121-122, but a write error that the filesystem reports only at close (possible on NFS or FUSE under -out) is lost. record.json is written at run.go:190, before these defers run, so it could say ok:true beside an incomplete log. codex.stderr is written by the child process itself. No error handling was added, because a sweep only removes."
+    },
+    {
+      "candidate": "T2 errcheck tools/codex-sim: run.go: unchecked error: defer os.RemoveAll(s.root)",
+      "disposition": "live",
+      "evidence": "run.go:92 removes the session's temporary folder when Keep is not set. A failure leaves files in the temporary directory and changes neither the run's outcome nor the files under -out."
+    },
+    {
+      "candidate": "T2 errcheck tools/codex-sim: run.go: unchecked error: defer server.Close()",
+      "disposition": "live",
+      "evidence": "run.go:147 closes the local model server if run panics before the explicit close at run.go:164. There is no return between those two lines, and on the normal path it is a second, harmless close. A lost error cannot change the record."
+    },
+    {
+      "candidate": "T2 errcheck tools/codex-sim: run.go: unchecked error: defer stdout.Close()",
+      "disposition": "live",
+      "evidence": "run.go:408 closes the read end of Codex's stdout pipe. session drains the lines channel (run.go:453-454) before it returns, and a close error on a read end loses no data."
+    },
+    {
+      "candidate": "T2 errcheck tools/codex-sim: run.go: unchecked error: file.Close()",
+      "disposition": "live",
+      "evidence": "run.go:70 closes the script, which was opened read-only with os.Open and already parsed by readScript. The readScript error is checked at run.go:71."
+    },
+    {
+      "candidate": "T2 errcheck tools/codex-sim: run.go: unchecked error: os.RemoveAll(root)",
+      "disposition": "live",
+      "evidence": "run.go:264 is best-effort cleanup inside prepare when it is already returning an error. That original error still reaches the caller, and no record is produced."
+    },
+    {
+      "candidate": "T2 errcheck tools/codex-sim: run.go: unchecked error: server.Close()",
+      "disposition": "live",
+      "evidence": "run.go:164 stops the loopback model server after s.session has returned. Its error concerns closing the server's sockets, not anything written to the record or the logs."
+    },
+    {
+      "candidate": "T2 errcheck tools/codex-sim: run.go: unchecked error: stdin.Close()",
+      "disposition": "live",
+      "evidence": "run.go:431 signals EOF to Codex once c.drive has returned. If Codex does not exit after a finished session, the 5 second wait at run.go:433-437 and kill() at run.go:452 end it anyway, so the outcome does not depend on the close error."
+    },
+    {
+      "candidate": "T2 errcheck tools/codex-sim: server_test.go: unchecked error: defer res.Body.Close()",
+      "disposition": "live",
+      "evidence": "server_test.go:25 closes a response body in the post test helper. io.ReadAll reads the body and its error is checked at server_test.go:26-29."
+    },
+    {
+      "candidate": "T2 errcheck tools/codex-sim: server_test.go: unchecked error: res.Body.Close()",
+      "disposition": "live",
+      "evidence": "server_test.go:150 closes the body of the GET /v1/models response, which the test does not read. The assertions use res.StatusCode, the failures, the request count and m.unused()."
+    }
+  ]
+}

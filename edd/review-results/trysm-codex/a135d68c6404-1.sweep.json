@@ -1,0 +1,34 @@
+{
+  "kind": "sweep",
+  "base": "615029a3c4a0235b170fb3984ed0f6716a75224c",
+  "head": "a135d68c64048c992af106fd2c54d1e0f458a3cb",
+  "diff_sha256": "54e3a22c1ba665a1d01804a9ec0bd4e3c8b01c50d890ed3eb2c7a7ca8475b6ae",
+  "outcome": "fired",
+  "t1": {
+    "deleted_or_renamed": [],
+    "removed_names": [
+      {
+        "name": "fakeEnv",
+        "hits": [
+          "tools/test-changed/main_test.go"
+        ]
+      }
+    ]
+  },
+  "t2": [
+    {
+      "tool": "errcheck",
+      "module": "tools/codex-sim",
+      "new": [
+        "fake_test.go: unchecked error: os.Stdout.Close()",
+        "fake_test.go: unchecked error: res.Body.Close()",
+        "session_test.go: unchecked error: <-returned"
+      ]
+    }
+  ],
+  "t3": [],
+  "t4": {
+    "leftovers": [],
+    "orphaned_fixtures": []
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "kind": "sweeper",
+  "base": "615029a3c4a0235b170fb3984ed0f6716a75224c",
+  "head": "a135d68c64048c992af106fd2c54d1e0f458a3cb",
+  "diff_sha256": "54e3a22c1ba665a1d01804a9ec0bd4e3c8b01c50d890ed3eb2c7a7ca8475b6ae",
+  "sweep": "a135d68c6404-1.sweep.json",
+  "commit": null,
+  "candidates": [
+    {
+      "candidate": "T1 name: fakeEnv",
+      "disposition": "live",
+      "evidence": "Declared at tools/codex-sim/fake_test.go:21 and read by TestMain at :33. The detector's hit in tools/test-changed/main_test.go:15 is a separate type named fakeEnv in another module, also in use. Nothing was removed, so the full suite was not run."
+    },
+    {
+      "candidate": "T2 errcheck tools/codex-sim: fake_test.go: unchecked error: os.Stdout.Close()",
+      "disposition": "live",
+      "evidence": "fake_test.go:230, the 'mute' case used by TestRunFailsWhenCodexClosesItsOutput (session_test.go:242). On Linux close() releases the descriptor even when it returns an error, and os.Exit(0) at :232 follows, so a lost error cannot keep the output open and make the test pass wrongly. In tools/codex-sim, `go test -count=1 ./...`, `staticcheck ./...` and `deadcode -test ./...` each exited 0."
+    },
+    {
+      "candidate": "T2 errcheck tools/codex-sim: fake_test.go: unchecked error: res.Body.Close()",
+      "disposition": "live",
+      "evidence": "rg shows fake_test.go:167 and :254. At :167 the body has already been scanned and the items collected before Close, so its error cannot change what the fake does next. At :254 the 'flood' case only generates load and ignores the response, and TestRunRacesNothingWhenItAborts asserts on the run's report, not on this Close."
+    },
+    {
+      "candidate": "T2 errcheck tools/codex-sim: session_test.go: unchecked error: <-returned",
+      "disposition": "live",
+      "evidence": "session_test.go:72 is in the timeout branch of runWithin. It only waits for run to return after the kill, and t.Fatalf at :73 follows unconditionally, so the test fails whatever error value is discarded."
+    }
+  ]
+}

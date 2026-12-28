@@ -1,0 +1,53 @@
+{
+  "verdicts": [
+    {
+      "id": "F1",
+      "result": "reproduced",
+      "command": "head (scratch copy /tmp/claude-1000/s/862016324044/scratchpad/tmp.67DlXOC3F6/head, inside bwrap --unshare-net): go test -run '^TestVF1$' -count=1 -v . ; base: git cat-file -e bfba846dfb37901b1a45b2c0e5dc1f35179eb795:tools/codex-sim",
+      "output": "The test runs `sh -c 'sleep 60 & [exec] codex-sim run -allow-network ...'`. Control without exec: err <nil>, sleep during the session: alive, alive after: true. With exec: err <nil>, sleep during the session: dead, alive after: false, and codex-sim says 'the run passed'. '--- FAIL: TestVF1', 'DEFECT how=\"exec \": the sleep started before codex-sim was killed'. The bash `2> >(tee log)` variant was not run. Base: fatal, path 'tools/codex-sim' exists on disk, but not in bfba846d (exit 128).",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F2",
+      "result": "reproduced",
+      "command": "head (same scratch copy, bwrap --unshare-net): go test -run '^TestVF2$' -count=1 -v . ; base: git cat-file -e bfba846dfb37901b1a45b2c0e5dc1f35179eb795:tools/codex-sim",
+      "output": "After stdin closes, the fake sends turn/started for T1, takes the only child:1 response and exits 0 with no turn/completed. Record: ok true exit \"exit status 0\" turns map[main:[completed]] threads map[child:1:T1 main:T0] requests 2 failures []. '--- FAIL: TestVF2', 'DEFECT: the run is OK though the turn of T1 never completed'. Base: path absent (exit 128).",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F3",
+      "result": "reproduced",
+      "command": "head (same scratch copy, bwrap --unshare-net): go test -run '^TestVF3$' -count=1 -v . ; base: git cat-file -e bfba846dfb37901b1a45b2c0e5dc1f35179eb795:tools/codex-sim",
+      "output": "After stdin closes, the fake sends turn/started for T1, an approval request with id 100, then turn/completed for T1, so F2 is not the cause. Record: approval expected true decision accept response {\"decision\":\"accept\"}; ok true, answer sent false (no send line with id 100 in messages.jsonl), failures []. '--- FAIL: TestVF3', 'DEFECT: OK with an accepted approval that was never sent'. Base: path absent (exit 128).",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F4",
+      "result": "reproduced",
+      "command": "head (same scratch copy, bwrap --unshare-net), two separate runs: go test -run '^TestVF4Zombie$' -count=1 -v . ; go test -run '^TestVF4Wait$' -count=1 -v . ; base: git cat-file -e bfba846dfb37901b1a45b2c0e5dc1f35179eb795:tools/codex-sim",
+      "output": "Both halves were shown with an accepted command that orphans a `sleep 0.2`. Zombie half: without the simulator the pid is 'gone' after 1s; in the session /proc/<pid>/stat reads '1608343 (sleep) Z 1608047 ...'; '--- FAIL: TestVF4Zombie', 'DEFECT: the exited orphan is a zombie during the session'. Wait half (`while kill -0 $pid`): without the simulator it ended after 211ms, err <nil>; in the session: ok false failures [\"timeout after 8s: codex and its children were killed\" \"response 2 of thread main was not used\"]; '--- FAIL: TestVF4Wait', 'DEFECT: the wait on the orphan never ended'. The part of the claim about the real Codex stopping an MCP server (wait_for_process_group_exit) was not run. Base: path absent (exit 128).",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F5",
+      "result": "reproduced",
+      "command": "head (same scratch copy, fake HOME, bwrap --unshare-net): go test -run '^TestVF5$' -count=1 -v . ; base: git cat-file -e bfba846dfb37901b1a45b2c0e5dc1f35179eb795:tools/codex-sim",
+      "output": "Both paths were shown. (1) -work is a link to HOME/a/work and cwd is ../../.codex: run error <nil>, and the accepted `touch marker` made HOME/.codex/marker; 'DEFECT 1: the session worked in HOME/.codex'. (2) -out link/../x, with link to HOME/.codex/sub: HOME/.codex/x was created, 'DEFECT 2: HOME/.codex/x was created'; the run then stopped with 'open .../003/x/requests.jsonl: no such file or directory', so only the empty folder lands there, not a record. '--- FAIL: TestVF5'. In (1) the fake resolves the relative cwd from its own current directory; the real Codex was not run. Base: path absent (exit 128).",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F6",
+      "result": "reproduced",
+      "command": "head (same scratch copy, bwrap --unshare-net): go test -run '^TestVF6$' -count=1 -v . ; base: git cat-file -e bfba846dfb37901b1a45b2c0e5dc1f35179eb795:tools/codex-sim",
+      "output": "One model response launches T1 and T2, and the fake delays T1 by 800ms so that T2 starts, asks and completes first. Record: ok true threads map[child:1:T2 child:2:T1 main:T0] failures []. '--- FAIL: TestVF6', 'DEFECT: OK though T2, launched second, got the answers of child:1'. This shows only that the simulator misses the order; the fake forces it, and whether the real Codex can produce it was not tested. Base: path absent (exit 128).",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F7",
+      "result": "reproduced",
+      "command": "head, scratch copies of the module with run.go changed (bwrap --unshare-net), where TestVF7 calls TestRunRacesNothingWhenItAborts: go test -run '^TestVF7$' -count=1 -v . and -count=5 ; go test -race -run '^TestVF7$' -count=1 -v . (twice per changed copy) ; base: git cat-file -e bfba846dfb37901b1a45b2c0e5dc1f35179eb795:tools/codex-sim",
+      "output": "Reproduced only with BOTH m.close() and the Shutdown removed, not with either one alone as the claim words it. Both removed: without -race PASS 6 of 6; with -race FAIL 2 of 2, each with 3 'WARNING: DATA RACE' (write at run.go:151 in a handler against the read at session_test.go:234) and 'when run returned: ok false, 109 failures, 110 requests; later: 147 failures, 129 requests'. Only m.close() removed: PASS 6 of 6 without -race and PASS 2 of 2 with -race, 0 races. Only the Shutdown removed: PASS 6 of 6 without -race and PASS 2 of 2 with -race, 0 races. Unchanged head: PASS without and with -race (1 run each). The CI step runs `go test ./... -cover`, without -race. So the CI command misses a regression that -race catches, but adding -race would not catch the removal of just one of the two with this test. Under parallel load the -race runs took 7s to 58s. Base: path absent (exit 128).",
+      "base_result": "not-reproduced"
+    }
+  ]
+}

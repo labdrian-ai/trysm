@@ -1,0 +1,277 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "bfba846dfb37901b1a45b2c0e5dc1f35179eb795",
+    "head": "6216f175fc5965243486799137dc4d6307fc43e8",
+    "diff_sha256": "753787b7bb5093efaab3864c8f978acf781dd133ef1c97efa5bcc85a020b23e2",
+    "paths": [
+      "tools/codex-sim/client.go",
+      "tools/codex-sim/fake_test.go",
+      "tools/codex-sim/go.mod",
+      "tools/codex-sim/live_test.go",
+      "tools/codex-sim/main.go",
+      "tools/codex-sim/main_test.go",
+      "tools/codex-sim/run.go",
+      "tools/codex-sim/run_test.go",
+      "tools/codex-sim/script.go",
+      "tools/codex-sim/script_test.go",
+      "tools/codex-sim/server.go",
+      "tools/codex-sim/server_test.go",
+      "tools/codex-sim/testdata/approvals.json"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "bfba846dfb37901b1a45b2c0e5dc1f35179eb795",
+      "head": "6216f175fc5965243486799137dc4d6307fc43e8",
+      "diff_sha256": "753787b7bb5093efaab3864c8f978acf781dd133ef1c97efa5bcc85a020b23e2"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "tools/codex-sim/client.go",
+        "tools/codex-sim/fake_test.go",
+        "tools/codex-sim/go.mod",
+        "tools/codex-sim/live_test.go",
+        "tools/codex-sim/main.go",
+        "tools/codex-sim/main_test.go",
+        "tools/codex-sim/run.go",
+        "tools/codex-sim/run_test.go",
+        "tools/codex-sim/script.go",
+        "tools/codex-sim/script_test.go",
+        "tools/codex-sim/server.go",
+        "tools/codex-sim/server_test.go",
+        "tools/codex-sim/testdata/approvals.json"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "tools/codex-sim/client.go:182-186",
+        "severity": "CRITICAL",
+        "claim": "A child agent turn that ends as failed or interrupted is dropped, so the run can still report ok:true and exit 0. On turn/completed for any thread other than the main one, notice() deletes the active entry and returns true without looking at p.Turn.Status. Failing case: child:1 takes its only scripted response, then its turn ends with status failed. No step is left unused, the main turn completes, and Failures stays empty. record.json does not hold the child's status either; only messages.jsonl does. This is the false OK the brief calls the worst defect, and no test covers a failing child.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/client.go:182-191 (the status check is only reached for the main thread)",
+          "tools/codex-sim/run.go:184 (OK is only len(Failures)==0)",
+          "codex-rs/app-server/src/bespoke_event_handling.rs:1581-1584 (a turn with a last_error completes as TurnStatus::Failed)",
+          "tools/codex-sim/run_test.go:399-406 (only a successful child is tested)"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "tools/codex-sim/script.go:67-72",
+        "severity": "CRITICAL",
+        "claim": "A script with \"turns\":[null] passes validation and panics after Codex has started, which breaks S4 and S5. json.Unmarshal of null into a map returns no error, so readScript accepts the turn. startTurn then unmarshals the same null into its non-nil params map, which sets the map to nil, and params[\"threadId\"]=... panics with an assignment to a nil map. The process dies with a Go trace, never calls killSession, and writes no record.json. The comment 'readScript has checked that each turn is an object' is false for null.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/script.go:67-72 (only err is checked, not o == nil)",
+          "tools/codex-sim/client.go:114-117 (unmarshal of null sets params to nil, then a write to it)",
+          "tools/codex-sim/script_test.go:43 (only a string turn is tested, not null)"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "tools/codex-sim/run.go:430-454",
+        "severity": "WARNING",
+        "claim": "Requests that Codex sends to the client after the last settle period are discarded without being answered or counted. Once drive() returns true, the remaining messages are only drained by 'for range lines {}'. An approval request that arrives in the shutdown window of up to 5 s is written to messages.jsonl, but it is not refused, not added to approvals and not reported as unexpected, so the record can still say OK (S2). During that window nobody drains the unbuffered channel, so the reader also stops after one line until the kill.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/run.go:430-454",
+          "tools/codex-sim/client.go:64-78"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "tools/codex-sim/run.go:432-459",
+        "severity": "WARNING",
+        "claim": "How Codex ends after the last turn is never reported. If finished is true, session() returns \"\" even when Codex exits non-zero, crashes on shutdown, or ignores the stdin close for 5 s and is killed with SIGKILL. A crash, or an end-of-session hook cut short by the kill, therefore gives ok:true with no trace of the exit status or the forced kill in record.json. Later units measure hooks with this record.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/run.go:432-459 (status is only used when !finished && gone)"
+        ]
+      },
+      {
+        "id": "F5",
+        "location": "tools/codex-sim/run.go:464-487",
+        "severity": "WARNING",
+        "claim": "killSession misses descendants that left the process group and do not carry CODEX_SIM_SESSION. Codex builds the environment of a stdio MCP server from a fixed allowlist that does not contain the marker, and it manages those servers by their own process group. Neither the group kill nor the /proc scan reaches them after Codex is killed with SIGKILL, so a server that does not exit on stdin EOF survives the timeout (S5). A script config with a restrictive shell_environment_policy would remove the marker from tool commands in the same way. If such a survivor also holds the inherited stdout, 'for range lines' blocks forever, because nothing bounds it after the timeout.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/run.go:452-454",
+          "tools/codex-sim/run.go:464-487",
+          "codex-rs/rmcp-client/src/utils.rs:16-26",
+          "codex-rs/rmcp-client/src/utils.rs:163-175",
+          "codex-rs/rmcp-client/src/stdio_server_launcher.rs:465",
+          "codex-rs/rmcp-client/src/stdio_server_launcher.rs:684"
+        ]
+      },
+      {
+        "id": "F6",
+        "location": "tools/codex-sim/run.go:421-425",
+        "severity": "WARNING",
+        "claim": "The group kill runs after the leader has been reaped, so it can hit a process outside the session (S7). cmd.Wait() reaps Codex, then kill() sends SIGKILL to -pid, and session() calls kill() again at line 452 even when exited is already closed. Once the group is empty the kernel may reuse that pid as another process group, and the default bwrap mode does not unshare the pid namespace, so these are host pids. The /proc scan has a smaller version of the same race between reading environ and kill(pid). The windows are short and the trigger is unlikely, but the criterion says 'never'.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/run.go:415-425",
+          "tools/codex-sim/run.go:452",
+          "tools/codex-sim/run.go:465",
+          "tools/codex-sim/run.go:478-480",
+          "tools/codex-sim/main.go:48"
+        ]
+      },
+      {
+        "id": "F7",
+        "location": "tools/codex-sim/run.go:177-184",
+        "severity": "WARNING",
+        "claim": "run() reads shared state while HTTP handlers may still be running. http.Server.Close does not wait for active handlers, yet m.names is iterated without m.mu, and rec.Requests and rec.Failures are read without their locks. If a request from another thread is being handled when the run aborts or times out, threadName can write m.names during the range. Go can then stop with the fatal error 'concurrent map iteration and map write', and record.json is never written (S5). A late failure can also be missed by the OK computation or by the marshal.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/run.go:133-140",
+          "tools/codex-sim/run.go:164",
+          "tools/codex-sim/run.go:177-186",
+          "tools/codex-sim/server.go:53-63"
+        ]
+      },
+      {
+        "id": "F8",
+        "location": "tools/codex-sim/main.go:48-54",
+        "severity": "WARNING",
+        "claim": "In the default mode a SIGTERM sent to the command does not reach the simulator. The process replaces itself with bwrap, which runs codex-sim as a child, and the arguments contain no --die-with-parent. A SIGTERM to the original pid (a supervisor, 'timeout', or kill) ends the bwrap process while the inner codex-sim and Codex keep running until their own timeout. The handler installed at line 100 only works when the signal reaches the whole foreground group, as with Ctrl-C. This relies on bwrap not forwarding signals, which was not run here.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/main.go:48-54",
+          "tools/codex-sim/main.go:100"
+        ]
+      },
+      {
+        "id": "F9",
+        "location": "tools/codex-sim/client.go:174-179",
+        "severity": "WARNING",
+        "claim": "Started items are stored by item id alone, without the thread, although item ids come from the call_id values the script author writes. If main and a child both use call_id \"p1\" for file changes and both are pending, the later item/started overwrites the earlier one. The approval of the first is then matched against, and recorded with, the other thread's item, so the wrong change can be accepted or refused. A file change request does not name its file, so nothing reveals the mix-up.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/client.go:174-179",
+          "tools/codex-sim/client.go:200-206"
+        ]
+      },
+      {
+        "id": "F10",
+        "location": "tools/codex-sim/server.go:51-64",
+        "severity": "WARNING",
+        "claim": "First-version children cannot be told apart reliably. They all report agent_name /root, so they are named child:<n> by the order of their first HTTP request. When a script launches two of them together, that order is a race: child:1 and child:2 can swap answers, every step is still used, and the run is OK with answers given to the wrong agents (S9). Nothing in the record flags the ambiguity.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/server.go:51-64",
+          "tools/codex-sim/server_test.go:84-85"
+        ]
+      },
+      {
+        "id": "F11",
+        "location": "tools/codex-sim/server.go:57-61",
+        "severity": "SUGGESTION",
+        "claim": "The child number also advances for children that get an agent:<path> name, which the comment does not say. If /root/kid (listed as agent:/root/kid) asks first and an unlisted child asks second, the second is child:2, not child:1. A script with a child:1 list then fails with 'no step left' for child:2. The test only covers the order where the unlisted child comes first.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/server.go:51-61",
+          "tools/codex-sim/server_test.go:84-86"
+        ]
+      },
+      {
+        "id": "F12",
+        "location": "tools/codex-sim/run.go:339-344",
+        "severity": "WARNING",
+        "claim": "A timeout during 'codex --version' does not kill the children of Codex and writes no record. CommandContext kills only the direct process, which is the node wrapper when Codex is the npm launcher. No process group is set and killSession is not called, so the native child can survive (S5). prepare() then returns an error, so the command exits 2 with no record.json.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/run.go:339-344",
+          "tools/codex-sim/run.go:87-90"
+        ]
+      },
+      {
+        "id": "F13",
+        "location": "tools/codex-sim/main.go:93-98",
+        "severity": "SUGGESTION",
+        "claim": "The 'only lo' test can reject a correctly isolated namespace. On hosts with tunnel modules loaded, the kernel can create fallback devices such as tunl0 or sit0 in every new network namespace. The re-executed command then sees an interface other than lo and wraps itself in bwrap again, repeatedly, until nesting fails. It ends with exit 2 and the misleading message that the network could not be left. Nothing marks that the process has already been moved.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/main.go:93-98",
+          "tools/codex-sim/main.go:39-55"
+        ]
+      },
+      {
+        "id": "F14",
+        "location": "tools/codex-sim/run.go:347-360",
+        "severity": "SUGGESTION",
+        "claim": "The comment 'Last, so that a run that cannot start leaves CODEX_HOME as it was' is not true. config.toml is written in prepare(), but run() can still fail afterwards when it creates the output folder, opens the logs or listens. With a prepared -codex-home and an -out that cannot be created, the run exits 2 and leaves config.toml behind. The corrected rerun is then refused because config.toml already exists.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/run.go:87-108",
+          "tools/codex-sim/run.go:141-144",
+          "tools/codex-sim/run.go:347-352"
+        ]
+      },
+      {
+        "id": "F15",
+        "location": "tools/codex-sim/run.go:79-81",
+        "severity": "SUGGESTION",
+        "claim": "The output folder is not checked against the user's settings folders. Only Home, CodexHome and Work go through refuseUserFolders, so '-out ~/.codex/run1' creates a folder and writes the record inside the real ~/.codex, against S7 ('never read or written').",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/run.go:79-81",
+          "tools/codex-sim/run.go:97-103"
+        ]
+      },
+      {
+        "id": "F16",
+        "location": "tools/codex-sim/script.go:55-63",
+        "severity": "SUGGESTION",
+        "claim": "Duplicate keys in a script are accepted silently. With two \"main\" lists under responses, or two \"approvals\" fields, encoding/json keeps the later value, so the earlier steps disappear before the unused-step check can see them. The run can pass without playing part of the written script (S3, S4).",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/script.go:55-63",
+          "tools/codex-sim/script.go:31-32"
+        ]
+      },
+      {
+        "id": "F17",
+        "location": "tools/codex-sim/client.go:206-208",
+        "severity": "SUGGESTION",
+        "claim": "\"contains\" is matched against the raw JSON of the whole request plus its item, not against decoded values. A text with a quote, backslash or newline never matches unless the script author writes it in its JSON-escaped form. A short text can also match an unrelated field such as cwd or an id, and so accept a request the author did not mean. Neither the Approval comment nor any test states this.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "tools/codex-sim/client.go:204-215",
+          "tools/codex-sim/script.go:40-42"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read all 13 created files in full in the worktree; the diff file itself was not opened.",
+      "Checked against the Codex source: the x-codex-turn-metadata header and agent_name, the ReviewDecision::Denied shape, the command, file change, permission and elicitation answer shapes, TurnStatus values and the failed-turn path, and the stdio MCP server environment and process-group handling. The answer shapes in resultFor match.",
+      "Checked the standard library calls against go 1.21 by reading (slices, context.AfterFunc, strings.CutPrefix, WaitDelay): no newer API found.",
+      "Not run: go build, go vet, go test, the race detector, the live test and bwrap. This review is by reading only."
+    ]
+  }
+}
