@@ -7,7 +7,7 @@ metadata:
   version: "1.0"
 ---
 
-`<plugin>` stands for the folder of the trysm plugin, two folders above the folder of this SKILL.md, whose path Codex gives; write that absolute path in its place in commands.
+`<plugin>` stands for the folder of the trysm plugin, two folders above the folder of this SKILL.md, whose path Codex gives; write that absolute path in its place in commands. `trysm` in a command is `<plugin>/bin/trysm`: Codex does not put it on the PATH.
 
 ## Activation Contract
 
@@ -31,7 +31,7 @@ Run before `audit-learning` when the owner asks to learn from the works.
 
 ## Execution Steps
 
-1. List the pending works as step 1 of `audit-learning` does (no `Learned:` line in `spec.md`). With none pending, say so in one line and hand over to `audit-learning`.
+1. List the pending works as step 1 of `audit-learning` does (no `Learned:` line in `spec.md`). With none pending, say so in one line and stop.
 2. Run the reading in a subagent; its brief is the paths of the pending works and `references/reading.md`, and it returns only and writes nothing.
 3. Drop a pair whose quotes do not say the same thing; leave other kinds to `audit-learning`.
 4. Propose each pair by the rows above and show it. Ask the owner for each one, one at a time, and write only what they accept; where the project's `AGENTS.md` lets the agent accept, write it without asking. Record each answer as step 5 of `audit-learning` records an answer.

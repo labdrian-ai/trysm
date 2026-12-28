@@ -10,7 +10,7 @@ The first run adopts the project: it turns the knowledge the project already hol
 ## Steps
 
 1. **Inventory.** List what the project knows. For a wide repository, use a search agent, so the files do not fill the conversation.
-   - Inside the repository: the README files; `docs/`, a 4.x wiki in `docs/wiki/` among them; `AGENTS.md`, nested ones too; `.agents/skills/`; records of decisions, such as `docs/adr/`; the rules or memory files of other coding tools, such as `CLAUDE.md` and `.claude/rules/`.
+   - Inside the repository: the README files; `docs/`, a 4.x wiki in `docs/wiki/` among them; `AGENTS.md`, nested ones too; `.agents/skills/`; the `.claude/skills/` of another tool; records of decisions, such as `docs/adr/`; the rules or memory files of other coding tools, such as `CLAUDE.md` and `.claude/rules/`.
    - Outside it, to report only: `~/.codex/AGENTS.md`. Change nothing of the user's level (one-audit-1, one-audit-5).
 2. **Propose the order.** Show one table: each file, what it holds, and what to do with it: keep, merge into another, move into the wiki (and to which page), or delete. Documentation for the software's users stays where it is. Ask the owner one topic at a time.
 3. **Build `<wiki>/`.** When it already exists, as `define` creates it for a new project, keep its pages and decisions and add to them.

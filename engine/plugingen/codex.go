@@ -56,5 +56,7 @@ func CodexFiles(repoRoot string) ([]File, error) {
 	if err := codexTexts(files); err != nil {
 		return nil, err
 	}
+	files = append(files, codexFrontMatter(files)...)
+	slices.SortFunc(files, byPath)
 	return files, nil
 }

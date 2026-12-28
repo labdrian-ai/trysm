@@ -1,7 +1,6 @@
 ---
 name: role-chain
 description: "Main-session duties of the builder build mode: run a risky unit through the role agents. Trigger: `Build mode: builder` is set and a unit is to be built."
-disable-model-invocation: true
 license: MIT
 metadata:
   author: labdrian-ai
@@ -12,7 +11,7 @@ Chain: `builder → [sweeper] → reviewer → verifier`.
 
 Parent: the main session, frontier, medium effort. Tiers: `references/models.md`. Rounds after a review: `references/rounds.md`.
 
-`<plugin>` stands for the folder of the trysm plugin, two folders above the folder of this SKILL.md, whose path Codex gives; write that absolute path in its place in commands.
+`<plugin>` stands for the folder of the trysm plugin, two folders above the folder of this SKILL.md, whose path Codex gives; write that absolute path in its place in commands. `trysm` in a command is `<plugin>/bin/trysm`: Codex does not put it on the PATH.
 
 ## Appends
 
@@ -23,7 +22,7 @@ Parent: the main session, frontier, medium effort. Tiers: `references/models.md`
 
 ## Triggers
 
-- Sweeper: on the builder's commit, load the `sweeper` skill.
+- Sweeper: on the builder's commit, read the skill `sweeper` at `<plugin>/skills/sweeper/SKILL.md` and follow it.
 - Reviewer: add a readability row when docs, public API, messages or help change, a second blind launch (another `model`) when the Risk line names an item.
 
 ## Worktrees

@@ -6,4 +6,4 @@ Read each pending work's `spec.md`, with every section "Left open by the review 
 
 Search the folder that holds those works for each subject and kept hint, and search every `AGENTS.md` of the project, `skills/` and `.agents/skills/` for a piece that already covers one.
 
-Return each failure with its recovery, or procedure found only in those sections, that two different works say, at least one of them pending, with both IDs with their quotes, and any line of `AGENTS.md` files or a skill that already covers it. Also return the pending works whose `spec.md` and `decisions.md` you read in full. An ID is a decision ID, or, for spec text, the work, `spec.md:<line>` and the unit or section; the quote is the evidence.
+Return each failure with its recovery, or procedure found only in those sections, that two different works say, at least one of them pending, with both IDs with their quotes, and any line of an `AGENTS.md` or of a skill that already covers it. Also return the pending works whose `spec.md` and `decisions.md` you read in full. An ID is a decision ID, or, for spec text, the work, `spec.md:<line>` and the unit or section; the quote is the evidence.

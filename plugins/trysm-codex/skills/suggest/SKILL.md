@@ -1,7 +1,6 @@
 ---
 name: suggest
 description: Send a well-founded suggestion or bug about trysm to the plugin's repository as a GitHub issue, when the user asks for it with $trysm:suggest or in their words.
-background: false
 license: MIT
 metadata:
   author: labdrian-ai

@@ -772,7 +772,10 @@ engine plugin-generate [--check]
     It also writes plugins/trysm-codex/, the plugin for Codex CLI, which is experimental, from the same sources; --check
     covers both folders. Its texts are those of the Claude Code plugin with one table applied,
     `engine/plugingen/codex_texts.go`: what is of Claude Code is replaced or cut, and the generator fails when a text of
-    the table is not where the table says. Its manifest is `.codex-plugin/plugin.json`,
+    the table is not where the table says. It also fails when the end of a file that the table cuts is not the one that was
+    cut. Of the front matter of a skill it keeps `name`, `description`, `license` and `metadata`; a skill with
+    `disable-model-invocation: true` gets `agents/openai.yaml`, so that Codex does not invoke it on its own.
+    Its manifest is `.codex-plugin/plugin.json`,
     written by hand like that of the other plugin, and names two hooks files that the generator writes: `hooks/shell.json`,
     for the hooks that run a shell script or print a file, and `hooks/engine.json`, for those that run the engine. It leaves
     out the agents, the output style, the skills `permissions`, `presets` and `update`, `skills/_shared/SKILL.md`, the hooks

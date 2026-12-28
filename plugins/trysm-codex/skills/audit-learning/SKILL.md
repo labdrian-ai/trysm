@@ -1,7 +1,6 @@
 ---
 name: audit-learning
 description: Find what repeats across the project's works, such as the same answer or correction, and propose a delegation, a rule, a skill, or an agent. On the owner's request, or offered by close at the end of a work.
-background: false
 license: MIT
 metadata:
   author: labdrian-ai

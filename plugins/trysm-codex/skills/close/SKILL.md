@@ -1,7 +1,6 @@
 ---
 name: close
 description: Close a work when it is built, or a unit of it. Checks the build against its spec, has the reviewer read a risky change, proposes one line for each repeated mistake or decision, sorts what the subagents learned, and updates the wiki's shared pages.
-background: false
 license: MIT
 metadata:
   author: labdrian-ai

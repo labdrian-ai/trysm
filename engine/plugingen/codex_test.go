@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -50,7 +51,8 @@ func TestTheCodexPluginHoldsTheFilesOfTheClaudePluginButThoseCodexCannotUse(t *t
 			want = append(want, path)
 		}
 	}
-	want = append(want, "hooks/engine.json", "hooks/shell.json")
+	want = append(want, "hooks/engine.json", "hooks/shell.json",
+		"skills/role-chain/agents/openai.yaml", "skills/sweeper/agents/openai.yaml")
 	for path := range codex {
 		have = append(have, path)
 	}
@@ -62,11 +64,31 @@ func TestTheCodexPluginHoldsTheFilesOfTheClaudePluginButThoseCodexCannotUse(t *t
 	if _, ok := codex["skills/_shared/minimalism-contract.md"]; !ok {
 		t.Error("the other files of _shared are gone")
 	}
-	// The hooks in shell are changed by another unit, and these hold no Claude Code text to replace.
-	for _, path := range []string{"LICENSE", "NOTICE", "hooks/ask.sh", "hooks/commit-check.sh", "hooks/lib.sh", "hooks/session-start.sh",
-		"hooks/ask-first.md", "scripts/check-wiki.sh", "scripts/wiki-dir.sh", "skills/go-testing/SKILL.md"} {
-		if of, ok := claude[path]; !ok || !reflect.DeepEqual(codex[path], of) {
+	// What the table does not name or change is byte for byte that of the other (U2b review e29cea2864c1-3/F2).
+	// The download of the engine has a test of its own.
+	passages, words := plugingen.CodexTable()
+	keys := regexp.MustCompile(`(?m)^(?:disable-model-invocation|argument-hint|background):.*\n`)
+	note := regexp.MustCompile("\n`<plugin>` stands for [^\n]*\n")
+	same := map[string]bool{}
+	for path, f := range codex {
+		of, shared := claude[path]
+		changed := func(word string) bool { return strings.Contains(string(of.Content), word) }
+		if !shared || path == "hooks/fetch-engine.sh" || passages[path] ||
+			(path == "rules.md" || strings.HasPrefix(path, "skills/")) && slices.ContainsFunc(words, changed) {
+			continue
+		}
+		got, want := string(f.Content), string(of.Content)
+		if strings.HasSuffix(path, "/SKILL.md") {
+			got, want = note.ReplaceAllString(got, ""), keys.ReplaceAllString(want, "")
+		}
+		if got != want {
 			t.Errorf("%s differs from the one of the Claude Code plugin", path)
+		}
+		same[path] = true
+	}
+	for _, path := range []string{"LICENSE", "hooks/session-start.sh", "scripts/wiki-dir.sh", "skills/go-testing/SKILL.md"} {
+		if !same[path] {
+			t.Errorf("%s was not compared", path)
 		}
 	}
 	for path, f := range codex {
