@@ -56,6 +56,15 @@ func TestTheDocsSayWhatPluginGenerateWritesForCodex(t *testing.T) {
 		"A hook of Codex that ends with a status other than 0 or 2 lets the call go on, so the command in `hooks/shell.json` ends with 2, which blocks, when the script fails, and the script does so when it cannot read its input, such as with no `awk`.",
 		"Known limits: text written to a shell that is already open reaches no hook, and Codex compares no rule for a shell other than sh, bash or zsh.",
 		"A download that fails is said in the `systemMessage` of the hook, which ends well, since of a hook that fails Codex shows only `hook exited with code N` and drops what the hook wrote.",
+		// The launch of an agent (trysm-codex-8, -17).
+		"In `hooks/engine.json` the three entries on `Agent` have the matcher `spawn_agent$`, so they run on a launch of either version, a namespace the user configured included.",
+		"A launch is a tool whose name ends in `spawn_agent` and does not start with `mcp__`, of the second version when its input has `task_name`; the agent is `agent_type`, without the white space around it, and the brief is `message`.",
+		"The builder there is `trysm-builder`, and a denial names the skill `$trysm:define`.",
+		"A message of the second version that is one unbroken token with no white space cannot be read, since the hook input does not say whether it is encrypted: the launch goes on with a warning that the builder stops by itself when its brief has no `Spec:` line. In the first version the same token is denied.",
+		"A launch of the first version that has `items` in place of `message` is judged on the text of its items.",
+		"`gate-task` rewrites `message` and gives back every other field as it came; it leaves alone a message that cannot be read and a launch with `items`, which so get no contract and no memory instructions.",
+		"When the engine fails, the hook denies every launch of `trysm-builder`, whatever its message, reading `agent_type` inside `tool_input`, so that a launch the builder makes of another agent is not taken for one of it.",
+		"That is weaker than in Claude Code: an encrypted brief is not checked.",
 	} {
 		if !strings.Contains(reference, sentence) {
 			t.Errorf("docs/reference.md does not say: %s", sentence)

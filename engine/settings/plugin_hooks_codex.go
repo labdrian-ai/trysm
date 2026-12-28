@@ -36,6 +36,23 @@ func codexAskCommand() string {
 		` || { echo '` + brand.Name + `: the hook that judges a delivery failed, so this command is blocked.' >&2; exit 2; }`
 }
 
+// codexSpawnMatcher stands for the matcher Agent: the launch of an agent in both versions, whatever namespace
+// the user gives the second (trysm-codex-17). Codex reads it as a regular expression, over the tool's name.
+const codexSpawnMatcher = "spawn_agent$"
+
+// codexBuilderGuardCommand is pluginBuilderGuardCommand with the launch of Codex's builder told apart in its
+// hook input, which is one line. Only agent_type inside tool_input names the agent launched: the one at the top
+// level is that of the subagent that calls. The tool's name is read so that an MCP tool is left alone.
+func codexBuilderGuardCommand() string {
+	builder := brand.Name + "-builder"
+	// White space in the text of a JSON string, as it is or escaped.
+	space := `([[:space:]]|\\[tnrf])*`
+	return builderGuardCommand(builder,
+		`! printf '%s' "$in" | grep -q '"tool_name"[[:space:]]*:[[:space:]]*"mcp__' || exit 0`,
+		`printf '%s' "$in" | grep -qE '"tool_input"[[:space:]]*:.*"agent_type"[[:space:]]*:[[:space:]]*"`+
+			space+builder+space+`"' || exit 0`)
+}
+
 // ownForCodex makes of hook, one of the Claude Code plugin, the one of the plugin for Codex, where the two
 // differ in more than the fields Codex does not read.
 func ownForCodex(hook map[string]interface{}) {
@@ -46,6 +63,8 @@ func ownForCodex(hook map[string]interface{}) {
 		hook["command"] = codexAskFirstCommand()
 	case pluginBuilderModeCommand():
 		hook["command"] = codexBuilderModeCommand()
+	case pluginBuilderGuardCommand():
+		hook["command"] = codexBuilderGuardCommand()
 	case commandOf(shellHook("session-start.sh", "", false)):
 		hook["additionalContextLimit"] = codexSessionStartLimit
 	}
@@ -58,8 +77,11 @@ func forCodex(hooks map[string][]interface{}) map[string][]interface{} {
 	for event, entries := range hooks {
 		for _, e := range entries {
 			entry := e.(map[string]interface{})
-			if matcher, _ := entry["matcher"].(string); codexAbsentMatchers[matcher] {
+			switch matcher, _ := entry["matcher"].(string); {
+			case codexAbsentMatchers[matcher]:
 				continue
+			case matcher == "Agent":
+				entry["matcher"] = codexSpawnMatcher
 			}
 			var kept []interface{}
 			seen := map[string]bool{}

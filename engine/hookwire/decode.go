@@ -218,11 +218,13 @@ type AgentCall struct {
 	// has none, it is not text, or it is not an absolute path. It is not part of the call, so no
 	// reply echoes it; a policy finds the repository's binding from it (C23 M6).
 	Cwd string
+	// Spawn is set when the call is a launch by a spawn_agent tool, and nil for the Agent tool.
+	Spawn *SpawnLaunch
 }
 
 // DecodeAgentCall reads the Agent tool call of a PreToolUse hook's stdin. It reads tool_name as
-// text and does not use it (the hook is installed for the Agent tool), and tool_input as the
-// four fields of the tool; the rest of the input, which it does not read, can be of any type.
+// text and uses it only to tell a launch by a spawn_agent tool, which decodeSpawnCall reads; for
+// every other name it reads tool_input as the four fields of the Agent tool;the rest of the input, which it does not read, can be of any type.
 // It fails for an input that is not one JSON object, for a tool_name or one of the four fields
 // of the wrong type, and for a tool_input that is missing or is not an object. A tool_input that
 // is null decodes to an empty call, which a policy leaves alone.
@@ -247,6 +249,10 @@ func DecodeAgentCall(data []byte) (AgentCall, error) {
 	if len(envelope.ToolInput) == 0 {
 		return AgentCall{}, errors.New("decode agent call: the input has no tool_input")
 	}
+	cwd := cleanCwd(textOf(envelope.Cwd))
+	if isSpawnTool(envelope.ToolName) {
+		return decodeSpawnCall(envelope.ToolInput, cwd)
+	}
 	var wire struct {
 		Description  string  `json:"description"`
 		Prompt       string  `json:"prompt"`
@@ -256,9 +262,5 @@ func DecodeAgentCall(data []byte) (AgentCall, error) {
 	if err := json.Unmarshal(envelope.ToolInput, &wire); err != nil {
 		return AgentCall{}, fmt.Errorf("decode agent call: tool_input: %w", err)
 	}
-	var cwd string
-	if json.Unmarshal(envelope.Cwd, &cwd) != nil {
-		cwd = ""
-	}
-	return AgentCall{Description: wire.Description, Prompt: wire.Prompt, SubagentType: wire.SubagentType, Model: wire.Model, Cwd: cleanCwd(cwd)}, nil
+	return AgentCall{Description: wire.Description, Prompt: wire.Prompt, SubagentType: wire.SubagentType, Model: wire.Model, Cwd: cwd}, nil
 }

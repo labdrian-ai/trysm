@@ -47,24 +47,33 @@ const pluginBuilderGuardSeconds = 5
 // it stopped; one that ignores TERM is killed a second later and reads as status 137. Where there is no timeout
 // that takes -k, the engine runs with no limit, so that a healthy engine still answers.
 func pluginBuilderGuardCommand() string {
+	builder := brand.Name + ":" + "builder"
+	return builderGuardCommand(builder,
+		`printf '%s' "$in" | grep -q '"subagent_type"[[:space:]]*:[[:space:]]*"`+builder+`"' || exit 0`)
+}
+
+// builderGuardCommand is the command that runs the builder guard of a plugin whose builder is named builder;
+// ofBuilder are the steps that end the hook when the launch the engine failed on is not of it.
+func builderGuardCommand(builder string, ofBuilder ...string) string {
 	seconds := strconv.Itoa(pluginBuilderGuardSeconds)
 	limit := `timeout -k 1 ` + seconds
-	builder := brand.Name + ":" + "builder"
 	reply := `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"` +
 		brand.Name + ` builder guard: the guard could not run, because the ` + brand.Name + ` engine %s, so ` + builder +
 		` was not launched. This is not a problem with the spec: tell the user, and launch it again when the engine works."}}\n`
-	return strings.Join([]string{
+	steps := []string{
 		`command -v ` + pluginEngine + ` >/dev/null 2>&1 || exit 0`,
 		`in=$(cat)`,
 		`t=; ! ` + limit + ` true 2>/dev/null || t='` + limit + `'`,
 		`out=$(printf '%s' "$in" | $t ` + pluginEngine + ` ` + BuilderGuardIdentity + ` ` + PluginHookFlag + `)`,
 		`rc=$?`,
 		`if [ "$rc" = 0 ]; then [ -z "$out" ] || printf '%s\n' "$out"; exit 0; fi`,
-		`printf '%s' "$in" | grep -q '"subagent_type"[[:space:]]*:[[:space:]]*"` + builder + `"' || exit 0`,
+	}
+	steps = append(steps, ofBuilder...)
+	return strings.Join(append(steps,
 		`why="failed with exit status $rc"`,
-		`[ "$rc" != 124 ] || why="did not answer in ` + seconds + ` seconds"`,
-		`printf '` + reply + `' "$why"`,
-	}, "; ")
+		`[ "$rc" != 124 ] || why="did not answer in `+seconds+` seconds"`,
+		`printf '`+reply+`' "$why"`,
+	), "; ")
 }
 
 // PluginDownloadScript is the path, under the plugin's root, of the script that downloads the engine,

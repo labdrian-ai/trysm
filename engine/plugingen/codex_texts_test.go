@@ -204,7 +204,7 @@ func committedCodex(t *testing.T) map[string]string {
 
 const (
 	hookVariable = "Codex sets it for a hook of a plugin"
-	u4           = "a hook of the engine, which the unit U4 of trysm-codex changes"
+	u4b          = "a hook of the engine, which the unit U4b of trysm-codex changes"
 	look         = "the name of the design look the contract forbids, not the agent"
 )
 
@@ -236,7 +236,7 @@ var namesAllowed = join(
 	each("hooks/shell.json", hookVariable, "CLAUDE_PLUGIN_ROOT"),
 	each("hooks/engine.json", hookVariable, "CLAUDE_PLUGIN_ROOT", "CLAUDE_PLUGIN_DATA"),
 	// The hooks of the engine, left as they are.
-	each("hooks/engine.json", u4, "CLAUDE_PROJECT_DIR", "subagent_type", "trysm:builder"),
+	each("hooks/engine.json", u4b, "CLAUDE_PROJECT_DIR"),
 	each("skills/anti-generic-design/SKILL.md", look, "Claude/SaaS look"),
 	each("skills/anti-generic-design/references/example-output.md", look, "Claude/SaaS look"),
 	each("skills/_shared/anti-generic-design.md", look, "Claude/SaaS look"),

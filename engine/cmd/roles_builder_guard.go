@@ -62,11 +62,12 @@ func runRolesBuilderGuard(args []string, stdin io.Reader, stdout, stderr io.Writ
 	// a builder launch is a failure to check it, and is denied as one; a panic before the call is known to be a
 	// builder launch lets the call through, like any input that cannot be told to be one.
 	builder := false
+	worded := func(message string) string { return message }
 	defer func() {
 		if r := recover(); r != nil {
 			fmt.Fprintf(stderr, "roles builder-guard: internal error: %s\n", projection.PanicText(r))
 			if builder {
-				denyBuilderLaunch(stdout, workspec.ReasonInternal)
+				denyMessage(stdout, worded(workspec.Message(workspec.ReasonInternal)))
 			}
 			exit(0)
 		}
@@ -81,32 +82,40 @@ func runRolesBuilderGuard(args []string, stdin io.Reader, stdout, stderr io.Writ
 	call, err := hookwire.DecodeAgentCall(raw)
 	switch {
 	case errors.Is(err, hookwire.ErrTooLarge):
-		denyBuilderLaunch(stdout, workspec.TooLargeReason(hookwire.MaxAgentCallBytes))
+		if hookwire.SpawnToolInput(raw) {
+			worded = spawnWording
+		}
+		denyMessage(stdout, worded(workspec.Message(workspec.TooLargeReason(hookwire.MaxAgentCallBytes))))
 		exit(0)
 		return
 	case err != nil:
 		fmt.Fprintf(stderr, "roles builder-guard: cannot decode the hook input (%v); this Agent call was not checked.\n", err)
 		exit(0)
 		return
-	case role(call.SubagentType) != builderAgent:
+	case role(calledAgent(call)) != builderAgent:
 		exit(0)
 		return
 	}
 	builder = true
-	if message := specapp.New(docs).CheckLaunch(call.Prompt, call.Cwd); message != "" {
-		denyMessage(stdout, message)
+	if call.Spawn != nil {
+		worded = spawnWording
+	}
+	if call.Unreadable() {
+		writeReply(stdout, hookwire.PreToolUseReply{Warning: unreadableBriefWarning})
+	} else if message := specapp.New(docs).CheckLaunch(call.Prompt, call.Cwd); message != "" {
+		denyMessage(stdout, worded(message))
 	}
 	exit(0)
 }
 
-// denyBuilderLaunch writes the denial for reason. A write that fails changes nothing: the call goes through.
-func denyBuilderLaunch(stdout io.Writer, reason workspec.Reason) {
-	denyMessage(stdout, workspec.Message(reason))
-}
-
 // denyMessage writes the denial that says message.
 func denyMessage(stdout io.Writer, message string) {
-	out, err := hookwire.PreToolUseReply{Deny: true, Reason: message}.Encode()
+	writeReply(stdout, hookwire.PreToolUseReply{Deny: true, Reason: message})
+}
+
+// writeReply writes what the hook answers. A write that fails changes nothing: the call goes through.
+func writeReply(stdout io.Writer, answer hookwire.PreToolUseReply) {
+	out, err := answer.Encode()
 	if err == nil {
 		_, _ = stdout.Write(out)
 	}
