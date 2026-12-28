@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "f0ced706f20f2271e0566ece880dac089f0a2675",
+    "head": "97706a56f3ab1201b7b4ce5d0e6f48e0dfa185ae",
+    "diff_sha256": "4a9381c3c4775b217bcec3613a2deb305988e6cde17ff965dbc1064b60b850d5",
+    "paths": [
+      "docs/reference.md",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/plugingen/codex-setup-skill.md",
+      "engine/plugingen/codex-setup.sh",
+      "engine/plugingen/codex_setup_test.go",
+      "plugins/trysm-codex/scripts/codex-setup.sh",
+      "plugins/trysm-codex/skills/codex-setup/SKILL.md"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "f0ced706f20f2271e0566ece880dac089f0a2675",
+      "head": "97706a56f3ab1201b7b4ce5d0e6f48e0dfa185ae",
+      "diff_sha256": "4a9381c3c4775b217bcec3613a2deb305988e6cde17ff965dbc1064b60b850d5"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/reference.md",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/plugingen/codex-setup-skill.md",
+        "engine/plugingen/codex-setup.sh",
+        "engine/plugingen/codex_setup_test.go",
+        "plugins/trysm-codex/scripts/codex-setup.sh",
+        "plugins/trysm-codex/skills/codex-setup/SKILL.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "engine/plugingen/codex-setup-skill.md:26-34",
+        "severity": "SUGGESTION",
+        "claim": "The new removal path for files that are not recorded needs install and then remove, but the later steps do not carry it. Step 3 still says to run one of the two commands. Step 4 gives by hand only the command of what was asked. Failing case: the record was lost, the approval policy is `never`, and the user says yes to deleting the unrecorded files too. Step 4 then hands over only `remove`, which deletes none of them and exits 1. The script's own message then names install, so the user can recover. Also, step 2 lists only what remove deletes or leaves. The extra install can write absent files or update older ones that were not in the list the yes was given to, and they stay if the second approval is refused.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex-setup-skill.md step 2, removal bullet: 'to delete these too, run `install` before `remove`, with a yes to both'",
+          "engine/plugingen/codex-setup-skill.md step 3 'run one of these' and step 4 'give the user the command of what was asked'",
+          "engine/plugingen/codex-setup.sh:269-292 install also writes absent and older files",
+          "engine/plugingen/codex-setup.sh:314-320 remove leaves an unrecorded file and sets status 1"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "engine/plugingen/codex-setup-skill.md:28",
+        "severity": "SUGGESTION",
+        "claim": "A removal can still stop while `remove` has work to do: clearing the record. Failing case: the user deleted the installed files by hand, or changed every one of them, and then asks to remove the setup. Status prints only 'not installed; install writes it' or 'left: changed by hand' lines, and nothing at all for an absent file that is no longer shipped. No line says `remove deletes` or `remove leaves`, so the skill says so and stops. trysm-setup.sha256 stays in the Codex home, although `remove` would delete it. Status never says that a record exists or that remove deletes it.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex-setup-skill.md step 2, removal bullet: 'With neither, say so and stop'",
+          "engine/plugingen/codex-setup.sh:245,256,262,264 show() mentions neither remove nor the record for absent and changed files",
+          "engine/plugingen/codex-setup.sh:321-332 remove() forgets absent and changed paths and then deletes the record"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "engine/plugingen/codex-setup.sh:182-185",
+        "severity": "SUGGESTION",
+        "claim": "state_of now hashes the plugin's file first, whatever is in the Codex home, and sum_of ends the run when that fails. One unreadable file under setup/ of the plugin (wrong mode or a read error) therefore stops status, install and remove for every file from there on. Before, install named that one as failed and went on with the others, and remove could still delete a recorded file by its hash, without needing the plugin's copy. The Codex home file has a `-r` guard for this case and the plugin's file has none. No realistic way to reach such a plugin file was shown.",
+        "evidence_class": "inferential",
+        "causal_disposition": "worsened",
+        "proof_refs": [
+          "engine/plugingen/codex-setup.sh:182-185 the unguarded sum_of of the plugin's file, against the -r guard at 193",
+          "engine/plugingen/codex-setup.sh:121-126 sum_of calls die",
+          "diff: the removed state_of used cmp -s, which only fell through to the comparison with the record"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff, covering all 7 bound paths, and engine/plugingen/codex-setup.sh whole in the worktree at head",
+      "Read engine/plugingen/codex_setup_test.go lines 1-537 in the worktree (the added tests in the diff) and the generated SKILL.md whole",
+      "Read ee128f69020f-2.json, ee128f69020f-3.json and decision trysm-codex-22; spec.md row U5b was not read",
+      "ee128f69020f-2 F1 and ee128f69020f-3 F3: closed. status tells recorded, old-record and unrecorded files apart, the skill counts an unrecorded file as work for install, and remove names it and exits 1",
+      "ee128f69020f-2 F2: closed. awk, sort, cut and cmp are no longer used, and a sha256sum that fails or prints no hash ends the run through die in the main shell, not in a subshell",
+      "ee128f69020f-2 F10 and ee128f69020f-3 F1: closed. step 4 gives a command for each verb",
+      "ee128f69020f-3 F2: closed for a current setup, since status now says 'remove deletes it'; the remaining edge is F2 here",
+      "Traced by reading: the shell-only record handling (duplicate paths, missing last new line, ignored lines, first and last entry), the saved/record comparison after a failed write, and the quoting of the parameter expansions; no defect found for dash, bash or busybox",
+      "The generated script has the same blob ids as its source (3a9ad45e to 3c2c9811); docs/reference.md changes together with engine/cmd/plugin_codex_test.go; no path of plugins/trysm/ is in the diff",
+      "Not run: the tests, plugin-generate --check and the script under dash, bash or busybox. Not checked: the Risk: trailer of the commit"
+    ]
+  }
+}

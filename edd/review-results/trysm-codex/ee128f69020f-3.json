@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "c0548bd6b5cf90c7677cbe90c6419aebaca3ee12",
+    "head": "ee128f69020ffb4d4ebd1aef3668f6b28ce0ca17",
+    "diff_sha256": "ec6774b101db9039a14befc55026de86f4443a3961eb9059cfe95534d851094a",
+    "paths": [
+      "docs/reference.md",
+      "engine/architecture_retired_targets_test.go",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/plugingen/codex-setup-skill.md",
+      "engine/plugingen/codex-setup.sh",
+      "engine/plugingen/codex.go",
+      "engine/plugingen/codex_setup_test.go",
+      "engine/plugingen/codex_test.go",
+      "engine/plugingen/codex_texts_test.go",
+      "plugins/trysm-codex/scripts/codex-setup.sh",
+      "plugins/trysm-codex/skills/codex-setup/SKILL.md"
+    ]
+  },
+  "rows": [
+    "recall",
+    "risk-line"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "c0548bd6b5cf90c7677cbe90c6419aebaca3ee12",
+      "head": "ee128f69020ffb4d4ebd1aef3668f6b28ce0ca17",
+      "diff_sha256": "ec6774b101db9039a14befc55026de86f4443a3961eb9059cfe95534d851094a"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/reference.md",
+        "engine/architecture_retired_targets_test.go",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/plugingen/codex-setup-skill.md",
+        "engine/plugingen/codex-setup.sh",
+        "engine/plugingen/codex.go",
+        "engine/plugingen/codex_setup_test.go",
+        "engine/plugingen/codex_test.go",
+        "engine/plugingen/codex_texts_test.go",
+        "plugins/trysm-codex/scripts/codex-setup.sh",
+        "plugins/trysm-codex/skills/codex-setup/SKILL.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "engine/plugingen/codex-setup-skill.md:29",
+        "severity": "WARNING",
+        "claim": "The fallback for a Codex that cannot ask gives only the `install` command, also when the user asked for removal. Failing case: approval policy `never`, the user asks to remove the setup, the escalated `remove` is rejected, and the agent following step 4 hands the user `... codex-setup.sh\" install`. That reinstalls or updates what the user wanted gone.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex-setup-skill.md:26-29 (step 3 offers install or remove; step 4 hardcodes install)",
+          "plugins/trysm-codex/skills/codex-setup/SKILL.md, step 4",
+          "TestTheSkillCodexSetupRunsTheScriptAndWaitsForAYes asserts only 'give the user the command', not which verb"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "engine/plugingen/codex-setup-skill.md:25",
+        "severity": "WARNING",
+        "claim": "Steps 1 and 2 are written for install but also govern removal. `status` only says what install would do, and step 2 ends with 'With nothing to write, say so and stop'. Failing case: the setup is current and the user asks to remove it. Every line reads 'installed, as the plugin has it', nothing is to be written, so an agent can stop without running `remove`. The list it shows before the yes also cannot tell what `remove` deletes: files equal to the plugin's but not recorded are kept.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex-setup-skill.md:24-28",
+          "engine/plugingen/codex-setup.sh show() prints install outcomes only; remove() walks only the record"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "engine/plugingen/codex-setup.sh:194",
+        "severity": "WARNING",
+        "claim": "`status` reports a file equal to the plugin's but absent from the record as 'installed, as the plugin has it', although `install` would still write the record. The skill then finds nothing to write and stops, so the file is never adopted. Failing case: a run cut between the rename and the record (or a failed record write, or a deleted record), then the skill is run again and stops. After the next plugin update the file is left as 'not written by the setup', so the old agent or rules stay, and `remove` does not delete it. This defeats the healing that save_record's comment and trysm-codex-22 ('equal to the plugin's, it is only recorded') rely on.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex-setup.sh state_of() returns `same` before looking at the record; show() prints the same line recorded or not",
+          "engine/plugingen/codex-setup-skill.md:25 'With nothing to write, say so and stop.'",
+          "TestCodexSetupARunCutBetweenARenameAndTheRecordIsHealedByTheNext runs `install` directly, not the skill's status-then-stop path"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "engine/plugingen/codex-setup.sh:62-74",
+        "severity": "SUGGESTION",
+        "claim": "A record that cannot be used (unreadable, or every line ignored, for example after CRLF line endings) is treated as empty. `remove` then prints 'nothing to remove: ... names no file', deletes the record file through save_record and exits 0 when the deletion works, while the installed agents and rules stay in the Codex home. The ownership record is lost and the removal reads as successful. With an unreadable record the failed redirection only leaves a shell message. No realistic way to reach this state was shown.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex-setup.sh:62-74 the record read has no failure branch",
+          "engine/plugingen/codex-setup.sh remove() ends in save_record, which does rm -f on the record when `$record` is empty"
+        ]
+      },
+      {
+        "id": "F5",
+        "location": "engine/plugingen/codex-setup.sh:115",
+        "severity": "SUGGESTION",
+        "claim": "The record is written by `put` at the end of a pipeline, so it runs in a subshell. The `tmp` it sets never reaches the parent's EXIT trap, and the subshell does not inherit the HUP, INT and TERM handlers. A signal sent to the process group during a record write can leave `.trysm-setup.XXXXXX` in the Codex home, against the comment that no end of the script leaves a temporary file behind. No later run or `remove` cleans it.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex-setup.sh:37-40 traps and comment",
+          "engine/plugingen/codex-setup.sh:115 `printf '%s' \"$record\" | put \"$record_file\"`"
+        ]
+      },
+      {
+        "id": "F6",
+        "location": "engine/plugingen/codex-setup.sh:237-240",
+        "severity": "SUGGESTION",
+        "claim": "In install, `wrote=yes` is set after `delete` whether or not the removal worked. When the only action is a failed removal of a dropped file, the script prints 'failed <path>' and then tells the user to start a new Codex session, although nothing changed.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex-setup.sh delete() sets status=1 on failure and returns without signalling it to the caller; install() sets wrote=yes unconditionally"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff /tmp/claude-1000/s/955164303613/scratchpad/u5b.diff, covering all 11 bound paths.",
+      "Read in the worktree: engine/plugingen/codex.go, docs/playbook/works/trysm-codex/spec.md and decisions.md; grepped plugins/trysm-codex/hooks for the command-rules record and the codex-setup references; listed the generated plugin files.",
+      "The diff shows the source script and the generated script with the same blob 3a9ad45e; the generated SKILL.md differs from its source by the `<plugin>` line.",
+      "No path of plugins/trysm/ is in the diff.",
+      "No tests, generator check or scripts were run (review is read-only); findings come from reading the code."
+    ]
+  }
+}
