@@ -1,0 +1,25 @@
+{
+  "verdicts": [
+    {
+      "id": "F1",
+      "result": "reproduced",
+      "command": "sh repro.sh (engine built from head and from base, HOME of its own): the hook input piped to `gate-task --plugin --contract-file ... --contract-path /c.md` and to `roles builder-guard --plugin`; sh repro2.sh (engine built from head, HOME of its own; hooks/engine.json of head and of base read with jq)",
+      "output": "Run by the parent. Head: the matcher is spawn_agent$, and for tool mcp__x__spawn_agent with input {prompt, subagent_type: trysm:builder, repo, timeout} gate-task answers allow with updatedInput {description:\"\", prompt:\"do it\\n\\n## Skills to load before work\\n/c.md\\n\", subagent_type}: repo and timeout are lost; the guard denies the same call. Tried with a role and the contract, not with a bound workflow. Base: the binary answers the same, but the matcher of the three entries is Agent, which does not select that tool, so Codex never sent it.",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F2",
+      "result": "reproduced",
+      "command": "sh repro.sh (engine built from head and from base, HOME of its own): the hook input piped to `gate-task --plugin --contract-file ... --contract-path /c.md` and to `roles builder-guard --plugin`",
+      "output": "Run by the parent. Head: spawn_agent with agent_type trysm-builder, task_name kid and message implement-the-widget prints only the systemMessage \"could not read the brief\", no denial. Base: prints nothing at all, since it did not read a launch of Codex.",
+      "base_result": "not-reproduced"
+    },
+    {
+      "id": "F3",
+      "result": "reproduced",
+      "command": "sh repro2.sh (engine built from head, HOME of its own; hooks/engine.json of head and of base read with jq)",
+      "output": "Run by the parent. Head: with an engine that exits 3, the hook prints nothing for agent_type \"\\u000btrysm-builder\" and denies for \"trysm-builder\". Base: by reading, its pattern looks for subagent_type trysm:builder, so it recognised no launch of Codex at all.",
+      "base_result": "not-run"
+    }
+  ]
+}
