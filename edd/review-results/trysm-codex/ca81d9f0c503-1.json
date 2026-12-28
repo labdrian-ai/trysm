@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "f6e0c965f4dce53851bc0a7348f6b9caa840bb96",
+    "head": "ca81d9f0c5033d5891af485ed6175be400f76a10",
+    "diff_sha256": "c4830864ff8c2bcb458dc3588d33927a0b1e5debfc67c7b71125ed98067e2cc6",
+    "paths": [
+      "docs/reference.md",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/plugingen/codex_test.go",
+      "engine/plugingen/codex_texts.go",
+      "plugins/trysm-codex/setup/agents/trysm-auditor.toml",
+      "plugins/trysm-codex/setup/agents/trysm-builder.toml"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "f6e0c965f4dce53851bc0a7348f6b9caa840bb96",
+      "head": "ca81d9f0c5033d5891af485ed6175be400f76a10",
+      "diff_sha256": "c4830864ff8c2bcb458dc3588d33927a0b1e5debfc67c7b71125ed98067e2cc6"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/reference.md",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/plugingen/codex_test.go",
+        "engine/plugingen/codex_texts.go",
+        "plugins/trysm-codex/setup/agents/trysm-auditor.toml",
+        "plugins/trysm-codex/setup/agents/trysm-builder.toml"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "engine/plugingen/codex_texts.go:112-117",
+        "severity": "SUGGESTION",
+        "claim": "The new stop line still asks for slightly less than the guard. It does not say that a unit id is a word with at least one digit, nor that an id not of the form U1 counts only in the first table of the `## Units` section. Failing case: `Spec: docs/trysm/works/w/spec.md, Login`, where the table has a row `| Login |`. The text is met, while ParseCitation refuses the line with ReasonBadCitation. A launch whose message is encrypted has only this text as its check, so the builder would work on a citation the guard denies. The text at base had the same gap, but the rewritten comment now says the line asks what ParseCitation, documentShape and Decide ask. Whether a real spec has a unit id with no digit was not shown.",
+        "evidence_class": "inferential",
+        "causal_disposition": "pre-existing",
+        "proof_refs": [
+          "engine/plugingen/codex_texts.go:112-117",
+          "engine/workspec/workspec.go:37-39",
+          "engine/workspec/workspec.go:75-78",
+          "engine/workspec/workspec.go:116-117",
+          "engine/workspec/workspec.go:154",
+          "engine/workspec/reason.go:31",
+          "plugins/trysm-codex/setup/agents/trysm-builder.toml:6"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff, and at head codex_texts.go, codex_texts_test.go, plugin_codex_test.go, the two changed agent files, codex_test.go lines 225-414 and docs/reference.md lines 768-862.",
+      "a6dafcc024e9-1/F1 is closed: the stop line now accepts an absolute path and several units separated by `, `, and requires each cited unit to be exactly one row, as ParseCitation, documentShape and Decide do. The digit rule reported in F1 here was not part of that finding.",
+      "a6dafcc024e9-1/F5 is closed: docs/reference.md no longer lists the agents as left out and says they are held under setup/. The docs test pins both new sentences in the same commit, and by reading they match the reference once its lines are joined.",
+      "a6dafcc024e9-3/F1 is closed: the auditor is told to list the files with a command before reading, and to read only listed paths. This agrees with plugins/trysm-codex/skills/audit/references/steps.md, whose explorer steps name the pages as `<wiki>/*.md`.",
+      "Compared the two generated TOML files with the table and, for the auditor, with plugins/trysm/agents/auditor.md: the committed text is what the table gives, with quotes and backslashes escaped.",
+      "Checked the new texts by reading against the patterns for Claude Code names and for unshipped references in codex_texts_test.go: no match.",
+      "The diff touches no path under plugins/trysm/, and adds no import, exec, network, secret or permission change.",
+      "Not read: spec.md and decisions.md of trysm-codex, and engine/plugingen/codex.go.",
+      "Not run: go test, plugin-generate --check, and loading the agent files in Codex. This reviewer only reads."
+    ]
+  }
+}

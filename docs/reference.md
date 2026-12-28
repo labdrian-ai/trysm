@@ -780,11 +780,24 @@ engine plugin-generate [--check]
     Its manifest is `.codex-plugin/plugin.json`,
     written by hand like that of the other plugin, and names two hooks files that the generator writes: `hooks/shell.json`,
     for the hooks that run a shell script or print a file, and `hooks/engine.json`, for those that run the engine. It leaves
-    out the agents, the output style, the skills `permissions`, `presets` and `update`, `skills/_shared/SKILL.md`, the hooks
+    out the output style, the skills `permissions`, `presets` and `update`, `skills/_shared/SKILL.md`, the hooks
     on `Skill`, `Read` and `AskUserQuestion`, `hooks/capture.sh`, and the scripts that served only what is cut
     (`presets.sh`, `settings-write.sh`, `startup-context.sh`, `import-dialogs.sh`, `dialog-table.sh` and `redact.sed`); a
-    hook has no `if` and no `onFailure`, and a script is one entry. `audit` keeps the wiki part and the first run, and
+    hook has no `if` and no `onFailure`, and a script is one entry. It has no `agents/`, since a plugin of Codex cannot
+    carry agents: it holds them as files of Codex under `setup/`. `audit` keeps the wiki part and the first run, and
     `audit-learning` the reading of the works.
+    Under `setup/` it writes what a plugin of Codex cannot carry, which nothing installs yet:
+    `setup/agents/trysm-<name>.toml` for each of the agents `auditor`, `builder`, `reviewer`, `sweeper` and `verifier`,
+    from `agents/<name>.md` with the same table applied, and `setup/rules/trysm.rules`, one `prompt` rule for each form in
+    `CodexRuleForms`. An agent file holds `name`, `description`, `developer_instructions` and, where the source has
+    `effort`, `model_reasoning_effort`; it names no model, so it takes that of the session, and has no `sandbox_mode` and
+    no list of tools. Codex enforces no read-only limit on these agents: `reviewer`, `verifier` and `auditor` are kept
+    from editing by their text alone, and each agent gets the project's `AGENTS.md`. The text of `trysm-builder` tells it
+    to do no work when its brief has no `Spec:` line that cites a unit, which is all that holds an encrypted launch. The
+    generator fails on a front matter key of an agent that it neither writes nor cuts on purpose (`model`, `tools` and
+    `omitClaudeMd` are cut), on a value it cannot read as one plain line, on an effort other than `low`, `medium`,
+    `high`, `xhigh` or `max`, on a skill of `skills` that the text for Codex does not send the agent to read, and on a
+    source that is not UTF-8.
     Its `hooks/session-start.sh` is a script of its own, `engine/plugingen/codex-session-start.sh`: it prints the rules,
     the folder of the plugin, which the skills write as `<plugin>`, and the README of the project's wiki, with no language
     question, no option and no driven session. The build mode is the line `Build mode: main` or `Build mode: builder` in

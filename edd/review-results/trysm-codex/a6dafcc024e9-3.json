@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "deb40bca3a8bc6e8ed317b5222fcb7506db8444c",
+    "head": "a6dafcc024e9b106983413a7a0482d5951286458",
+    "diff_sha256": "61cc5a656f76ef541a4806bd8316af869aebf1697cc960479a38775537330a20",
+    "paths": [
+      "docs/reference.md",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/plugingen/codex.go",
+      "engine/plugingen/codex_test.go",
+      "engine/plugingen/codex_texts.go",
+      "engine/plugingen/codex_texts_test.go",
+      "plugins/trysm-codex/setup/agents/trysm-auditor.toml",
+      "plugins/trysm-codex/setup/agents/trysm-builder.toml",
+      "plugins/trysm-codex/setup/agents/trysm-reviewer.toml",
+      "plugins/trysm-codex/setup/agents/trysm-sweeper.toml",
+      "plugins/trysm-codex/setup/agents/trysm-verifier.toml",
+      "plugins/trysm-codex/setup/rules/trysm.rules"
+    ]
+  },
+  "rows": [
+    "risk-line",
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "deb40bca3a8bc6e8ed317b5222fcb7506db8444c",
+      "head": "a6dafcc024e9b106983413a7a0482d5951286458",
+      "diff_sha256": "61cc5a656f76ef541a4806bd8316af869aebf1697cc960479a38775537330a20"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/reference.md",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/plugingen/codex.go",
+        "engine/plugingen/codex_test.go",
+        "engine/plugingen/codex_texts.go",
+        "engine/plugingen/codex_texts_test.go",
+        "plugins/trysm-codex/setup/agents/trysm-auditor.toml",
+        "plugins/trysm-codex/setup/agents/trysm-builder.toml",
+        "plugins/trysm-codex/setup/agents/trysm-reviewer.toml",
+        "plugins/trysm-codex/setup/agents/trysm-sweeper.toml",
+        "plugins/trysm-codex/setup/agents/trysm-verifier.toml",
+        "plugins/trysm-codex/setup/rules/trysm.rules"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "engine/plugingen/codex_texts.go:290-291",
+        "severity": "SUGGESTION",
+        "claim": "The Codex auditor lost the instruction to list files and kept the limit on which paths it may read. The source says to list with the Glob tool and to read only paths that Glob or an earlier result listed. The replacement says only 'Give the command only quoted paths that an earlier result listed', and no step tells the agent to run a listing command. The audit brief names the pages as the pattern <wiki>/*.md, not as a list. The first read therefore has no allowed source of paths unless the model decides by itself to list them.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "plugins/trysm-codex/setup/agents/trysm-auditor.toml:8",
+          "plugins/trysm/agents/auditor.md:13",
+          "plugins/trysm-codex/skills/audit/references/steps.md:4",
+          "plugins/trysm-codex/skills/audit/references/steps.md:15"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "engine/plugingen/codex.go:196",
+        "severity": "SUGGESTION",
+        "claim": "The attribution comment is moved to a TOML comment only when tomlEscape leaves it unchanged, which is a rule for strings and not for comments. A source comment with a double quote or a backslash is valid in a TOML comment, but it stays in the body and is shipped inside developer_instructions as '<!-- ... -->', with no error. No current source triggers this.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex.go:194-199",
+          "engine/plugingen/codex.go:127-129"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "engine/plugingen/codex_texts.go:349",
+        "severity": "SUGGESTION",
+        "claim": "The words now apply to agents/, so '${CLAUDE_PLUGIN_ROOT}' in an agent source becomes '<plugin>', but nothing explains or rejects it. notePluginFolder looks only at rules.md and skills/, and agentCommandNote is added only when runsCommand matches. A future agent that runs '${CLAUDE_PLUGIN_ROOT}/scripts/x.sh' would ship an unexplained <plugin> with the generator passing. No current agent source does this.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex_texts.go:380-396",
+          "engine/plugingen/codex.go:221-223"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "engine/plugingen/codex.go:179-185",
+        "severity": "SUGGESTION",
+        "claim": "plain() does not reject every value it cannot read as a plain YAML line, which the reference says makes the generator fail. It looks for a comment only as ' #', so 'description: text<TAB># note' is accepted and the note is shipped as part of the description. A value that starts with '- ', ']', '}' or ',' is also accepted. No current source has such a value.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex.go:181",
+          "docs/reference.md:796-800"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff file, including the five generated agent files and trysm.rules.",
+      "Read engine/plugingen/codex.go (head, lines 1-110) and codex_texts.go (the words, passages, codexTexts, notePluginFolder and codexFrontMatter).",
+      "Read engine/workspec/workspec.go, app/guard.go and hooks/builder-mode.md to compare the builder's stop line with the guard. No reportable mismatch found.",
+      "Read plugins/trysm/agents/auditor.md and builder.md, and the Codex audit steps.md.",
+      "Read the Codex source at the given checkout: agent-roles/src/agent_role_config.rs, loader.rs and discovery.rs, core/src/agent/role.rs, execpolicy/src/parser.rs, and the ReasoningEffort values in protocol/src/openai_models.rs. By reading, the four agent keys, the effort values and the prefix_rule arguments are accepted.",
+      "Read codex_texts_test.go: the checks for Claude Code names and for unshipped references walk the whole committed plugin, so setup/ is covered.",
+      "Read decisions.md rows trysm-codex-8 to -21 and the units table of spec.md.",
+      "Not run: go test, plugin-generate --check, codex execpolicy check, and loading the files in Codex. The reviewer has no tool to run commands."
+    ]
+  }
+}

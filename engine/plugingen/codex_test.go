@@ -16,6 +16,7 @@ import (
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/brand"
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/overlaytest"
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/plugingen"
+	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/workspec"
 )
 
 func codexPlanned(t *testing.T) map[string]plugingen.File {
@@ -52,7 +53,11 @@ func TestTheCodexPluginHoldsTheFilesOfTheClaudePluginButThoseCodexCannotUse(t *t
 		}
 	}
 	want = append(want, "hooks/engine.json", "hooks/shell.json",
-		"skills/role-chain/agents/openai.yaml", "skills/sweeper/agents/openai.yaml")
+		"skills/role-chain/agents/openai.yaml", "skills/sweeper/agents/openai.yaml",
+		"setup/rules/trysm.rules")
+	for _, agent := range plugingen.Agents {
+		want = append(want, agentFile(agent))
+	}
 	for path := range codex {
 		have = append(have, path)
 	}
@@ -227,5 +232,267 @@ func TestGenerateRefusesACodexFolderWithoutAManifest(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(plugin, "mine.txt")); err != nil {
 			t.Errorf("a file was removed: %v", err)
 		}
+	}
+}
+
+// What the skill codex-setup is to install in Codex: the agents and the command rules (trysm-codex-21).
+
+func agentFile(name string) string { return "setup/agents/trysm-" + name + ".toml" }
+
+// tomlText undoes what the generator writes in a TOML string.
+var tomlText = strings.NewReplacer(`\\`, `\`, `\"`, `"`)
+
+// instructions are the developer_instructions of an agent file of the plugin for Codex.
+func instructions(t *testing.T, files map[string]plugingen.File, name string) string {
+	t.Helper()
+	text := string(files[agentFile(name)].Content)
+	_, rest, ok := strings.Cut(text, "\ndeveloper_instructions = \"\"\"\n")
+	body, after, closed := strings.Cut(rest, "\"\"\"\n")
+	if !ok || !closed || after != "" {
+		t.Fatalf("%s does not end with its developer_instructions:\n%s", agentFile(name), text)
+	}
+	return tomlText.Replace(body)
+}
+
+// An agent file holds the four keys Codex applies, and no key that would look like a limit it does not set.
+func TestEachAgentOfTheSourcesIsWrittenAsAFileOfCodex(t *testing.T) {
+	files, claude := codexPlanned(t), planned(t)
+	efforts := 0
+	for _, name := range plugingen.Agents {
+		f, ok := files[agentFile(name)]
+		if !ok {
+			t.Errorf("no file %s", agentFile(name))
+			continue
+		}
+		head, _, _ := strings.Cut(string(f.Content), "\ndeveloper_instructions = ")
+		var keys []string
+		for _, line := range strings.Split(head, "\n") {
+			if key, _, ok := strings.Cut(line, " = "); ok && !strings.HasPrefix(line, "#") {
+				keys = append(keys, key)
+			}
+		}
+		want := []string{"name", "description"}
+		source := string(claude["agents/"+name+".md"].Content)
+		if m := regexp.MustCompile(`(?m)^effort: (\w+)$`).FindStringSubmatch(source); m != nil {
+			efforts++
+			want = append(want, "model_reasoning_effort")
+			if line := `model_reasoning_effort = "` + m[1] + `"`; !strings.Contains(head, line) {
+				t.Errorf("%s does not say %s", agentFile(name), line)
+			}
+		}
+		if !slices.Equal(keys, want) || f.Executable {
+			t.Errorf("%s: keys %v, executable %v, want %v", agentFile(name), keys, f.Executable, want)
+		}
+		if line := `name = "trysm-` + name + `"`; !strings.Contains(head, line+"\n") {
+			t.Errorf("%s does not say %s", agentFile(name), line)
+		}
+		if body := instructions(t, files, name); !strings.Contains(body, "return envelope") && !strings.Contains(body, "Return findings only.") {
+			t.Errorf("%s: the instructions are not those of the agent:\n%s", agentFile(name), body)
+		}
+	}
+	if efforts == 0 || efforts == len(plugingen.Agents) {
+		t.Fatalf("%d of the sources have an effort, want some and not all", efforts)
+	}
+}
+
+// The attribution of the copied agent stays in its file, and is no instruction.
+func TestTheCodexAuditorKeepsItsAttributionAsAComment(t *testing.T) {
+	const credit = "# Copied from andresfrei/playbook v5.11.5 (MIT) and changed by labdrian-ai; see NOTICE.\n"
+	files := codexPlanned(t)
+	if text := string(files[agentFile("auditor")].Content); !strings.HasPrefix(text, credit) {
+		t.Errorf("%s does not start with the attribution:\n%s", agentFile("auditor"), text)
+	}
+	if body := instructions(t, files, "auditor"); strings.Contains(body, "andresfrei") || strings.Contains(body, "<!--") {
+		t.Errorf("the attribution is in the instructions:\n%s", body)
+	}
+}
+
+// The texts of the agents say what holds in Codex.
+func TestTheTextsOfTheCodexAgentsSayWhatHoldsInCodex(t *testing.T) {
+	files := codexPlanned(t)
+	stop := "Your brief needs exactly one line `" + workspec.SpecLine + "`: the path, which may be absolute, ends so, with `<wiki>` " +
+		"`docs/playbook` or `docs/trysm`, the folder of the project's wiki, and more units may follow, each after `, `. Each " +
+		"unit cited must be exactly one row of the `## Units` table of that spec. Otherwise do no work: change nothing and " +
+		"return the envelope with status `blocked`, saying that the brief needs that line. A launch that fixes confirmed ledger " +
+		"ids needs it too."
+	for _, c := range []struct {
+		name      string
+		has, lack []string
+	}{
+		{"auditor", []string{"You explore the wiki for the audit. The brief gives the steps to follow", "Use it from the skill `audit`, to check the wiki against the code",
+			"List the files with a command first, since the brief gives patterns such as `<wiki>/*.md` and not their paths, and give the command that reads only quoted paths that an earlier result listed, never a guessed one"},
+			[]string{"setup", "the tools", "the number or the limit", "server", "Read tool"}},
+		{"builder", []string{stop, "Before your first change, read the skill `$trysm:test-first` and follow it"}, nil},
+		{"reviewer", []string{"Never edit or delegate, and run only commands that read.", "the project rules to check come in the brief.",
+			`{"candidate":{"base":"<sha>","head":"<sha>","diff_sha256":"<hex>"}`},
+			[]string{"Never edit, run, or delegate.", "since it does not read", "since you do not read"}},
+		{"verifier", []string{"and the project rules its commands must follow)", `{"verdicts":[{"id":"F1"`, `{"checks":[{"command":`},
+			[]string{"does not read"}},
+	} {
+		text := string(files[agentFile(c.name)].Content)
+		body := tomlText.Replace(text)
+		for _, want := range c.has {
+			if !strings.Contains(body, want) {
+				t.Errorf("%s does not say %q", c.name, want)
+			}
+		}
+		for _, gone := range c.lack {
+			if strings.Contains(body, gone) {
+				t.Errorf("%s says %q", c.name, gone)
+			}
+		}
+	}
+	// The hook that names the builder asks for the same line.
+	mode := string(files["hooks/builder-mode.md"].Content)
+	for _, want := range []string{workspec.SpecLine, "that cites a row of the `## Units` table of that spec"} {
+		if !strings.Contains(mode, want) {
+			t.Errorf("hooks/builder-mode.md does not say %q, so the stop line of the builder no longer agrees with it", want)
+		}
+	}
+}
+
+// The reports the engine reads are those of the sources, byte for byte.
+func TestTheReportsOfReviewerAndVerifierStayWordForWord(t *testing.T) {
+	files, claude := codexPlanned(t), planned(t)
+	for _, name := range []string{"reviewer", "verifier"} {
+		body := instructions(t, files, name)
+		found := 0
+		for _, line := range strings.Split(string(claude["agents/"+name+".md"].Content), "\n") {
+			if strings.HasPrefix(line, "This replaces the return envelope") || strings.HasPrefix(line, "For every finding id") ||
+				strings.HasPrefix(line, "When the prompt asks for the report of an exemption") || strings.HasPrefix(line, "End with the return envelope") {
+				found++
+				if !strings.Contains(body, line+"\n") {
+					t.Errorf("%s no longer holds the line %q", name, line)
+				}
+			}
+		}
+		if found < 2 {
+			t.Fatalf("%s: %d lines of its report found in the source", name, found)
+		}
+	}
+}
+
+// Codex puts no bin/ of a plugin on the PATH, and a subagent does not get the text of SessionStart.
+func TestEachCodexAgentThatRunsTheCommandSaysWhereItIs(t *testing.T) {
+	const line = "`trysm` in a command is `<plugin>/bin/trysm`, where `<plugin>` is the folder of the trysm plugin, two folders " +
+		"above the folder of any SKILL.md of a trysm skill, whose paths Codex lists to you; write that absolute path in its " +
+		"place: Codex does not put it on the PATH."
+	files := codexPlanned(t)
+	for name, want := range map[string]int{"auditor": 0, "builder": 1, "reviewer": 0, "sweeper": 1, "verifier": 0} {
+		if got := strings.Count(instructions(t, files, name), line); got != want {
+			t.Errorf("%s says where the command is %d times, want %d", name, got, want)
+		}
+	}
+}
+
+// The rules are one prompt for each form the hook lets through, and nothing else.
+func TestTheCodexRulesAskForExactlyTheFormsOfCodexRuleForms(t *testing.T) {
+	text := string(codexPlanned(t)["setup/rules/trysm.rules"].Content)
+	var got []string
+	for _, m := range regexp.MustCompile(`(?m)^    pattern = \[(.*)\],$`).FindAllStringSubmatch(text, -1) {
+		got = append(got, strings.ReplaceAll(strings.ReplaceAll(m[1], `"`, ""), ", ", " "))
+	}
+	var want []string
+	for _, form := range plugingen.CodexRuleForms {
+		want = append(want, strings.Join(form, " "))
+	}
+	if len(want) == 0 || !slices.Equal(got, want) {
+		t.Fatalf("patterns = %v, want %v", got, want)
+	}
+	for part, count := range map[string]int{
+		"prefix_rule(": len(want), `    decision = "prompt",`: len(want), "    justification = \"": len(want),
+		"    match = [": len(want), "    not_match = [": len(want), "decision =": len(want),
+	} {
+		if n := strings.Count(text, part); n != count {
+			t.Errorf("%q %d times, want %d", part, n, count)
+		}
+	}
+}
+
+// changedRepo is a repository whose agent name has the source that change makes of it.
+func changedRepo(t *testing.T, name string, change func(string) string) string {
+	t.Helper()
+	root, _ := repoWithAPlugin(t)
+	source := filepath.Join(root, "agents", name+".md")
+	content, err := os.ReadFile(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	changed := change(string(content))
+	if changed == string(content) {
+		t.Fatalf("%s: nothing changed", source)
+	}
+	write(t, source, changed)
+	return root
+}
+
+// front adds a line to the front matter.
+func front(line string) func(string) string {
+	return func(s string) string { return strings.Replace(s, "---\n", "---\n"+line+"\n", 1) }
+}
+
+func swap(old, new string) func(string) string {
+	return func(s string) string { return strings.Replace(s, old, new, 1) }
+}
+
+// Whatever a source holds, the TOML string reads back as it: quotes, backslashes and control characters are
+// escaped, and a line of the body keeps its end.
+func TestACodexAgentFileEscapesWhatItsSourceHolds(t *testing.T) {
+	root := changedRepo(t, "reviewer", func(s string) string {
+		s = strings.Replace(s, "description: Reviewer role,", "description: Reviewer \"role\" \\ a\tb,", 1)
+		return s + "a \"\"\"quoted\"\"\" C:\\dir\\\r\n\x00\x1b\x7f\té\"\"\n"
+	})
+	files, err := plugingen.CodexFiles(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var text string
+	for _, f := range files {
+		if f.Path == agentFile("reviewer") {
+			text = string(f.Content)
+		}
+	}
+	for _, want := range []string{
+		"\ndescription = \"Reviewer \\\"role\\\" \\\\ a\\tb, the read-only reader",
+		"\na \\\"\\\"\\\"quoted\\\"\\\"\\\" C:\\\\dir\\\\\\r\n\\u0000\\u001B\\u007F\té\\\"\\\"\n\"\"\"\n",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the file does not hold %q:\n%s", want, text)
+		}
+	}
+}
+
+// What the generator cannot write rightly stops it, naming the file: it never drops a key or a text unseen.
+func TestCodexFilesFailsOnAnAgentItCannotWrite(t *testing.T) {
+	for name, c := range map[string]struct {
+		agent  string
+		change func(string) string
+		want   string
+	}{
+		"an unknown key":            {"sweeper", front("permissionMode: plan"), "permissionMode"},
+		"a key written twice":       {"sweeper", front("effort: medium"), "effort"},
+		"a continuation line":       {"sweeper", front("  more"), "more"},
+		"no front matter":           {"sweeper", swap("---\n", ""), "front matter"},
+		"a block of text":           {"sweeper", swap("description: ", "description: >\n  "), "description"},
+		"a quoted value":            {"sweeper", swap("description: Removal-only", "description: 'Removal-only'"), "description"},
+		"a value with a comment":    {"sweeper", swap("cleanup", "cleanup # no"), "description"},
+		"no description":            {"sweeper", swap("description:", "model:"), "description"},
+		"a name that is not its":    {"sweeper", swap("name: sweeper", "name: cleaner"), "name"},
+		"an effort it does not map": {"sweeper", swap("effort: medium", "effort: huge"), "huge"},
+		"a skill nothing reads":     {"builder", swap("skills: [test-first]", "skills: [test-first, go-testing]"), "go-testing"},
+		"skills not in one line":    {"builder", swap("skills: [test-first]", "skills: test-first"), "skills"},
+		"a body that is not text":   {"sweeper", func(s string) string { return s + "\xff\n" }, "UTF-8"},
+		"a reworded passage":        {"builder", swap("Follow the `test-first` skill", "Use the `test-first` skill"), "Follow the `test-first` skill"},
+		"a claim reworded":          {"reviewer", swap("since you do not read CLAUDE.md", "as you do not read CLAUDE.md"), "since you do not read CLAUDE.md"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := changedRepo(t, c.agent, c.change)
+
+			_, err := plugingen.CodexFiles(root)
+
+			if err == nil || !strings.Contains(err.Error(), "agents/"+c.agent+".md") || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("CodexFiles = %v, want an error that names agents/%s.md and %q", err, c.agent, c.want)
+			}
+		})
 	}
 }

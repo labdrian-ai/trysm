@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "deb40bca3a8bc6e8ed317b5222fcb7506db8444c",
+    "head": "a6dafcc024e9b106983413a7a0482d5951286458",
+    "diff_sha256": "61cc5a656f76ef541a4806bd8316af869aebf1697cc960479a38775537330a20",
+    "paths": [
+      "docs/reference.md",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/plugingen/codex.go",
+      "engine/plugingen/codex_test.go",
+      "engine/plugingen/codex_texts.go",
+      "engine/plugingen/codex_texts_test.go",
+      "plugins/trysm-codex/setup/agents/trysm-auditor.toml",
+      "plugins/trysm-codex/setup/agents/trysm-builder.toml",
+      "plugins/trysm-codex/setup/agents/trysm-reviewer.toml",
+      "plugins/trysm-codex/setup/agents/trysm-sweeper.toml",
+      "plugins/trysm-codex/setup/agents/trysm-verifier.toml",
+      "plugins/trysm-codex/setup/rules/trysm.rules"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability",
+    "hunt"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "deb40bca3a8bc6e8ed317b5222fcb7506db8444c",
+      "head": "a6dafcc024e9b106983413a7a0482d5951286458",
+      "diff_sha256": "61cc5a656f76ef541a4806bd8316af869aebf1697cc960479a38775537330a20"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/reference.md",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/plugingen/codex.go",
+        "engine/plugingen/codex_test.go",
+        "engine/plugingen/codex_texts.go",
+        "engine/plugingen/codex_texts_test.go",
+        "plugins/trysm-codex/setup/agents/trysm-auditor.toml",
+        "plugins/trysm-codex/setup/agents/trysm-builder.toml",
+        "plugins/trysm-codex/setup/agents/trysm-reviewer.toml",
+        "plugins/trysm-codex/setup/agents/trysm-sweeper.toml",
+        "plugins/trysm-codex/setup/agents/trysm-verifier.toml",
+        "plugins/trysm-codex/setup/rules/trysm.rules"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "engine/plugingen/codex_texts.go:114-116",
+        "severity": "WARNING",
+        "claim": "The stop line of the builder does not ask for the `Spec:` line as the guard does. It shows one form, `Spec: <wiki>/works/<work>/spec.md, <unit>`, with `<wiki>` equal to `docs/playbook` or `docs/trysm`, and asks that it cite \"a row\". The guard also accepts several units (`Spec: docs/trysm/works/w/spec.md, U1, U2`) and an absolute path that ends in that shape, so a builder that reads its text literally can return `blocked` on a launch the guard let through. In the other direction, for `U1, U9` where only U1 is a row, the guard refuses because every unit must be exactly one row, while the text is met by one cited row. That second case matters for an encrypted launch, where this text is the only check. How a model reads the text was not observed.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex_texts.go:114-116",
+          "plugins/trysm-codex/setup/agents/trysm-builder.toml:6",
+          "engine/workspec/workspec.go:46-85 (path cleaned, one or more units)",
+          "engine/workspec/workspec.go:89-98 (only the end of the path is checked)",
+          "engine/workspec/workspec.go:180-190 (every unit must be exactly one row)",
+          "docs/reference.md:1253-1256"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "engine/plugingen/codex.go:221-223",
+        "severity": "SUGGESTION",
+        "claim": "An agent text that writes `<plugin>/` without running the `trysm` command is shipped with nothing that says what `<plugin>` is, and with no error. This change sends the agents through codexWords, which turns `${CLAUDE_PLUGIN_ROOT}` into `<plugin>`, but codexAgent adds its note only when runsCommand matches, and notePluginFolder skips every path outside `skills/` except rules.md, for which it raises an error. Failing case: a line such as `sh \"${CLAUDE_PLUGIN_ROOT}/scripts/check-wiki.sh\"` added to agents/auditor.md becomes `sh \"<plugin>/scripts/check-wiki.sh\"` in trysm-auditor.toml, a path the agent cannot resolve. No agent source holds that variable today.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex.go:221-223",
+          "engine/plugingen/codex_texts.go:86",
+          "engine/plugingen/codex_texts.go:349",
+          "engine/plugingen/codex_texts.go:380-388"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "engine/plugingen/codex.go:179-185",
+        "severity": "SUGGESTION",
+        "claim": "The check for a plain YAML value lets through values that are not plain scalars, although the comment and docs/reference.md say the generator fails on a value it cannot read as one plain line. A description that holds `: ` (`description: Reviewer role: reads a diff`), one that starts with `- `, or a line with no space after the colon (`description:Text`, which frontMatterKey accepts) is written to the TOML file as if it were valid, while a YAML parser rejects it or reads something else. A malformed source is therefore accepted unseen. No current source has such a value, and TestCodexFilesFailsOnAnAgentItCannotWrite covers only a block, a quote, a comment and a missing value.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex.go:178-185",
+          "engine/plugingen/codex_texts.go:432",
+          "docs/reference.md:796-799"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "engine/plugingen/codex.go:238-252",
+        "severity": "SUGGESTION",
+        "claim": "codexRules looks up the read examples with `reads[form[0]]` and ignores a program that is not in the map. A form added to CodexRuleForms for another program, such as {\"glab\", \"mr\", \"create\"}, would write `not_match = []`, so the self-check that no rule matches a read disappears silently. The test of the rules would still pass, since it counts only the `not_match = [` prefix and never looks at the examples. The current forms use only git and gh, so today's output is right.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex.go:238-252",
+          "engine/plugingen/codex_test.go:387-408"
+        ]
+      },
+      {
+        "id": "F5",
+        "location": "docs/reference.md:782-791",
+        "severity": "SUGGESTION",
+        "claim": "The section now contradicts itself about the agents. The sentence kept from before says the plugin for Codex \"leaves out the agents, the output style, the skills ...\", and the paragraph added five lines below says the generator writes a file for each of those agents under `setup/agents/`. The commit removed `agents/` from codexLeftOut and reworded that comment in the code, but left the matching sentence of the reference. Who reads only the list of what is left out concludes that no agent is shipped.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "docs/reference.md:782-783",
+          "docs/reference.md:788-791",
+          "engine/plugingen/codex.go:31-41"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff, and codex.go lines 1-110, codex_texts.go and codex_texts_test.go lines 1-440 at head in the worktree; the rest of codex.go and the changed tests were read in the diff.",
+      "Read spec.md and decisions.md of trysm-codex, rows trysm-codex-8, -11, -12, -15 and -21 among them.",
+      "Compared the five generated agent files with plugins/trysm/agents/*.md: the JSON contracts of reviewer and verifier are the same but for the TOML escaping of quotes.",
+      "Compared the stop line of the builder with ParseCitation, documentShape and Decide in engine/workspec, with the guard in engine/workspec/app, and with hooks/builder-mode.md.",
+      "Read agent_role_config.rs and core/src/agent/role.rs of Codex: the four keys written are accepted, instructions and effort are applied, and a sandbox is not among the overrides. In protocol/src/openai_models.rs only the lines a search returned were read: xhigh and max are known efforts.",
+      "Compared the eight rules of trysm.rules with CodexRuleForms: same forms, same order. In execpolicy/src only the lines a search returned were read.",
+      "The diff touches no path under plugins/trysm/ and no go.mod; the standard library functions used exist in Go 1.21.",
+      "No test, generator run, TOML parse or codex execpolicy check was run: not run, this reviewer only reads."
+    ]
+  }
+}
