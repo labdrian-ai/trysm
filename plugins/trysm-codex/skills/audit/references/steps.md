@@ -5,15 +5,15 @@
 3. **Cross.** Join the findings, remove duplicates, and keep the rest. For each finding, search `<wiki>/works/*/decisions.md` for a decision that already resolves it; the explorer does not read decisions, the main session crosses. When its quote is the same, the finding stays in the one table with "Already decided: <ID>" and is not asked; when the quote changed, it is a new finding (audit-decided-1). When the explorer failed, say so and offer to run it again.
 4. **Show.** One table with every finding: the quote or quotes with file and line, the number or the limit, and your recommendation. Say why a finding is dropped; hide none. A finding marked "Already decided" is shown, not asked. When nothing was found, say so in one line.
 5. **Ask.** Resolve each finding with the owner, one at a time, as below. Skip those marked "Already decided". When the owner leaves a finding as it is, record it as a decision: in the open work's `decisions.md`, or in `<wiki>/works/audit-<date>/decisions.md` when none is open; the decision quotes the finding with its file, as the explorer gave it (audit-decided-1).
-6. **Apply.** Make the light fixes, and the changes the owner said yes to. Write in `<wiki>/README.md` one line that starts with `Last audit:`, as `Last audit: <date>, after work <last closed work>. Contradictions: <found>, <resolved>.`, replacing the previous one, without asking. Run `sh "${CLAUDE_PLUGIN_ROOT}/scripts/check-wiki.sh" <wiki>` again.
+6. **Apply.** Make the light fixes, and the changes the owner said yes to. Write in `<wiki>/README.md` one line that starts with `Last audit:`, as `Last audit: <date>, after work <last closed work>. Contradictions: <found>, <resolved>.`, replacing the previous one, without asking. Run `sh "<plugin>/scripts/check-wiki.sh" <wiki>` again.
 
 ## The explorer and its findings
 
 The explorer:
 
-1. Runs `sh "${CLAUDE_PLUGIN_ROOT}/scripts/check-wiki.sh" <wiki>` and lists what it reports; it fixes nothing.
+1. Runs `sh "<plugin>/scripts/check-wiki.sh" <wiki>` and lists what it reports; it fixes nothing.
 2. For each shared page (`<wiki>/*.md`), reads each statement and checks it against the code: versions against the manifests, rules of the product against the behaviour, technology against the dependencies. Checks it also against the other pages and the newest decision on the same subject.
-3. **Definitions.** Checks that the wiki defines each item below, in `<wiki>/README.md`, `product.md`, `technology.md`, or the line `Checks` of the project's `CLAUDE.md`. Reports each item missing. An item marked Open on its page is not reported (delivery-versioning-1, -3, session-cost-7):
+3. **Definitions.** Checks that the wiki defines each item below, in `<wiki>/README.md`, `product.md`, `technology.md`, or the line `Checks` of the project's `AGENTS.md`. Reports each item missing. An item marked Open on its page is not reported (delivery-versioning-1, -3, session-cost-7):
    - the product and its owner;
    - the technology and its versions;
    - how a change is checked;

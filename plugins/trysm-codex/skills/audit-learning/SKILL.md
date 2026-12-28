@@ -10,18 +10,20 @@ metadata:
 
 <!-- Copied from andresfrei/playbook v5.11.5 (MIT) and changed by labdrian-ai; see NOTICE. -->
 
+`<plugin>` stands for the folder of the trysm plugin, two folders above the folder of this SKILL.md, whose path Codex gives; write that absolute path in its place in commands.
+
 ## When to use
 
-- The owner runs `/trysm:audit-learning` or asks for it, or says yes when `close` offers it after a whole work closes (cross-work-learning-4).
+- The owner runs `$trysm:audit-learning` or asks for it, or says yes when `close` offers it after a whole work closes (cross-work-learning-4).
 
 ## Rules
 
 - Propose; the owner decides. Write no piece, rule, or delegation without the owner's yes: a new piece is medium (R18).
 - Keep no record of its own: no list of candidates, levels, or counts. What was learned from the works is the line `Learned: <date>` in each work's `spec.md` (cross-work-learning-3).
 - A repetition in the works is the same thing in two different works; once is not enough (cross-work-learning-5).
-- A line of `CLAUDE.md` or `.claude/rules/` that did not hold is not answered with another line (rule-promotion-4): no new or reworded line of text for it, never an `allow` rule, never a hook for the project, and never the skill `suggest` (user-suggestions-1, rule-promotion-3). Step 3 says what to record instead, by what the line covers.
-- Ask one question at a time, with a recommendation, then stop and wait. Ask it with `AskUserQuestion` when available, one question per dialog, recommended option first; ask in text a question that has no options to offer. Its `header` is the question's type, one of these words copied as they are in any language: Session, Accept, Delivery, Load, Record, Finding, Remote, Setup, Product, Technical, Design, Scope, Problem, Clarify; the question and its options stay in the owner's language. When a question asks the owner to approve or judge something they have not seen in this conversation, such as a file, an image, or a list of steps, put its full path or link, or its content, in the question.
-- The wiki is a folder of the project, and `<wiki>` below stands for it: run `sh -c '. "${CLAUDE_PLUGIN_ROOT}/scripts/wiki-dir.sh"; wiki_dir .'` from the project's root to read its path, and use that path wherever `<wiki>` appears.
+- A line of `AGENTS.md` that did not hold is not answered with another line (rule-promotion-4): no new or reworded line of text for it, never an `allow` rule, never a hook for the project, and never the skill `suggest` (user-suggestions-1, rule-promotion-3). Step 3 says what to record instead, by what the line covers.
+- Ask one question at a time, with a recommendation, then stop and wait. Ask it in text, in your reply, with its options numbered and the recommended one first; ask with no options a question that has none to offer. Start the question with its type, one of these words copied as they are in any language: Session, Accept, Delivery, Load, Record, Finding, Remote, Setup, Product, Technical, Design, Scope, Problem, Clarify; the question and its options stay in the owner's language. When a question asks the owner to approve or judge something they have not seen in this conversation, such as a file, an image, or a list of steps, put its full path or link, or its content, in the question.
+- The wiki is a folder of the project, and `<wiki>` below stands for it: run `sh -c '. "<plugin>/scripts/wiki-dir.sh"; wiki_dir .'` from the project's root to read its path, and use that path wherever `<wiki>` appears.
 
 ## Steps
 

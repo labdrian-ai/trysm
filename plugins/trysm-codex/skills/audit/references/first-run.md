@@ -28,6 +28,6 @@ The first run adopts the project: it turns the knowledge the project already hol
    - remove pointers to an old wiki, since each session now starts with `<wiki>/README.md`.
 
    Where a project rule contradicts the rules of trysm, ask which stands. The project's wins unless the owner changes it.
-5. Delete what the owner chose to delete, such as an old wiki whose content moved. Run `sh "${CLAUDE_PLUGIN_ROOT}/scripts/check-wiki.sh" <wiki>` and fix what it lists.
+5. Delete what the owner chose to delete, such as an old wiki whose content moved. Run `sh "<plugin>/scripts/check-wiki.sh" <wiki>` and fix what it lists.
 
 Then go on with step 2 of [steps.md](steps.md): the explorer reads the new wiki against the code.

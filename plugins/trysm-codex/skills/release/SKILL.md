@@ -11,13 +11,15 @@ metadata:
 
 <!-- Copied from andresfrei/playbook v5.11.5 (MIT) and changed by labdrian-ai; see NOTICE. -->
 
+`<plugin>` stands for the folder of the trysm plugin, two folders above the folder of this SKILL.md, whose path Codex gives; write that absolute path in its place in commands.
+
 ## When to use
 
-- The owner runs `/trysm:release` or asks for a release, or says yes when `close` recommends a version (agent-runs-skills-1). Never because the work looks ready.
+- The owner runs `$trysm:release` or asks for a release, or says yes when `close` recommends a version (agent-runs-skills-1). Never because the work looks ready.
 
 ## Rules
 
-- The wiki is a folder of the project, and `<wiki>` below stands for it: run `sh -c '. "${CLAUDE_PLUGIN_ROOT}/scripts/wiki-dir.sh"; wiki_dir .'` from the project's root to read its path, and use that path wherever `<wiki>` appears.
+- The wiki is a folder of the project, and `<wiki>` below stands for it: run `sh -c '. "<plugin>/scripts/wiki-dir.sh"; wiki_dir .'` from the project's root to read its path, and use that path wherever `<wiki>` appears.
 
 ## Steps
 

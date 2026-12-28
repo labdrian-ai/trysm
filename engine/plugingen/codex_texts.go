@@ -24,13 +24,41 @@ type codexPassage struct {
 // are not among them: their scripts are changed by other units.
 type codexWord struct{ old, new string }
 
+// agentList is the names of the agents, each written with join between the plugin's name and its own.
+func agentList(join string) string {
+	names := make([]string, len(Agents))
+	for i, a := range Agents {
+		names[i] = "`" + brand.Name + join + a + "`"
+	}
+	return strings.Join(names, ", ")
+}
+
+// pluginFolderNote goes into each SKILL.md whose skill writes <plugin>, since Codex replaces no variable in
+// a skill (trysm-codex-12).
+const pluginFolderNote = "\n`<plugin>` stands for the folder of the " + brand.Name + " plugin, two folders above the folder of this SKILL.md, whose path Codex gives; write that absolute path in its place in commands.\n"
+
 // How Claude Code and Codex write the name of a skill, before its own.
 const (
 	slash  = "/" + brand.Name + ":"
 	dollar = "$" + brand.Name + ":"
 )
 
-var codexWords []codexWord
+var codexWords = []codexWord{
+	// Codex has no tool that asks and waits, so the skills ask in text.
+	{"Ask it with `AskUserQuestion` when available, one question per dialog, recommended option first; ask in text a question that has no options to offer. Its `header` is the question's type, one of",
+		"Ask it in text, in your reply, with its options numbered and the recommended one first; ask with no options a question that has none to offer. Start the question with its type, one of"},
+	{"ask with `AskUserQuestion` whether", "ask whether"},
+	{"`~/.claude/CLAUDE.md`", "`~/.codex/AGENTS.md`"},
+	{"`CLAUDE.md`, `.claude/rules/`", "`AGENTS.md` files"},
+	{"`CLAUDE.md` or `.claude/rules/`", "`AGENTS.md`"},
+	{"`CLAUDE.md`", "`AGENTS.md`"},
+	{slash, dollar},
+	{agentList(":") + " here. Launch those, not an agent of the same name from another plugin.",
+		agentList("-") + " here. Launch those, not another agent of the same role."},
+	{"${CLAUDE_PLUGIN_ROOT}", "<plugin>"},
+	// The security audit's headings name a role of its own, under the name of a parameter of Claude Code.
+	{"subagent_type:", "agent role:"},
+}
 
 const (
 	codexAudit      = "skills/audit/SKILL.md"
@@ -176,7 +204,7 @@ var codexPassages = []codexPassage{
 	{path: "hooks/builder-mode.md", old: "which denies a launch whose prompt lacks", new: "which denies a launch whose message it can read and that lacks"},
 }
 
-// codexTexts applies the table to files, whose contents it replaces. It names
+// codexTexts applies the table to files, whose contents it replaces, and adds the note on <plugin>. It names
 // every passage and word that is not where the table says.
 func codexTexts(files []File) error {
 	at := map[string]int{}
@@ -227,5 +255,23 @@ func codexTexts(files []File) error {
 	if len(problems) > 0 {
 		return fmt.Errorf("plugin: the table of texts for Codex does not fit its sources: %w", errors.Join(problems...))
 	}
+	notePluginFolder(files, at)
 	return nil
+}
+
+// notePluginFolder puts pluginFolderNote before the first section of each skill that writes <plugin>.
+func notePluginFolder(files []File, at map[string]int) {
+	noted := map[string]bool{}
+	for _, f := range files {
+		rest, ok := strings.CutPrefix(f.Path, "skills/")
+		if ok && bytes.Contains(f.Content, []byte("<plugin>/")) {
+			skill, _, _ := strings.Cut(rest, "/")
+			noted[skill] = true
+		}
+	}
+	for skill := range noted {
+		if i, ok := at["skills/"+skill+"/SKILL.md"]; ok {
+			files[i].Content = bytes.Replace(files[i].Content, []byte("\n## "), []byte(pluginFolderNote+"\n## "), 1)
+		}
+	}
 }

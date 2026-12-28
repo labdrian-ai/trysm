@@ -1,6 +1,6 @@
 ---
 name: suggest
-description: Send a well-founded suggestion or bug about trysm to the plugin's repository as a GitHub issue, when the user asks for it with /trysm:suggest or in their words.
+description: Send a well-founded suggestion or bug about trysm to the plugin's repository as a GitHub issue, when the user asks for it with $trysm:suggest or in their words.
 background: false
 license: MIT
 metadata:
@@ -10,9 +10,11 @@ metadata:
 
 <!-- Copied from andresfrei/playbook v5.11.5 (MIT) and changed by labdrian-ai; see NOTICE. -->
 
+`<plugin>` stands for the folder of the trysm plugin, two folders above the folder of this SKILL.md, whose path Codex gives; write that absolute path in its place in commands.
+
 ## When to use
 
-- The user runs `/trysm:suggest` or asks, in their words, to send a suggestion or report a bug about trysm. Never on your own: `close` and `audit-learning` do not offer it (user-suggestions-1).
+- The user runs `$trysm:suggest` or asks, in their words, to send a suggestion or report a bug about trysm. Never on your own: `close` and `audit-learning` do not offer it (user-suggestions-1).
 
 ## Rules
 
@@ -21,7 +23,7 @@ metadata:
   2. The piece of trysm it is about, a rule, skill, hook, or agent, quoted.
   3. Why it is a problem: what it cost.
   4. What it proposes and what that solves.
-  5. It holds for any project. When it holds only for the user's, do not send it; propose a line for the user's own `CLAUDE.md` instead (R16).
+  5. It holds for any project. When it holds only for the user's, do not send it; propose a line for the user's own `AGENTS.md` instead (R16).
   6. One subject per issue.
 - Nothing of the user's project goes in the text: no code, paths, names, or data (user-suggestions-1). This wins over an exact error text: replace the project's paths and names in it with placeholders such as `<project>/<file>`.
 - The issue is in English, and it is shown with a translation into the user's language before the yes (user-suggestions-3).

@@ -1,8 +1,8 @@
 # Steps of `suggest`
 
-1. **Repository.** Read the field `repository` of `${CLAUDE_PLUGIN_ROOT}/.codex-plugin/plugin.json` and take `<owner>/<repo>` from its URL (user-suggestions-4). With no field, or a URL that is not `https://github.com/<owner>/<repo>`, say so and stop.
+1. **Repository.** Read the field `repository` of `<plugin>/.codex-plugin/plugin.json` and take `<owner>/<repo>` from its URL (user-suggestions-4). With no field, or a URL that is not `https://github.com/<owner>/<repo>`, say so and stop.
 2. **Gather.** Take what the conversation says for rules 1 to 4 and ask for each missing one, one question at a time. Without them, draft and send nothing.
-3. **Holds for any project, one subject.** When the case holds only for the user's project (rule 5), do not send: propose one line for the user's own `CLAUDE.md`, and write it only on the user's yes (R16). With two subjects (rule 6), make two issues, one at a time.
+3. **Holds for any project, one subject.** When the case holds only for the user's project (rule 5), do not send: propose one line for the user's own `AGENTS.md`, and write it only on the user's yes (R16). With two subjects (rule 6), make two issues, one at a time.
 4. **Draft.** The kind is Bug or Idea. The title starts with `Bug: ` or `Idea: ` (user-suggestions-7). The body has these headings, in this order, each with its text:
    - `### What happened` (for a Bug, with the exact error text, the project's paths and names replaced)
    - `### The piece of trysm it is about`

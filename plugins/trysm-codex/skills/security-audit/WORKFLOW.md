@@ -19,7 +19,7 @@ This skill is agent-neutral:
 - **Task tool** is the platform's delegation or sub-agent mechanism.
 - **`research` agent** is a delegated agent for focused source exploration and factual verification.
 - **`general` agent** is a delegated agent for broad investigation and bounded local execution.
-- **`subagent_type:`** in a heading names which of these two delegated agent roles runs that work.
+- **`agent role:`** in a heading names which of these two delegated agent roles runs that work.
 
 Use equivalent platform capabilities while preserving role, write-isolation, prompt, and independence boundaries.
 

@@ -93,11 +93,7 @@ var namesAnAgent = regexp.MustCompile("`(auditor|builder|reviewer|verifier)`")
 // agentNames is appended to a skill that names an agent: a plugin's agents are namespaced, and another
 // plugin may have a builder and a reviewer of its own.
 func agentNames() string {
-	names := make([]string, len(Agents))
-	for i, a := range Agents {
-		names[i] = "`" + brand.Name + ":" + a + "`"
-	}
-	return "\n## Agent names in the plugin\n\nThe agents this skill names are " + strings.Join(names, ", ") +
+	return "\n## Agent names in the plugin\n\nThe agents this skill names are " + agentList(":") +
 		" here. Launch those, not an agent of the same name from another plugin.\n"
 }
 
