@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "330540596f4a64862a4812571dae9bdaba29cd72",
+    "head": "2a38401926f57d4b5f1ff509954e4814db761863",
+    "diff_sha256": "8c5585dd5b1f6ede7919ef120c3ce3776016388fdd015d51fecc41dbe197de5e",
+    "paths": [
+      "docs/playbook/works/trysm-codex/checks/edit.py",
+      "docs/reference.md",
+      "engine/cmd/hook_codex_edit_test.go",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/hookwire/codex_patch.go",
+      "engine/hookwire/codex_patch_test.go",
+      "engine/hookwire/guard.go"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "330540596f4a64862a4812571dae9bdaba29cd72",
+      "head": "2a38401926f57d4b5f1ff509954e4814db761863",
+      "diff_sha256": "8c5585dd5b1f6ede7919ef120c3ce3776016388fdd015d51fecc41dbe197de5e"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/playbook/works/trysm-codex/checks/edit.py",
+        "docs/reference.md",
+        "engine/cmd/hook_codex_edit_test.go",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/hookwire/codex_patch.go",
+        "engine/hookwire/codex_patch_test.go",
+        "engine/hookwire/guard.go"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "engine/hookwire/codex_patch.go:52",
+        "severity": "CRITICAL",
+        "claim": "The fix opens a new way past the approval guard, for a path the base denied. The tab or CR is dropped before path.Clean, but Codex resolves '..' while the character is still in the component. Failing input: `*** Add File: /repo/skills/x/.approval.json/<TAB>/..` (the relative form `skills/x/.approval.json/<TAB>/..` and a CR in place of the tab do the same). Head: the drop gives `/repo/skills/x/.approval.json//..`, Clean gives `/repo/skills/x`, the base name is not the record's, and the patch is allowed. Codex: the tab is a non-empty component, so '..' removes that component and the path written is `/repo/skills/x/.approval.json`. Base: path.Clean on the raw text also let '..' remove the tab component, gave `/repo/skills/x/.approval.json`, and denied. A component of '.' plus a tab (`.approval.json/.<TAB>/..`) fails the same way. Cleaning before the drop and again after it (path.Clean(pathDropped.Replace(path.Clean(p)))) resolves '..' in Codex's order and still covers a tab inside a name. The new tests only put the character inside a name, never as a whole component before '..', so they do not catch this. The sentence in docs/reference.md that the paths are read as Codex reads them is false for this input. Derived by reading both sources; no session or test was run.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "Changed hunk engine/hookwire/codex_patch.go:52: path.Clean(p) became path.Clean(pathDropped.Replace(p)). For p = /repo/skills/x/.approval.json/<TAB>/.. the base yields /repo/skills/x/.approval.json and the head yields /repo/skills/x",
+          "engine/skills/approve_guard.go:175-180 and :203: an apply_patch is denied only when path.Base of a patch path equals .approval.json, so /repo/skills/x is a silent allow",
+          "codex-rs/utils/path-uri/src/absolute_path_normalization.rs:18-35: for an absolute path only \"\", \".\" and \"..\" are special, a <TAB> segment is pushed and the next \"..\" pops it, leaving .approval.json as the last segment",
+          "codex-rs/utils/path-uri/src/lib.rs:518-531: for a relative path the <TAB> component takes the push branch and the next \"..\" pops one segment, leaving .approval.json",
+          "codex-rs/apply-patch/src/streaming_parser.rs:107-112 and parser.rs:85-91: only the ends of the header line are trimmed, so the inner tab reaches cwd.join unchanged",
+          "engine/hookwire/codex_patch_test.go:46-47 and engine/cmd/hook_codex_edit_test.go:48: the added cases only have the tab or CR inside a file name"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff and, in the head worktree, codex_patch.go, guard.go, codex_patch_test.go, hook_codex_edit_test.go and checks/edit.py in full, docs/reference.md lines 822-851, and the plugin_codex_test.go change in the diff",
+      "Traced the path of a patch from PatchFiles through WrittenPaths and skills_guard.go:125 to DecideApproveGuard in approve_guard.go",
+      "Compared it with Codex rust-v0.167.0: streaming_parser.rs header handling, parser.rs resolve_path, lib.rs apply of hunks, path-uri join and absolute path normalization",
+      "The source of the url crate, which does the dropping of tab and CR, was not read; F1 does not depend on it for the absolute path beyond the dropping the candidate itself reports",
+      "The sentence changed in docs/reference.md and the one pinned in plugin_codex_test.go match; the diff does not touch plugins/trysm/, and the new comment in guard.go does not name Codex",
+      "Read decision trysm-codex-19 in decisions.md",
+      "Tests, checks/edit.py and codex-sim: not run"
+    ]
+  }
+}

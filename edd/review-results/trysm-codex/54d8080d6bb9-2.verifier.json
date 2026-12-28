@@ -1,0 +1,25 @@
+{
+  "verdicts": [
+    {
+      "id": "F1",
+      "result": "reproduced",
+      "command": "python3 -I tab.py (three sessions of tools/codex-sim with codex-cli 0.167.0, the installed plugin and the engine built from head, hooks trusted)",
+      "output": "Run by the parent. An Add File of skills/x/.approval<TAB>.json, one with a CR in place of the tab, and a Move to with the tab each wrote skills/x/.approval.json; the guard said nothing. Fixed in 2a384019, where checks/edit.py denies the first.",
+      "base_result": "not-run"
+    },
+    {
+      "id": "F2",
+      "result": "not-reproduced",
+      "command": "python3 -I tab.py, with the case backslash",
+      "output": "Run by the parent on Linux, the only system the engine is released for. Codex wrote one file whose literal name is skills\\x\\.approval.json\\. and no approval record.",
+      "base_result": "not-run"
+    },
+    {
+      "id": "F3",
+      "result": "reproduced",
+      "command": "read engine/hookwire/guard.go:10-22 of head",
+      "output": "Read by the parent. The comment of Command named only the shell tool. Fixed in 2a384019.",
+      "base_result": "not-reproduced"
+    }
+  ]
+}

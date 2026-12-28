@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "f642d89cd5b106b668558b57e2513bea9bd2e8c6",
+    "head": "54d8080d6bb9c1813fc84ab5079e6203ae14c9d2",
+    "diff_sha256": "391a11ce3d237f4cf02297eb021f10f7c184dd894de0db86a1f19808ab0dab6b",
+    "paths": [
+      "docs/reference.md",
+      "engine/architecture_retired_targets_test.go",
+      "engine/cmd/binding_wiring.go",
+      "engine/cmd/hook_codex_edit_test.go",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/cmd/skills_guard.go",
+      "engine/hookwire/codex_patch.go",
+      "engine/hookwire/codex_patch_test.go",
+      "engine/plugingen/codex-session-start.sh",
+      "engine/plugingen/codex_session_start_test.go",
+      "engine/plugingen/codex_texts_test.go",
+      "engine/settings/plugin_hooks_codex.go",
+      "engine/settings/plugin_hooks_codex_test.go",
+      "engine/skills/approve_guard.go",
+      "plugins/trysm-codex/hooks/engine.json",
+      "plugins/trysm-codex/hooks/session-start.sh"
+    ]
+  },
+  "rows": [
+    "risk-line"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "f642d89cd5b106b668558b57e2513bea9bd2e8c6",
+      "head": "54d8080d6bb9c1813fc84ab5079e6203ae14c9d2",
+      "diff_sha256": "391a11ce3d237f4cf02297eb021f10f7c184dd894de0db86a1f19808ab0dab6b"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/reference.md",
+        "engine/architecture_retired_targets_test.go",
+        "engine/cmd/binding_wiring.go",
+        "engine/cmd/hook_codex_edit_test.go",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/cmd/skills_guard.go",
+        "engine/hookwire/codex_patch.go",
+        "engine/hookwire/codex_patch_test.go",
+        "engine/plugingen/codex-session-start.sh",
+        "engine/plugingen/codex_session_start_test.go",
+        "engine/plugingen/codex_texts_test.go",
+        "engine/settings/plugin_hooks_codex.go",
+        "engine/settings/plugin_hooks_codex_test.go",
+        "engine/skills/approve_guard.go",
+        "plugins/trysm-codex/hooks/engine.json",
+        "plugins/trysm-codex/hooks/session-start.sh"
+      ],
+      "reason": ""
+    },
+    "findings": [],
+    "evidence": [
+      "Read by inspection only; no test, build or generator was run (not run).",
+      "Compared PatchFiles in engine/hookwire/codex_patch.go with process_line, handle_hunk_headers_and_end_patch and finish in codex-rs/apply-patch/src/streaming_parser.rs, and with the lenient boundaries in parser.rs. Headers are trimmed on both sides outside an update and only at the end inside one, and Move to is read only inside an update. Where the two differ, the engine names more files than Codex, never fewer: I found no patch Codex accepts whose written file the engine misses.",
+      "Compared path.Clean plus the base-name match of ApproveGuardRecordPathMatches with PathUri::join in codex-rs/utils/path-uri/src/lib.rs: empty, dot and dot-dot segments resolve the same way for POSIX paths, and percent characters are literal.",
+      "Checked in codex-rs/core/src/tools/handlers/apply_patch.rs and hook_names.rs that the hook input is tool_name apply_patch with tool_input.command, and that the matcher aliases are Write and Edit, which the unchanged matchers in engine.json name.",
+      "Checked the gate: gatedEditTools returns a new slice on each call, so the append in binding_wiring.go shares nothing; GateRelevantCall and the paused branch of gate.go use the same list. The four tools of Claude Code keep their branches in DecideApproveGuard and in the gate.",
+      "Checked CLAUDE_PROJECT_DIR: no file of plugins/trysm-codex reads it any more, a search of the engine's non-test Go code found no os.Getenv or os.LookupEnv read of it, and the Codex hook runner sets the working directory of the command (hooks/src/engine/command_runner.rs:281).",
+      "Compared the diff hunks of engine/plugingen/codex-session-start.sh and plugins/trysm-codex/hooks/session-start.sh: they are identical, with the same blob ids. The four changed commands of engine.json match what codexFolder.Replace yields.",
+      "Checked that bin/trysm of the plugin finds the engine from its own path, so the new line of the session start names a command that works outside a hook.",
+      "Project rules: the diff has no path under plugins/trysm/; docs/reference.md and its pinned sentences in plugin_codex_test.go change in the same commit; the new files that name Codex are listed in servesCodex, and the added lines in binding_wiring.go, skills_guard.go and approve_guard.go do not name it."
+    ]
+  }
+}
