@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "8906c09c8a67c0d891d1ed06e0f2505caf3bd838",
+    "head": "e0874bfb022b147758375c9e9b15ecb49070d96e",
+    "diff_sha256": "0d8f5a5667b711744131398bb62c0020a5ae41721e99e6a4b94e9e39606423dc",
+    "paths": [
+      "docs/reference.md",
+      "engine/architecture_retired_targets_test.go",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/plugingen/codex-session-start.sh",
+      "engine/plugingen/codex.go",
+      "engine/plugingen/codex_session_start_test.go",
+      "engine/plugingen/codex_test.go",
+      "engine/plugingen/codex_texts.go",
+      "engine/plugingen/codex_texts_test.go",
+      "engine/settings/plugin_hooks_codex.go",
+      "engine/settings/plugin_hooks_codex_test.go",
+      "plugins/trysm-codex/hooks/fetch-engine.sh",
+      "plugins/trysm-codex/hooks/lib.sh",
+      "plugins/trysm-codex/hooks/session-start.sh",
+      "plugins/trysm-codex/hooks/shell.json"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability",
+    "hunt"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "8906c09c8a67c0d891d1ed06e0f2505caf3bd838",
+      "head": "e0874bfb022b147758375c9e9b15ecb49070d96e",
+      "diff_sha256": "0d8f5a5667b711744131398bb62c0020a5ae41721e99e6a4b94e9e39606423dc"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/reference.md",
+        "engine/architecture_retired_targets_test.go",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/plugingen/codex-session-start.sh",
+        "engine/plugingen/codex.go",
+        "engine/plugingen/codex_session_start_test.go",
+        "engine/plugingen/codex_test.go",
+        "engine/plugingen/codex_texts.go",
+        "engine/plugingen/codex_texts_test.go",
+        "engine/settings/plugin_hooks_codex.go",
+        "engine/settings/plugin_hooks_codex_test.go",
+        "plugins/trysm-codex/hooks/fetch-engine.sh",
+        "plugins/trysm-codex/hooks/lib.sh",
+        "plugins/trysm-codex/hooks/session-start.sh",
+        "plugins/trysm-codex/hooks/shell.json"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "engine/settings/plugin_hooks_codex.go:19",
+        "severity": "WARNING",
+        "claim": "The ask-first hook prints nothing when its line is in ${CODEX_HOME}/AGENTS.md, but Codex does not load that file when a non-empty ${CODEX_HOME}/AGENTS.override.md exists beside it. A user whose AGENTS.md holds the ask-first line and who also has an AGENTS.override.md without it gets the line from neither place: the hook takes it as already loaded and Codex never reads it. The comment on the function calls AGENTS.md 'the file Codex loads for the user', which is false in that state, and no test covers it.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks_codex.go:16-20",
+          "plugins/trysm-codex/hooks/shell.json:31",
+          "codex-rs/codex-home/src/instructions/mod.rs:43 (candidates tried in order AGENTS.override.md, AGENTS.md)"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "engine/plugingen/codex-session-start.sh:58-59",
+        "severity": "WARNING",
+        "claim": "An old 'present' survives a start that found no rules when both the removal and the write fail, which breaks S3. If command-rules is not writable and the record file is not writable either (for example both created by root in an earlier run and the session resumed as the normal user, or the data folder on a file system now read-only), rm -f fails, the redirection fails, both errors go to /dev/null, and the file still says 'present'. A reader (U3b) would then take the command rules as loaded. The test locks only the folder or only the file, never both, so it does not see this.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex-session-start.sh:56-63",
+          "engine/plugingen/codex_session_start_test.go:378-382"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "docs/reference.md:800",
+        "severity": "WARNING",
+        "claim": "The reference says 'Codex shows nothing of a hook that fails', which is false for Codex 0.167.0 (S5). A SessionStart hook that exits non-zero gets the status Failed with the entry 'hook exited with code N', and the TUI prints 'Hook failed' with that entry. What Codex drops is the hook's own stderr text. The script's comment says this correctly ('nothing that a hook which fails wrote'), and the docs test in engine/cmd/plugin_codex_test.go pins the false sentence.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "docs/reference.md:799-800",
+          "engine/cmd/plugin_codex_test.go (sentence 'A download that fails is said in the systemMessage...')",
+          "codex-rs/hooks/src/events/session_start.rs:316-322",
+          "codex-rs/tui/src/chatwidget/tests/status_and_layout.rs:5280-5283"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "engine/plugingen/codex-session-start.sh:54",
+        "severity": "SUGGESTION",
+        "claim": "An empty trysm.rules counts as 'present', since the check is [ -f ]. A file of zero bytes, such as one left by a write that was cut short, gives Codex no command rule, yet the session is recorded as having them, so a plain push would neither be asked about by a rule nor be denied by a hook that trusts the record. [ -s ] would record it as absent. No writer of the file exists yet (U5), so no realistic input was shown to reach it.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex-session-start.sh:53-54"
+        ]
+      },
+      {
+        "id": "F5",
+        "location": "engine/plugingen/codex_session_start_test.go:241-243",
+        "severity": "SUGGESTION",
+        "claim": "The comment documents a function 'claudeReadmeBudget' that does not exist and describes only the budget of the Claude Code script. The function under it is readmeBudget, a general helper that reads a number from either script by a pattern and is also used for the Codex budget, so the comment misleads about what it returns.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex_session_start_test.go:241-243",
+          "engine/plugingen/codex_session_start_test.go:259-260"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff; read at head codex-session-start.sh as generated (plugins/trysm-codex/hooks/session-start.sh), lib.sh, shell.json, fetch-engine.sh, wiki-dir.sh, plugin_hooks_codex.go and docs/reference.md lines 745-804. No test, generator or shell command was run (not run).",
+      "Compared the source script in the diff with the generated session-start.sh: both carry the blob id c40d16a9.",
+      "S4: the diff touches no path under plugins/trysm/ and not hooks/engine.json.",
+      "S1: read in Codex source that additionalContextLimit is a per-hook token limit with no upper clamp in from_config, and that a longer text is spilled to a file; the test bounds the largest output at three quarters of 8000 tokens.",
+      "S3: read core/src/hook_runtime.rs and session/session.rs: a spawned subagent runs SubagentStart or no start hook, so it does not rewrite the record of the parent session; the sources are startup, resume, clear, compact and fork.",
+      "Read spec.md and decisions.md of the work, trysm-codex-10, -11, -12 and -14, and searched baseline.md."
+    ]
+  }
+}

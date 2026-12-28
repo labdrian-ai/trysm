@@ -1,0 +1,20 @@
+{
+  "kind": "sweeper",
+  "base": "8906c09c8a67c0d891d1ed06e0f2505caf3bd838",
+  "head": "e0874bfb022b147758375c9e9b15ecb49070d96e",
+  "diff_sha256": "0d8f5a5667b711744131398bb62c0020a5ae41721e99e6a4b94e9e39606423dc",
+  "sweep": "e0874bfb022b-1.sweep.json",
+  "commit": null,
+  "candidates": [
+    {
+      "candidate": "T1 name: bq_out",
+      "disposition": "live",
+      "evidence": "engine/plugingen/shell/hooks/session-start.sh:80 (defined), called at :124, :131 and :135; plugins/trysm/hooks/session-start.sh is byte-identical (cmp exit 0) and runs from plugins/trysm/hooks/hooks.json:237"
+    },
+    {
+      "candidate": "T1 name: rules_out",
+      "disposition": "live",
+      "evidence": "engine/plugingen/shell/hooks/session-start.sh:74 (defined), called at :106, :122, :129 and :135; plugins/trysm/hooks/session-start.sh is byte-identical (cmp exit 0) and runs from plugins/trysm/hooks/hooks.json:237"
+    }
+  ]
+}

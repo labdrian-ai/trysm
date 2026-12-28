@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "8906c09c8a67c0d891d1ed06e0f2505caf3bd838",
+    "head": "e0874bfb022b147758375c9e9b15ecb49070d96e",
+    "diff_sha256": "0d8f5a5667b711744131398bb62c0020a5ae41721e99e6a4b94e9e39606423dc",
+    "paths": [
+      "docs/reference.md",
+      "engine/architecture_retired_targets_test.go",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/plugingen/codex-session-start.sh",
+      "engine/plugingen/codex.go",
+      "engine/plugingen/codex_session_start_test.go",
+      "engine/plugingen/codex_test.go",
+      "engine/plugingen/codex_texts.go",
+      "engine/plugingen/codex_texts_test.go",
+      "engine/settings/plugin_hooks_codex.go",
+      "engine/settings/plugin_hooks_codex_test.go",
+      "plugins/trysm-codex/hooks/fetch-engine.sh",
+      "plugins/trysm-codex/hooks/lib.sh",
+      "plugins/trysm-codex/hooks/session-start.sh",
+      "plugins/trysm-codex/hooks/shell.json"
+    ]
+  },
+  "rows": [
+    "recall",
+    "risk-line"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "8906c09c8a67c0d891d1ed06e0f2505caf3bd838",
+      "head": "e0874bfb022b147758375c9e9b15ecb49070d96e",
+      "diff_sha256": "0d8f5a5667b711744131398bb62c0020a5ae41721e99e6a4b94e9e39606423dc"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/reference.md",
+        "engine/architecture_retired_targets_test.go",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/plugingen/codex-session-start.sh",
+        "engine/plugingen/codex.go",
+        "engine/plugingen/codex_session_start_test.go",
+        "engine/plugingen/codex_test.go",
+        "engine/plugingen/codex_texts.go",
+        "engine/plugingen/codex_texts_test.go",
+        "engine/settings/plugin_hooks_codex.go",
+        "engine/settings/plugin_hooks_codex_test.go",
+        "plugins/trysm-codex/hooks/fetch-engine.sh",
+        "plugins/trysm-codex/hooks/lib.sh",
+        "plugins/trysm-codex/hooks/session-start.sh",
+        "plugins/trysm-codex/hooks/shell.json"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "engine/plugingen/codex-session-start.sh:47-60",
+        "severity": "WARNING",
+        "claim": "The record can say 'present' for a session that never loaded trysm.rules. Codex loads the command rules when the session is created, but this hook tests the file only when the first turn starts. Trigger: open or resume session A with no trysm.rules, write the file from another terminal or session, then send A's first prompt. A records 'present' although its policy holds no such rule, so the U3b reader would treat plain pushes as covered by a prompt.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "codex-rs/core/src/session/mod.rs:730-754: ExecPolicyManager::load runs during session spawn",
+          "codex-rs/core/src/session/turn.rs:358: run_pending_session_start_hooks runs inside the turn",
+          "codex-rs/core/src/session/session.rs:2042-2053: startup and resume only determine the source that is queued for that later run",
+          "engine/plugingen/codex-session-start.sh:53-54: the state is the file test at hook time"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "engine/plugingen/codex-session-start.sh:53-54",
+        "severity": "SUGGESTION",
+        "claim": "The record says 'present' whenever the file exists, including in a session that was told not to load it. With `codex exec --ignore-rules` and trysm.rules installed, the user and project rules are skipped but the record reads 'present'. A reader that relies on it would not deny a plain push that no command rule covers.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "codex-rs/exec/src/cli.rs:49 defines --ignore-rules",
+          "codex-rs/exec/src/lib.rs:392 sets ignore_user_and_project_exec_policy_rules from it"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "engine/settings/plugin_hooks_codex.go:16-20",
+        "severity": "SUGGESTION",
+        "claim": "The ask-first hook and build_mode read AGENTS.md even when Codex loads AGENTS.override.md in its place. With a non-empty ${CODEX_HOME}/AGENTS.override.md and the ask-first line only in AGENTS.md, the hook prints nothing while Codex never loads that line. A `Build mode:` line in an override file is likewise ignored by both hooks. The spec (trysm-codex-12) names only AGENTS.md, but the comment says this is the file Codex loads for the user.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "codex-rs/codex-home/src/instructions/mod.rs:43: the candidates are AGENTS.override.md, then AGENTS.md",
+          "engine/plugingen/codex-session-start.sh:30-40: build_mode reads only AGENTS.md"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "engine/plugingen/codex-session-start.sh:56-59",
+        "severity": "SUGGESTION",
+        "claim": "An old 'present' survives a start that found no rules when both the records folder and the record file are read-only: rm fails, the redirection fails, and stderr is discarded. The test locks the folder and the file only one at a time. No realistic input was shown to produce this state.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex_session_start_test.go: the cases 'a read-only folder' and 'a read-only file' are separate"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff, and in the worktree plugin_hooks_codex.go, plugin_hooks.go (lines 80-259), the generated lib.sh, fetch-engine.sh, adopt.sh, wiki-dir.sh and the retired-target guard, which scans only .go files.",
+      "The generated plugins/trysm-codex/hooks/session-start.sh and engine/plugingen/codex-session-start.sh have the same blob id (c40d16a9) in the diff.",
+      "The diff changes nothing under plugins/trysm/ and no engine.json.",
+      "fail() in fetch-engine.sh is called only from the top level of the script, so its change to exit 0 is not swallowed by a subshell.",
+      "Checked in the Codex source: CLAUDE_PLUGIN_ROOT and CLAUDE_PLUGIN_DATA are set for plugin hooks, plain stdout becomes context, and a JSON systemMessage is shown as a warning. The default context limit is 2500 tokens and a per-hook limit applies.",
+      "Read spec.md (rows U3a and U3b, Left open) and the row of decision trysm-codex-13. The rows of trysm-codex-10, -11, -12 and -14 came back omitted as too long and were not read; baseline.md was not read.",
+      "Tests, plugin-generate --check, shellcheck and the simulator check: not run (read-only tools only)."
+    ]
+  }
+}

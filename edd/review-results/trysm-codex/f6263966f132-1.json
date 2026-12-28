@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "8153e8508159d705960c2da862abf14682acb589",
+    "head": "f6263966f1327b56a14cef413a4d4a3e05664ef9",
+    "diff_sha256": "bcb2ca4fc375fd7f6081dc372b9ad611cf641bdb68e21c8f7f4c59022052cb73",
+    "paths": [
+      "docs/reference.md",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/plugingen/codex-session-start.sh",
+      "engine/plugingen/codex_session_start_test.go",
+      "engine/settings/plugin_hooks_codex.go",
+      "engine/settings/plugin_hooks_codex_test.go",
+      "plugins/trysm-codex/hooks/session-start.sh",
+      "plugins/trysm-codex/hooks/shell.json"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "8153e8508159d705960c2da862abf14682acb589",
+      "head": "f6263966f1327b56a14cef413a4d4a3e05664ef9",
+      "diff_sha256": "bcb2ca4fc375fd7f6081dc372b9ad611cf641bdb68e21c8f7f4c59022052cb73"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/reference.md",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/plugingen/codex-session-start.sh",
+        "engine/plugingen/codex_session_start_test.go",
+        "engine/settings/plugin_hooks_codex.go",
+        "engine/settings/plugin_hooks_codex_test.go",
+        "plugins/trysm-codex/hooks/session-start.sh",
+        "plugins/trysm-codex/hooks/shell.json"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "engine/settings/plugin_hooks_codex.go:20",
+        "severity": "SUGGESTION",
+        "claim": "The hook and Codex do not agree on white space outside ASCII. Codex decides with Rust's str::trim, which removes all Unicode white space, including U+00A0; the hook uses grep '[^[:space:]]', and [:space:] does not hold U+00A0 in glibc locales, nor any multibyte space in the C locale. With an AGENTS.override.md that holds only such characters and an AGENTS.md that holds the ask-first line, Codex loads AGENTS.md, but the hook looks in the override and prints the line a second time. The effect is only a repeated line, never a missing one, and no realistic input was shown to reach it. The test's blank override holds only ASCII white space.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/settings/plugin_hooks_codex.go:20-21",
+          "engine/plugingen/codex_session_start_test.go:251",
+          "codex-rs/codex-home/src/instructions/mod.rs:68-70"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff and all eight changed paths at head (docs/reference.md at lines 770-805). No test, generator or shell command was run (not run).",
+      "F1 of e0874bfb022b-3 is closed: the command follows codex-rs/codex-home/src/instructions/mod.rs:43-79. An override that is absent, not a regular file, unreadable or blank falls back to AGENTS.md; any other override is the one searched. The precedence of `[ -f ] && grep || f=...` is correct in POSIX sh, and the paths are quoted where they are used. The new test runs the generated command over five cases, and the silent and printing cases fail with the old command or with a missing fallback.",
+      "The command keeps its exit status: grep finds the line, or cat prints the file. Codex runs hooks with the user's SHELL and -lc (codex-rs/hooks/src/engine/command_runner.rs:459,504); the new command uses only assignments, test, grep and cat, and the ${CODEX_HOME:-...} form was already in the old command.",
+      "F3 is closed: codex-rs/hooks/src/events/session_start.rs:316-322 gives a non-zero exit the single entry `hook exited with code N` and uses neither stdout nor stderr; the reference and its pinned test sentence say this. A search of the worktree outside edd/ for `shows nothing` and `hook that fails` found no other place that keeps the false statement about Codex.",
+      "F4 is closed: the record needs [ -f ] and [ -s ], the test of an empty file expects `absent`, and the header comment and the reference say it.",
+      "F5 is closed: the comment names readmeBudget and describes both of its uses; claudeReadmeBudget is no longer in the worktree outside edd/.",
+      "The generated plugins/trysm-codex/hooks/session-start.sh has the same text as its source, and both have blob id a728432a in the diff; the command in hooks/shell.json equals the string built in plugin_hooks_codex.go and the one pinned in plugin_hooks_codex_test.go.",
+      "The diff touches nothing under plugins/trysm/. The build mode still reads only AGENTS.md, as trysm-codex-12 says. The change adds no secret, permission, network or exec import.",
+      "F2 of e0874bfb022b-3 and the findings of e0874bfb022b-4 are carried in spec.md lines 91-93 and are not reported again."
+    ]
+  }
+}
