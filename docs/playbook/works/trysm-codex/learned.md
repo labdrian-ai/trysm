@@ -32,3 +32,7 @@
 - Codex 0.167.0 passes an inherited `CLAUDE_PROJECT_DIR` on to its hooks, so a hook of Codex uses its own folder (U4b).
 - In `codex-sim` a blocked end of a turn is a `hook/completed` with `eventName` `stop` and `status` `blocked`, and its reason stays in every later request (U4b).
 - `review sweep` takes about 3 minutes, and its check T3 reads `git status`: run it in the background and edit nothing of the repository until it ends (U4b).
+- Codex 0.167.0 lists the skills to a child agent with shortened paths (`r1/<skill>/SKILL.md`) and a table `Skill roots`, so a check that looks for the absolute path of a SKILL.md finds nothing (U5a).
+- In `codex-sim` the notice of the end of a v1 child can reach the parent after its last scripted answer and ask the model once more: script a spare answer and accept only the failure that says it was not used (U5a).
+- An agent file of Codex 0.167.0 with an unknown key is refused with a warning, while `sandbox_mode` is accepted and ignored (U5a; the second, reading of the source).
+- `engine/architecture_retired_targets_test.go` refuses the word Codex in a Go file of the engine that is not in its list, so a new file that serves Codex needs an entry there (U5a).
