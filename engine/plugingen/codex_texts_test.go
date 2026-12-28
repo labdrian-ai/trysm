@@ -204,7 +204,6 @@ func committedCodex(t *testing.T) map[string]string {
 
 const (
 	hookVariable = "Codex sets it for a hook of a plugin"
-	u3b          = "what reads a command in shell, which the unit U3b of trysm-codex changes"
 	u4           = "a hook of the engine, which the unit U4 of trysm-codex changes"
 	look         = "the name of the design look the contract forbids, not the agent"
 )
@@ -230,15 +229,13 @@ func each(path, reason string, texts ...string) []exception {
 var namesAllowed = join(
 	// Codex sets these two for a hook's command and its script.
 	each("hooks/adopt.sh", hookVariable, "CLAUDE_PLUGIN_ROOT"),
-	each("hooks/ask.sh", hookVariable, "CLAUDE_PLUGIN_ROOT"),
+	each("hooks/ask.sh", hookVariable, "CLAUDE_PLUGIN_ROOT", "CLAUDE_PLUGIN_DATA"),
 	each("hooks/commit-check.sh", hookVariable, "CLAUDE_PLUGIN_ROOT"),
 	each("hooks/fetch-engine.sh", hookVariable, "CLAUDE_PLUGIN_ROOT", "CLAUDE_PLUGIN_DATA"),
 	each("hooks/session-start.sh", hookVariable, "CLAUDE_PLUGIN_ROOT", "CLAUDE_PLUGIN_DATA"),
 	each("hooks/shell.json", hookVariable, "CLAUDE_PLUGIN_ROOT"),
 	each("hooks/engine.json", hookVariable, "CLAUDE_PLUGIN_ROOT", "CLAUDE_PLUGIN_DATA"),
-	// The rest of the hooks in shell and of the engine's, left as they are.
-	each("hooks/commit-check.sh", u3b, "Claude"),
-	each("hooks/lib.sh", u3b, "Claude"),
+	// The hooks of the engine, left as they are.
 	each("hooks/engine.json", u4, "CLAUDE_PROJECT_DIR", "subagent_type", "trysm:builder"),
 	each("skills/anti-generic-design/SKILL.md", look, "Claude/SaaS look"),
 	each("skills/anti-generic-design/references/example-output.md", look, "Claude/SaaS look"),
@@ -251,6 +248,7 @@ var namesAllowed = join(
 const schema = "a description of a schema, which no agent follows"
 
 var referencesAllowed = join(
+	each("hooks/ask.sh", "the skill that installs the command rules, which the unit U5 of trysm-codex ships", "codex-setup"),
 	each("NOTICE", "the attribution says what was copied into the Claude Code plugin; it sends no agent there",
 		"presets.sh", "startup-context.sh", "settings-write.sh", "dialog-table.sh", "import-dialogs.sh", "redact.sed"),
 	each("skills/_shared/actuals-record.schema.json", schema, "inception-pipeline", "sdd-tasks/SKILL.md"),

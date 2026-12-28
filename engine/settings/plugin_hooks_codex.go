@@ -1,5 +1,7 @@
 package settings
 
+import "github.com/labdrian-ai/labdrian-sdd-overlay/engine/brand"
+
 // The hooks of the plugin for Codex CLI, plugins/trysm-codex/ (trysm-codex-10): those of PluginHooks, in one
 // file for the hooks that run a shell script or print a file and one for those that run the engine, so that
 // the two are worked on apart. Codex reads no "if" and no "onFailure", and has no tool Skill, Read or
@@ -26,10 +28,20 @@ func codexBuilderModeCommand() string {
 	return `[ "$(sh "` + pluginShellHookDir + `session-start.sh" build-mode)" = builder ] && cat "` + pluginRoot + "/" + PluginBuilderModeFile + `" || true`
 }
 
+// codexAskCommand is the hook that denies a delivery. Codex reads no "onFailure" and lets the call go on when
+// a hook ends with a status other than 0 or 2, so the command ends with 2, which blocks, when the script does
+// not end well (trysm-codex-15).
+func codexAskCommand() string {
+	return commandOf(shellHook("ask.sh", "", false)) +
+		` || { echo '` + brand.Name + `: the hook that judges a delivery failed, so this command is blocked.' >&2; exit 2; }`
+}
+
 // ownForCodex makes of hook, one of the Claude Code plugin, the one of the plugin for Codex, where the two
 // differ in more than the fields Codex does not read.
 func ownForCodex(hook map[string]interface{}) {
 	switch commandOf(hook) {
+	case commandOf(shellHook("ask.sh", "", false)):
+		hook["command"] = codexAskCommand()
 	case pluginAskFirstCommand():
 		hook["command"] = codexAskFirstCommand()
 	case pluginBuilderModeCommand():

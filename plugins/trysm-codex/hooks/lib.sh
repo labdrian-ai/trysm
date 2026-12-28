@@ -41,11 +41,10 @@ project_dir() {
 # "git stash push". It reads the command as a shell does: quotes, backslashes,
 # comments, command substitutions, whose commands it reads too, and heredocs,
 # whose body it drops unless a shell reads it. It looks through the wrappers
-# Claude Code drops before matching a rule (permissions.md): timeout, time,
-# nice, nohup, stdbuf, command, builtin, noglob, and xargs; through env and
-# sudo; and into the command a shell runs, as in bash -c "git push". The "if" filters of hooks.json are best-effort:
-# Claude Code runs a hook for any command holding $(), backticks, or $VAR, so
-# each hook checks the command itself.
+# that run the command they are given: timeout, time, nice, nohup, stdbuf,
+# command, builtin, noglob, and xargs; through env and sudo; and into the command
+# a shell runs, as in bash -c "git push". Codex runs a hook on every shell
+# command, so each hook checks the command itself.
 has() { scan_command 0 "$@"; }
 
 # argsof <program> <word>...: as has, and prints the words that follow the

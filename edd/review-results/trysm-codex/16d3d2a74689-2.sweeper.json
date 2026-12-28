@@ -1,0 +1,25 @@
+{
+  "kind": "sweeper",
+  "base": "c8dfc36b4272b247f6f91f033f2a80422cb36148",
+  "head": "16d3d2a74689289fd57f7ddb455cacfa7e17e040",
+  "diff_sha256": "bbe23f00a8da5f2b885b75e56c1047134a860e43aaff4dc412e4d7d457a34e81",
+  "sweep": "16d3d2a74689-1.sweep.json",
+  "commit": null,
+  "candidates": [
+    {
+      "candidate": "T2 shellcheck .: engine/plugingen/codex-ask.sh: error: Parsing stopped here. Is this keyword correctly matched up? [SC1089]",
+      "disposition": "finding",
+      "evidence": "No runtime defect, and the file is live: codex_texts.go:52 embeds it and line 261 puts it at the end of ask.sh, and `shellcheck -x plugins/trysm-codex/hooks/ask.sh` exits 0. The error comes from the split: fragment lines 1-2 (`return \"$found\"`, `}`) close `delivers`, which opens in the Go table (codex_texts.go:260), so `shellcheck engine/plugingen/codex-ask.sh` exits 1 at line 2. command.sh and codex-session-start.sh pass the same check. Suggested source fix (low severity): move those two lines into the Go table so that the fragment starts at `delivers`."
+    },
+    {
+      "candidate": "T2 shellcheck .: engine/plugingen/codex-ask.sh: error: Tips depend on target shell and yours is unknown. Add a shebang or a 'shell' directive. [SC2148]",
+      "disposition": "finding",
+      "evidence": "No runtime defect: the composed ask.sh passes `shellcheck -x`. The fragment has neither a shebang nor a `# shellcheck shell=sh` directive. Suggested source fix (low severity): add the directive with the SC1089 change. It will also appear in the generated ask.sh unless the composition strips it, so the plugin copy has to be regenerated. A scratch copy without lines 1-2 and with `#!/bin/sh` added has no SC1089 or SC2148; its one remaining warning is SC2154 for `input` (set by lib.sh), which needs `disable=SC2154` in the same directive."
+    },
+    {
+      "candidate": "T2 shellcheck .: engine/plugingen/codex-ask.sh: warning: found is referenced but not assigned. [SC2154]",
+      "disposition": "finding",
+      "evidence": "Not a missing assignment: `found` is assigned inside `delivers` in the part of the function the Go table writes (codex_texts.go:260; generated ask.sh lines 103, 107, 112 and 114), and the composed script passes `shellcheck -x`. The warning is only an effect of the split at fragment line 1, and moving `return \"$found\"` and `}` into the Go table (the SC1089 fix) removes it."
+    }
+  ]
+}

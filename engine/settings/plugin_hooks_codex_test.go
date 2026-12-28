@@ -45,6 +45,10 @@ var codexOwnCommands = map[string]string{
 	` [ "$(sh "${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh" build-mode)" = builder ] && cat "${CLAUDE_PLUGIN_ROOT}/hooks/builder-mode.md" || true`:                                                                                          "/hooks/builder-mode.md",
 }
 
+// The hook that denies a delivery blocks the call when it fails, which Codex does only on status 2
+// (trysm-codex-15).
+const codexAsk = `sh "${CLAUDE_PLUGIN_ROOT}/hooks/ask.sh" || { echo 'trysm: the hook that judges a delivery failed, so this command is blocked.' >&2; exit 2; }`
+
 // The hooks of the plugin for Codex are those of the Claude Code plugin, split by what they run, less the
 // ones on tools Codex has not and with one entry per script (trysm-codex-10).
 func TestCodexHooksAreThoseOfTheClaudePluginSplitByWhatTheyRun(t *testing.T) {
@@ -71,6 +75,9 @@ func TestCodexHooksAreThoseOfTheClaudePluginSplitByWhatTheyRun(t *testing.T) {
 				if strings.Contains(line, file) {
 					line = command
 				}
+			}
+			if strings.Contains(line, "/hooks/ask.sh") {
+				line = "Bash " + codexAsk
 			}
 			if !slices.Contains(to[event], line) {
 				to[event] = append(to[event], line)
@@ -106,7 +113,7 @@ func TestCodexHooksAreThoseOfTheClaudePluginSplitByWhatTheyRun(t *testing.T) {
 	// Each script of the layer that Claude Code runs under several filters is one entry, and capture.sh,
 	// which only AskUserQuestion runs, is none.
 	wantBash := []string{
-		`Bash sh "${CLAUDE_PLUGIN_ROOT}/hooks/ask.sh"`,
+		"Bash " + codexAsk,
 		`Bash sh "${CLAUDE_PLUGIN_ROOT}/hooks/commit-check.sh"`,
 	}
 	if got := byEvent(t, hookFile(t, shell))["PreToolUse"]; !slices.Equal(got, wantBash) {

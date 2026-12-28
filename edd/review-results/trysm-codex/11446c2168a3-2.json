@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "3a4ebac3f922d6afc51c7f9fee58e0c70cf9a82b",
+    "head": "11446c2168a3c5a24e740ab3aee475cdd7808d71",
+    "diff_sha256": "8e1f7fa8b5d51d0803b6b2923832695fb85c7219e4492e55fbdea4560021508d",
+    "paths": [
+      "docs/reference.md",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/plugingen/codex-ask.sh",
+      "engine/plugingen/codex_session_start_test.go",
+      "engine/plugingen/codex_texts.go",
+      "plugins/trysm-codex/hooks/ask.sh"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "3a4ebac3f922d6afc51c7f9fee58e0c70cf9a82b",
+      "head": "11446c2168a3c5a24e740ab3aee475cdd7808d71",
+      "diff_sha256": "8e1f7fa8b5d51d0803b6b2923832695fb85c7219e4492e55fbdea4560021508d"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/reference.md",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/plugingen/codex-ask.sh",
+        "engine/plugingen/codex_session_start_test.go",
+        "engine/plugingen/codex_texts.go",
+        "plugins/trysm-codex/hooks/ask.sh"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "docs/reference.md:808-811",
+        "severity": "SUGGESTION",
+        "claim": "The list of denial reasons no longer covers every denial. The commit makes the hook deny any `permission_mode` other than `default` (missing, empty, `plan`), and the hook's text says `never`, or one the hook does not know. The reference still says that the reason is the first of three that hold, and gives the second only as `the approval policy is never`. For a plain `git push` with the record `present` and a missing or unknown mode, none of the three listed reasons holds, yet the hook denies. Codex at rust-v0.167.0 sends only `default` or `bypassPermissions`, so this needs another version of Codex.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex-ask.sh:24-27 denies every mode but `default` and names a policy the hook does not know",
+          "docs/reference.md:808-811 lists only the policy `never`",
+          "engine/plugingen/codex_session_start_test.go TestTheCodexHookDeniesAPermissionModeItDoesNotKnow expects the denial for such modes",
+          "codex-rs/core/src/hook_runtime.rs:1073-1081 the two values Codex sends"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "docs/reference.md:815-817",
+        "severity": "SUGGESTION",
+        "claim": "The new known limit says without condition that, after a rules file that does not parse, a plain delivery `then asks nobody`. That is true for the policies on-request and granular when the call runs with no request to leave the sandbox. Under the policy `untrusted`, which the hook also sees as `default`, Codex prompts for every command that no rule matches. It also prompts under a restricted sandbox when the call requests an override. The text errs on the cautious side; `may ask nobody` would be exact.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "codex-rs/core/src/exec_policy.rs:852-856 UnlessTrusted gives Decision::Prompt for an unmatched command",
+          "codex-rs/core/src/exec_policy.rs:865-873 a restricted sandbox with an override request gives Decision::Prompt",
+          "codex-rs/core/src/hook_runtime.rs:1076-1078 UnlessTrusted is sent as `default`"
+        ]
+      }
+    ],
+    "evidence": [
+      "No test, hook, shellcheck or generator check was run: every conclusion comes from reading the code",
+      "-3/F1 and -4/F1 closed: word() refuses an empty word made of more than one quoted part, which matches the empty concatenation that bash.rs:209-211 rejects; `\"\" ''` as two words and non-empty concatenations stay plain, as bash.rs accepts them. That tree-sitter gives a concatenation node for adjacent empty quotes is inferred, since its grammar was not read",
+      "-3/F2 and -4/F2 closed: an empty $command ends with status 2 and text on stderr for empty stdin, no command key, an empty command and a failing cat, each with a test case",
+      "Empty command in Codex: in core/src/tools only exec_command emits a pre-tool payload named Bash, always with the string args.cmd (exec_command.rs:336-347), and write_stdin emits none, so its empty polls are not blocked. Only an exec_command with an empty cmd, or one of new lines alone, is newly blocked, and that call would run nothing",
+      "-3/F4 and -4/F3 closed: both the no-record text and the not-plain text say that the person runs a gh api call that has no gh pr or gh release form, and the never text already says that the person runs the command",
+      "-3/F5 and -4/F5 closed: decodes finds the key, strips the prefix and walks the escapes in the same way as field in lib.sh:9-28, so both read the same string; it refuses only \\b, \\f, \\r and \\u after an odd backslash, and escapes in cwd no longer count",
+      "-3/F6 closed: only `default` goes on to the grammar",
+      "-3/F3 and -4/F4 closed as documented limits by docs/reference.md:815-817, and the comment on the record in codex-ask.sh:13-14 is now true",
+      "The three sweeper candidates are addressed in the source: the end of delivers moved to the Go table and the fragment has a shellcheck directive; shellcheck was not run",
+      "Compared by reading, plugins/trysm-codex/hooks/ask.sh:102-236 equals the passages of codex_texts.go plus codex-ask.sh with @FORMS@ replaced",
+      "The diff changes no path under plugins/trysm/, and docs/reference.md and the sentences pinned in engine/cmd/plugin_codex_test.go change in the same commit",
+      "Read decision trysm-codex-15, the U3b row of spec.md, hooks/shell.json, and exec_policy.rs:655-954"
+    ]
+  }
+}

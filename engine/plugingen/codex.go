@@ -30,6 +30,15 @@ var codexLeftOut = []string{
 	"scripts/settings-write.sh", "scripts/startup-context.sh",
 }
 
+// CodexRuleForms are the words a command rule of the plugin for Codex starts with: the hook that denies a
+// delivery lets a plain command through only when each delivery in it starts with one of them
+// (trysm-codex-15), and the setup writes its rules from this list.
+var CodexRuleForms = [][]string{
+	{"git", "push"}, {"gh", "pr", "create"}, {"gh", "pr", "merge"}, {"gh", "release", "create"},
+	{"gh", "release", "edit"}, {"gh", "release", "delete"}, {"gh", "release", "delete-asset"},
+	{"gh", "release", "upload"},
+}
+
 // codexSessionStartPath is the script of the session start, which the plugin for Codex has of its own
 // (trysm-codex-14): Codex has no options of a plugin and no driven session.
 const codexSessionStartPath = "hooks/session-start.sh"

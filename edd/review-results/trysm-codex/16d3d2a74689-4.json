@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "c8dfc36b4272b247f6f91f033f2a80422cb36148",
+    "head": "16d3d2a74689289fd57f7ddb455cacfa7e17e040",
+    "diff_sha256": "bbe23f00a8da5f2b885b75e56c1047134a860e43aaff4dc412e4d7d457a34e81",
+    "paths": [
+      "docs/reference.md",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/plugingen/codex-ask.sh",
+      "engine/plugingen/codex.go",
+      "engine/plugingen/codex_session_start_test.go",
+      "engine/plugingen/codex_texts.go",
+      "engine/plugingen/codex_texts_test.go",
+      "engine/settings/plugin_hooks_codex.go",
+      "engine/settings/plugin_hooks_codex_test.go",
+      "plugins/trysm-codex/hooks/ask.sh",
+      "plugins/trysm-codex/hooks/commit-check.sh",
+      "plugins/trysm-codex/hooks/lib.sh",
+      "plugins/trysm-codex/hooks/shell.json"
+    ]
+  },
+  "rows": [
+    "recall",
+    "risk-line"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "c8dfc36b4272b247f6f91f033f2a80422cb36148",
+      "head": "16d3d2a74689289fd57f7ddb455cacfa7e17e040",
+      "diff_sha256": "bbe23f00a8da5f2b885b75e56c1047134a860e43aaff4dc412e4d7d457a34e81"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/reference.md",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/plugingen/codex-ask.sh",
+        "engine/plugingen/codex.go",
+        "engine/plugingen/codex_session_start_test.go",
+        "engine/plugingen/codex_texts.go",
+        "engine/plugingen/codex_texts_test.go",
+        "engine/settings/plugin_hooks_codex.go",
+        "engine/settings/plugin_hooks_codex_test.go",
+        "plugins/trysm-codex/hooks/ask.sh",
+        "plugins/trysm-codex/hooks/commit-check.sh",
+        "plugins/trysm-codex/hooks/lib.sh",
+        "plugins/trysm-codex/hooks/shell.json"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "plugins/trysm-codex/hooks/ask.sh:187-195",
+        "severity": "WARNING",
+        "claim": "The grammar is not narrower than bash.rs for a word made only of adjacent empty quotes, so a delivery can get silence while Codex matches no rule (S1). With record \"present\" and mode default, `git push origin main \"\"''` (or `git push ''''`) is silent. Codex then fails to parse the whole script into plain commands, so the `git push` prompt rule does not apply and no question is asked because of it. The trigger is contrived: no realistic agent input was shown to reach it.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "plugins/trysm-codex/hooks/ask.sh:187-195: each quoted part sets inword and appends an empty string, and the word is accepted as an argument",
+          "codex-rs/shell-command/src/bash.rs:188-212: a concatenation whose joined text is empty returns None, and lines 91-95 then reject the whole script",
+          "codex-rs/core/src/exec_policy.rs:917-942: an unparsed script is matched as the single [shell, -lc, script] command",
+          "Derived by reading the code; not run. That tree-sitter yields a concatenation node for adjacent empty literals is inferred from the grammar."
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "plugins/trysm-codex/hooks/ask.sh:12",
+        "severity": "WARNING",
+        "claim": "A hook that gets no input lets the call go on in silence, instead of blocking it (S3 names \"no input\"). `field command` on an empty $input ends with status 0 and an empty command, so the `exit 2` branch is not taken, the detection finds nothing and the script exits 0. The same happens when `cat` cannot run, since lib.sh:5 leaves $input empty. An input with no \"command\" field behaves the same way. The header and docs/reference.md say the hook blocks when it cannot read its input, and no test covers empty input. Codex is not known to send empty input.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "plugins/trysm-codex/hooks/lib.sh:5 `input=$(cat)` with no status check",
+          "plugins/trysm-codex/hooks/lib.sh:13 `i = index(text, key); if (!i) exit` exits 0",
+          "plugins/trysm-codex/hooks/ask.sh:119-120 an empty command does not deliver, so exit 0",
+          "engine/plugingen/codex_session_start_test.go TestTheCodexHookBlocksTheCallWhenItFails breaks awk, lib.sh and ask.sh, never stdin or cat"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "plugins/trysm-codex/hooks/ask.sh:144",
+        "severity": "WARNING",
+        "claim": "For a `gh api` write that the detection counts as delivery and that has no `gh pr` or `gh release` equivalent, the denial tells the agent to do something it cannot. An example is replying to a review thread: `gh api repos/o/r/pulls/5/comments/1/replies -f body=done`. The text says \"In place of gh api, use the gh pr or gh release command that does the same\". No such command exists, and the text does not offer that the person run it. With no record, the other message says to install the rules or start a new session, after which the call is still denied (S4: true and doable).",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "plugins/trysm-codex/hooks/ask.sh:64-67: a write to an endpoint with a pulls segment delivers",
+          "plugins/trysm-codex/hooks/ask.sh:144: the only advice given for gh api",
+          "plugins/trysm-codex/hooks/ask.sh:214-217: a gh api command stays in the rest and is always denied"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "plugins/trysm-codex/hooks/ask.sh:139-142",
+        "severity": "SUGGESTION",
+        "claim": "The hook stays silent whenever the approval policy is not `never`, but a `prompt` rule asks the configured reviewer, not necessarily the person. With an automatic approval reviewer configured, a plain delivery could be approved with no decision from the owner, although the hook's own text says deliveries are the owner's decisions. The hook input does not carry the reviewer, so this may only be fit to document as a known limit.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "codex-rs/execpolicy/src/decision.rs:12-16: Prompt requests approval from the configured reviewer; only PromptUser requires a human, and Decision::parse does not accept it from a rule file",
+          "docs/reference.md added paragraph: the Known limits do not mention the reviewer"
+        ]
+      },
+      {
+        "id": "F5",
+        "location": "plugins/trysm-codex/hooks/ask.sh:210-213",
+        "severity": "SUGGESTION",
+        "claim": "The escape check also matches a literal backslash followed by u, r, b or f, which JSON writes as `\\\\u` and so on, although that command is decoded correctly. For example, `gh pr create --title t --body 'see C:\\users'` or `git commit -m 'fix \\r' && git push` is denied as not plain, while other backslashes inside single quotes pass. The denial is safe, but its reason is not the real one.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "plugins/trysm-codex/hooks/ask.sh:211-212: the pattern *'\\u'* also matches the two backslashes plus u of an escaped literal backslash",
+          "engine/plugingen/codex_session_start_test.go plain list: `'a $x `y` \\\\z > f # no'` is expected to pass, so a backslash in single quotes is otherwise plain"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff, and in the worktree the generated hooks/ask.sh, hooks/lib.sh and hooks/shell.json, plus the matcher and command wiring in engine/settings/plugin_hooks_codex.go",
+      "Compared the awk grammar with codex-rs/shell-command/src/bash.rs; the tree-sitter-bash grammar source was not found locally",
+      "Read codex-rs/core/src/exec_policy.rs, hook_runtime.rs (permission_mode mapping), hooks/src/schema.rs (input field order), hooks/src/events/pre_tool_use.rs (exit status handling), execpolicy decision.rs and core/src/tools/orchestrator.rs",
+      "Read spec.md and decisions.md (trysm-codex-14 and 15) of the work in the main checkout",
+      "The diff changes no path under plugins/trysm/; the docs/reference.md paragraph and its pinning sentences are in the same change",
+      "No command, test or hook was run, and diff_sha256 was copied from the prompt: every finding comes from reading the code"
+    ]
+  }
+}
