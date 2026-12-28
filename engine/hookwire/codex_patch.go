@@ -23,7 +23,11 @@ const (
 	PatchDelete PatchOp = "delete"
 )
 
-// PatchFile is a file a patch names, its path cleaned.
+// pathDropped are the characters Codex drops from anywhere in a path, seen in a session of 0.167.0: a name with
+// one of them is written without it.
+var pathDropped = strings.NewReplacer("\t", "", "\r", "")
+
+// PatchFile is a file a patch names, its path cleaned and without what Codex drops from it.
 type PatchFile struct {
 	Op   PatchOp
 	Path string
@@ -45,7 +49,7 @@ var patchHeaders = []struct {
 func PatchFiles(patch string) []PatchFile {
 	var files []PatchFile
 	inUpdate := false
-	name := func(op PatchOp, p string) { files = append(files, PatchFile{op, path.Clean(p)}) }
+	name := func(op PatchOp, p string) { files = append(files, PatchFile{op, path.Clean(pathDropped.Replace(p))}) }
 	for _, line := range strings.Split(patch, "\n") {
 		line = strings.TrimRightFunc(line, unicode.IsSpace)
 		if !inUpdate {

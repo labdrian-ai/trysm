@@ -43,6 +43,8 @@ func TestPatchFilesAreThoseTheHeadersName(t *testing.T) {
 		"heredoc markers":                    {"<<'EOF'\n" + patch("*** Add File: a\n+x\n") + "EOF\n", []hookwire.PatchFile{add("a")}},
 		"paths are cleaned": {patch("*** Add File: a/.approval.json/.\n+x\n*** Delete File: ./b//c/../d\n"),
 			[]hookwire.PatchFile{add("a/.approval.json"), remove("b/d")}},
+		"a tab or a CR inside a path": {patch("*** Add File: x/.appr\toval\r.json\n+x\n*** Update File: a\n*** Move to: b\t.txt\n@@\n+y\n"),
+			[]hookwire.PatchFile{add("x/.approval.json"), update("a"), move("b.txt")}},
 		"empty":                     {"", nil},
 		"no file":                   {patch(""), nil},
 		"cut short after a header":  {"*** Begin Patch\n*** Add File: a", []hookwire.PatchFile{add("a")}},

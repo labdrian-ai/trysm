@@ -68,7 +68,7 @@ func TestTheDocsSayWhatPluginGenerateWritesForCodex(t *testing.T) {
 		"That is weaker than in Claude Code: an encrypted brief is not checked.",
 		// An edit and the stop (trysm-codex-19).
 		"An edit in Codex is the tool `apply_patch`, matched exactly, whose `tool_input.command` is a patch.",
-		"Its files are the paths of its header lines, cleaned, read as Codex reads them: without the white space around a header, but inside an `Update File` only without that at its end, so a line of context or an added line that spells a header names no file.",
+		"Its files are the paths of its header lines, cleaned and without a tab or a CR inside, which Codex drops, read as Codex reads them: without the white space around a header, but inside an `Update File` only without that at its end, so a line of context or an added line that spells a header names no file.",
 		"`skills guard-hook` denies a patch that adds, updates or moves to an approval record, in any of its files; one that only deletes it goes on.",
 		"A patch that is malformed or cut short, which Codex refuses, is judged by what its headers name.",
 		"The projection gate of a paused workflow denies `apply_patch` as it does `Write`, and like it lets through an input over 1 MiB.",

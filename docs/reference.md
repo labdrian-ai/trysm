@@ -829,7 +829,7 @@ engine plugin-generate [--check]
     whatever its message, reading `agent_type` inside `tool_input`, so that a launch the builder makes of another agent is
     not taken for one of it. That is weaker than in Claude Code: an encrypted brief is not checked.
     An edit in Codex is the tool `apply_patch`, matched exactly, whose `tool_input.command` is a patch. Its files are the
-    paths of its header lines, cleaned, read as Codex reads them: without the white space around a header, but inside an
+    paths of its header lines, cleaned and without a tab or a CR inside, which Codex drops, read as Codex reads them: without the white space around a header, but inside an
     `Update File` only without that at its end, so a line of context or an added line that spells a header names no file.
     `skills guard-hook` denies a patch that adds, updates or moves to an approval record, in any of its files; one that
     only deletes it goes on. A patch that is malformed or cut short, which Codex refuses, is judged by what its headers
