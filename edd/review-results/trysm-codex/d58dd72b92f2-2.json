@@ -1,0 +1,190 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "0836c0eecf818c0bc58495437a4e910ac052dc73",
+    "head": "d58dd72b92f2d6c15e1d79d6e03b2dd3fb625c2c",
+    "diff_sha256": "89ecd1a9cd88854c3412f091afce98ec2f9da50c2fd74874fea23b876f15e195",
+    "paths": [
+      "docs/playbook/works/trysm-codex/baseline/fixtures/posttooluse-bash.json",
+      "docs/playbook/works/trysm-codex/baseline/fixtures/pretooluse-apply-patch.json",
+      "docs/playbook/works/trysm-codex/baseline/fixtures/pretooluse-bash.json",
+      "docs/playbook/works/trysm-codex/baseline/fixtures/pretooluse-request-user-input-async.json",
+      "docs/playbook/works/trysm-codex/baseline/fixtures/pretooluse-request-user-input.json",
+      "docs/playbook/works/trysm-codex/baseline/fixtures/pretooluse-spawn-v1-code-mode.json",
+      "docs/playbook/works/trysm-codex/baseline/fixtures/pretooluse-spawn-v1-encrypted.json",
+      "docs/playbook/works/trysm-codex/baseline/fixtures/pretooluse-spawn-v1-plain.json",
+      "docs/playbook/works/trysm-codex/baseline/fixtures/pretooluse-spawn-v2-encrypted.json",
+      "docs/playbook/works/trysm-codex/baseline/fixtures/pretooluse-spawn-v2-no-field.json",
+      "docs/playbook/works/trysm-codex/baseline/fixtures/pretooluse-spawn-v2-plain.json",
+      "docs/playbook/works/trysm-codex/baseline/fixtures/sessionstart.json",
+      "docs/playbook/works/trysm-codex/baseline/fixtures/stop.json",
+      "docs/playbook/works/trysm-codex/baseline/fixtures/subagentstart-v1.json",
+      "docs/playbook/works/trysm-codex/baseline/fixtures/subagentstart-v2.json",
+      "docs/playbook/works/trysm-codex/baseline/fixtures/userpromptsubmit.json",
+      "docs/playbook/works/trysm-codex/baseline/results.json",
+      "docs/playbook/works/trysm-codex/baseline/run.py",
+      "docs/playbook/works/trysm-codex/baseline/scripts/agents-v2.json",
+      "docs/playbook/works/trysm-codex/baseline/scripts/agents.json",
+      "docs/playbook/works/trysm-codex/baseline/scripts/auto-review.json",
+      "docs/playbook/works/trysm-codex/baseline/scripts/base.json",
+      "docs/playbook/works/trysm-codex/baseline/scripts/late-rules.json",
+      "docs/playbook/works/trysm-codex/baseline/scripts/push-auto-review-client.json",
+      "docs/playbook/works/trysm-codex/baseline/scripts/push-on-request.json",
+      "docs/playbook/works/trysm-codex/baseline/scripts/push-once.json",
+      "docs/playbook/works/trysm-codex/baseline/scripts/question-async.json",
+      "docs/playbook/works/trysm-codex/baseline/scripts/question-default.json",
+      "docs/playbook/works/trysm-codex/baseline/scripts/question-flag.json",
+      "docs/playbook/works/trysm-codex/baseline/scripts/question-plan.json",
+      "docs/playbook/works/trysm-codex/baseline/scripts/rules.json",
+      "docs/playbook/works/trysm-codex/baseline/scripts/say.json",
+      "docs/playbook/works/trysm-codex/baseline/scripts/v1-code-mode.json",
+      "docs/playbook/works/trysm-codex/baseline/scripts/v1-encrypted.json",
+      "docs/playbook/works/trysm-codex/baseline/scripts/v1-plain.json",
+      "docs/playbook/works/trysm-codex/baseline/scripts/v2-encrypted.json",
+      "docs/playbook/works/trysm-codex/baseline/scripts/v2-no-field.json",
+      "docs/playbook/works/trysm-codex/baseline/scripts/v2-plain.json"
+    ]
+  },
+  "rows": [
+    "risk-line"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "0836c0eecf818c0bc58495437a4e910ac052dc73",
+      "head": "d58dd72b92f2d6c15e1d79d6e03b2dd3fb625c2c",
+      "diff_sha256": "89ecd1a9cd88854c3412f091afce98ec2f9da50c2fd74874fea23b876f15e195"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/playbook/works/trysm-codex/baseline/fixtures/posttooluse-bash.json",
+        "docs/playbook/works/trysm-codex/baseline/fixtures/pretooluse-apply-patch.json",
+        "docs/playbook/works/trysm-codex/baseline/fixtures/pretooluse-bash.json",
+        "docs/playbook/works/trysm-codex/baseline/fixtures/pretooluse-request-user-input-async.json",
+        "docs/playbook/works/trysm-codex/baseline/fixtures/pretooluse-request-user-input.json",
+        "docs/playbook/works/trysm-codex/baseline/fixtures/pretooluse-spawn-v1-code-mode.json",
+        "docs/playbook/works/trysm-codex/baseline/fixtures/pretooluse-spawn-v1-encrypted.json",
+        "docs/playbook/works/trysm-codex/baseline/fixtures/pretooluse-spawn-v1-plain.json",
+        "docs/playbook/works/trysm-codex/baseline/fixtures/pretooluse-spawn-v2-encrypted.json",
+        "docs/playbook/works/trysm-codex/baseline/fixtures/pretooluse-spawn-v2-no-field.json",
+        "docs/playbook/works/trysm-codex/baseline/fixtures/pretooluse-spawn-v2-plain.json",
+        "docs/playbook/works/trysm-codex/baseline/fixtures/sessionstart.json",
+        "docs/playbook/works/trysm-codex/baseline/fixtures/stop.json",
+        "docs/playbook/works/trysm-codex/baseline/fixtures/subagentstart-v1.json",
+        "docs/playbook/works/trysm-codex/baseline/fixtures/subagentstart-v2.json",
+        "docs/playbook/works/trysm-codex/baseline/fixtures/userpromptsubmit.json",
+        "docs/playbook/works/trysm-codex/baseline/results.json",
+        "docs/playbook/works/trysm-codex/baseline/run.py",
+        "docs/playbook/works/trysm-codex/baseline/scripts/agents-v2.json",
+        "docs/playbook/works/trysm-codex/baseline/scripts/agents.json",
+        "docs/playbook/works/trysm-codex/baseline/scripts/auto-review.json",
+        "docs/playbook/works/trysm-codex/baseline/scripts/base.json",
+        "docs/playbook/works/trysm-codex/baseline/scripts/late-rules.json",
+        "docs/playbook/works/trysm-codex/baseline/scripts/push-auto-review-client.json",
+        "docs/playbook/works/trysm-codex/baseline/scripts/push-on-request.json",
+        "docs/playbook/works/trysm-codex/baseline/scripts/push-once.json",
+        "docs/playbook/works/trysm-codex/baseline/scripts/question-async.json",
+        "docs/playbook/works/trysm-codex/baseline/scripts/question-default.json",
+        "docs/playbook/works/trysm-codex/baseline/scripts/question-flag.json",
+        "docs/playbook/works/trysm-codex/baseline/scripts/question-plan.json",
+        "docs/playbook/works/trysm-codex/baseline/scripts/rules.json",
+        "docs/playbook/works/trysm-codex/baseline/scripts/say.json",
+        "docs/playbook/works/trysm-codex/baseline/scripts/v1-code-mode.json",
+        "docs/playbook/works/trysm-codex/baseline/scripts/v1-encrypted.json",
+        "docs/playbook/works/trysm-codex/baseline/scripts/v1-plain.json",
+        "docs/playbook/works/trysm-codex/baseline/scripts/v2-encrypted.json",
+        "docs/playbook/works/trysm-codex/baseline/scripts/v2-no-field.json",
+        "docs/playbook/works/trysm-codex/baseline/scripts/v2-plain.json"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "docs/playbook/works/trysm-codex/baseline/run.py:702-712",
+        "severity": "WARNING",
+        "claim": "A run without --update that names a scenario never compares anything and exits 0. A misspelled scenario or option (for example `trsut` or `--updtae`) runs no scenario at all and also exits 0. A caller that reads the exit status takes a changed behaviour, or a case that did not run, as a pass, against S3 and the module docstring (compare unless --update, exit 1 on difference).",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "run.py:682 puts every argument other than --update into names, with no check against SCENARIOS",
+          "run.py:702 runs only the functions whose name is in names, so an unknown name runs nothing",
+          "run.py:711-712 `if update or names: return 0` returns before the comparison at lines 713-716",
+          "run.py:4 usage is `[--update] [scenario ...]`; lines 8-10 promise comparison and exit 1 without --update"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "docs/playbook/works/trysm-codex/baseline/run.py:308-310",
+        "severity": "WARNING",
+        "claim": "`ask_sh_stdout` and `hook_problems` are sets over all tool calls, so they do not record which call asked or failed. If ask.sh began to print `ask` (and Codex to mark it failed) for `echo hi`, `env` or the file read, the strings would be the same ones `push` and `merge` already produce. The comparison would pass with exit 0. The baseline.md statement for row 1, that both hooks print nothing for `echo hi`, is not held by results.json (S1, S3).",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "run.py:308-310 builds both values as sorted sets, keyed by neither tool_use_id nor count",
+          "results.json `base.ask_sh_stdout` is one string for 13 entries on 6 shell calls",
+          "run.py:306 `calls` counts which hooks ran per call, not what they printed",
+          "baseline.md:49 says `for echo hi both print nothing`"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "docs/playbook/works/trysm-codex/baseline/run.py:614-618",
+        "severity": "SUGGESTION",
+        "claim": "The trust sessions keep only the `hook/completed` statuses and error texts. They never read the runner's own execution records (rec/sh, rec/engine). Nothing observed shows that the untrusted or modified plugin hooks did not execute, yet baseline.md row 7 states that each of the 11 failed `without running`.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "run.py:614-618 state() derives everything from hook_runs(s) and record['ok']",
+          "results.json `session_after_update` holds only errors, ok and {\"failed\": 11}",
+          "baseline.md:88 says `without running`"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "docs/playbook/works/trysm-codex/baseline/run.py:303",
+        "severity": "SUGGESTION",
+        "claim": "`engine_that_ran_is_the_built_one` cannot detect what its name says. It hashes `bin/trysm.real`, which the runner itself copied from T/engine, not the `bin/trysm` that the hooks invoke. If something replaced the wrapper with another engine, this value would still be true.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "run.py:84 copies T/engine to trysm.real",
+          "run.py:303 compares the digest of trysm.real with that of T/engine",
+          "hooks.json engine commands run `${CLAUDE_PLUGIN_DATA}/bin/trysm`, not trysm.real"
+        ]
+      },
+      {
+        "id": "F5",
+        "location": "docs/playbook/works/trysm-codex/baseline/run.py:705-712",
+        "severity": "SUGGESTION",
+        "claim": "--update writes results.json and fixtures and exits 0 even when a session ended with ok=false or failures. A simulator failure can then become the reference, and later runs that fail the same way print `equal to the committed record`. Only a person reading the diff can stop it, because one case is legitimately ok=false and no expected set of failures is declared.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "run.py:705-712 writes and returns 0 with no check of any `ok` or `failures`",
+          "run.py:149 sim() only requires record.json to exist"
+        ]
+      },
+      {
+        "id": "F6",
+        "location": "docs/playbook/works/trysm-codex/baseline/run.py:581-587",
+        "severity": "SUGGESTION",
+        "claim": "rpc() reads the app-server's stdout with no timeout. If Codex stays alive without answering a request, the trust scenario hangs for ever instead of failing; every other subprocess path has a limit.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "run.py:582 `for line in p.stdout` has no deadline",
+          "run.py:598 the only timeout, on p.wait, is reached after all answers arrived",
+          "run.py:54 run() uses timeout=300"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the brief and the whole diff u1b.diff (16 fixtures, results.json, run.py, 20 scripts)",
+      "Read run.py, baseline.md and study.md in the main checkout",
+      "Read tools/codex-sim/run.go and server.go to check how record.json, failures and isolation behave",
+      "Read plugins/trysm/hooks/hooks.json and ask.sh, and searched rules.md, hooks and the role-chain skill for CLAUDE_PLUGIN_ROOT",
+      "No command was run; run.py and the tests were not run. All findings come from reading."
+    ]
+  }
+}
