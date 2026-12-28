@@ -4,7 +4,7 @@ A harness for one developer who works with Claude Code: it defines a change and 
 
 ## Open work
 
-- [trysm-codex](works/trysm-codex/spec.md): public support of Codex, experimental (trysm-codex-2, -4); next, U4, the hooks of its engine.
+- [trysm-codex](works/trysm-codex/spec.md): public support of Codex, experimental (trysm-codex-2, -4); next, U4a, the launch of an agent.
 - [trysm-productivity](works/trysm-productivity/spec.md): next, U4, after 3 runs of `audit` (2 done, both typed) and 3 of `close` (1).
 - [trysm-announce](works/trysm-announce/spec.md): LinkedIn post (trysm-announce-8), posted 2026-12-15; next, answer its reports on 2026-12-29 (U4).
 
