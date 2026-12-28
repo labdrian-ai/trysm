@@ -23,7 +23,7 @@ Do not use it for a small change, one that could be finished from the request an
 - The wiki is a folder of the project, and `<wiki>` below stands for it: run `sh -c '. "${CLAUDE_PLUGIN_ROOT}/scripts/wiki-dir.sh"; wiki_dir .'` from the project's root to read its path, and use that path wherever `<wiki>` appears.
 - Only the owner decides. Before each question, search `<wiki>/works/*/decisions.md`, and a memory search tool, such as `mem_search`, when one is loaded; when a decision already answers it, cite it instead of asking.
 - Record an answer as a decision only when the owner chose between real options or set a limit you could not infer, the code does not say it, and someone would ask why in six months. Going ahead with a step is not a decision.
-- Write only what the code does not say: what, why, the decisions, and how to check it. Do not describe files or architecture that Claude can read.
+- Write only what the code does not say: what, why, the decisions, and how to check it. Do not describe files or architecture that the agent can read.
 - No code, scaffold, or dependency until the owner accepts the spec.
 
 ## Steps

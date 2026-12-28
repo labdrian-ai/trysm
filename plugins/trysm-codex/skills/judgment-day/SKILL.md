@@ -17,7 +17,7 @@ Load only when the user explicitly requests Judgment Day or equivalent dual/adve
 
 - Resolve matching project skills before starting and pass the same paths to both judges (two `reviewer` launches) and the fix actor (a `builder` launch).
 - Build one complete immutable target, then launch two blind read-only judges in parallel with identical scope and criteria.
-- Both judges are `reviewer` launches with the same prompt: judge A on the agent file's model (`opus`), judge B on a different per-launch `model` (`sonnet`), so the judgments differ in model as well as in context.
+- Both judges are `reviewer` launches with the same prompt: judge A on the agent's own model, judge B on another model that the launch offers, so the judgments differ in model as well as in context.
 - Each judge returns one neutral findings result and terminates. Wait for both; never accept a partial judgment.
 - Never launch `review-refuter`; two-judge agreement is the corroboration mechanism.
 - Only the parent orchestrator merges/persists findings, launches the fix actor (a `builder` launch), and launches scoped re-judgment.

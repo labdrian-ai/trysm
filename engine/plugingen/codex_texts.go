@@ -43,6 +43,16 @@ const (
 )
 
 var codexPassages = []codexPassage{
+	{path: "rules.md", old: "in `~/.claude/CLAUDE.md` and a project's own rules, in its `CLAUDE.md` or `.claude/rules/`, add to these and win over them; the hooks that ask before heavy actions ask anyway.",
+		new: "in `~/.codex/AGENTS.md` and a project's own rules, in its `AGENTS.md` files, add to these and win over them; they never lift the question before a heavy action."},
+	// A hook of Codex cannot ask, and no permission rule of Codex is written by the plugin.
+	{path: "rules.md", old: "The hook `ask` asks before a push, pull request, merge, or release, also through `gh api`; the `deny` rules of `permissions` keep secrets; R24 covers another machine.",
+		new: "Ask before a push, pull request, merge, or release, also through `gh api`, and run it as a plain command, so that Codex's command rules and " + brand.Name + "'s hook can see it; R24 covers another machine."},
+	{path: "rules.md", old: "in `~/.claude/CLAUDE.md` or `CLAUDE.local.md`; the local line wins,",
+		new: "in `~/.codex/AGENTS.md` or the project's `AGENTS.md`; the project's line wins,"},
+	{path: "rules.md", old: "for the project's `CLAUDE.md`, `.claude/rules/`, or a skill,",
+		new: "for the project's `AGENTS.md`, an `AGENTS.md` in the folder of that part of the code, or a skill,"},
+
 	// The audit keeps the wiki part and the first run: one explorer (trysm-codex-11).
 	{path: codexAudit, old: "description: Audit what sets up Claude in a project, on the owner's request. On its first run it adopts the project; then `auditor` agents read the wiki, the setup and the tools, and one table of findings follows. Argument: wiki, setup, or tools.\nargument-hint: \"[wiki|setup|tools]\"\n",
 		new: "description: Audit a project's wiki, on the owner's request. On its first run it adopts the project; then an `auditor` agent reads the wiki, and one table of findings follows.\n"},
@@ -108,6 +118,62 @@ var codexPassages = []codexPassage{
 		new: "and the decision to record, with its counts and cause."},
 	{path: codexLearnSteps, old: " A permission rule is written only on the yes, with `sh \"${CLAUDE_PLUGIN_ROOT}/scripts/settings-write.sh\" rule \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)/.claude/settings.json\" ask|deny RULE`, the rule exactly as shown in the question.", new: ""},
 	{path: codexLearnSteps, old: "\n\n7. Read the answered dialogs", new: "\n", rest: true},
+
+	{path: codexCloseSteps, old: "over quoted paths that Glob or an earlier result listed; if its output is cut or it ends with an error, read what it did not print with the Read tool. Send independent calls in ONE message (several tool calls in one turn).",
+		new: "over quoted paths that an earlier result listed; if its output is cut or it ends with an error, print the rest with another command. Send independent calls in ONE message (several tool calls in one turn)."},
+	{path: codexCloseSteps, old: ", with the Bash tool's `timeout` at 600000, its limit of 10 minutes", new: ""},
+	{path: codexCloseSteps, old: "When the call stops before the checks end there is no `exit=` line: run the same command again in the background, with `run_in_background` set, which keeps it running until the command ends, and read its output when the session is told it ended.",
+		new: "When the shell tool answers before the checks end there is no `exit=` line yet: wait on the same running command, not on a new one, until it prints it."},
+	{path: codexCloseSteps, old: "in the scratchpad and give", new: "in a temporary folder and give"},
+	{path: codexCloseSteps, old: "the project rules to check, since it does not read CLAUDE.md.", new: "the project rules to check."},
+	{path: codexCloseSteps, old: "each finding Claude should have known", new: "each finding the agent should have known"},
+	{path: codexCloseSteps, old: "- `.claude/rules/<topic>.md` with `paths:`, for one part of the code;",
+		new: "- an `AGENTS.md` in the folder of that part of the code, for one part of it;"},
+	{path: codexCloseSteps, old: "Ask with one `AskUserQuestion` dialog whether", new: "Ask with one question whether"},
+
+	{path: "skills/define/SKILL.md", old: "architecture that Claude can read.", new: "architecture that the agent can read."},
+	{path: codexDefine, old: " (it does not read CLAUDE.md, hence the rules)", new: ""},
+	{path: codexDefine, old: "the line `Build mode:` of `CLAUDE.local.md`, else the one of `~/.claude/CLAUDE.md` (build-mode-2).",
+		new: "the line `Build mode:` of the project's `AGENTS.md`, else the one of `~/.codex/AGENTS.md` (build-mode-2)."},
+	{path: codexDefine, old: "ask once, in one dialog (header `Setup`), the mode (`main` or `builder`) and where to write it (`~/.claude/CLAUDE.md` for every project, or `CLAUDE.local.md` for this one)",
+		new: "ask once, in one question (type `Setup`), the mode (`main` or `builder`) and where to write it (`~/.codex/AGENTS.md` for every project, or the project's `AGENTS.md` for this one)"},
+	{path: codexDefine, old: "ask once, in one dialog (header `Setup`), whether to switch", new: "ask once, in one question (type `Setup`), whether to switch"},
+	{path: codexDefine, old: "in the project's `CLAUDE.local.md`, replacing any `Build mode:` line already there, never in `~/.claude/CLAUDE.md`",
+		new: "in the project's `AGENTS.md`, replacing any `Build mode:` line already there, never in `~/.codex/AGENTS.md`"},
+	{path: codexDefine, old: "`/clear`, `/model sonnet`, and build", new: "`/clear`, `/model` to choose a cheaper model, and build"},
+
+	{path: "skills/judgment-day/SKILL.md", old: "judge A on the agent file's model (`opus`), judge B on a different per-launch `model` (`sonnet`),",
+		new: "judge A on the agent's own model, judge B on another model that the launch offers,"},
+	{path: "skills/judgment-day/references/prompts-and-formats.md", old: "from its CLAUDE.md and .claude/rules/; the judge does not read CLAUDE.md",
+		new: "from its AGENTS.md files"},
+	{path: "skills/procedure-learning/references/reading.md", old: "Grep the folder that holds those works for each subject and kept hint, and search `CLAUDE.md`, `.claude/rules/`, `skills/` and `.claude/skills/`",
+		new: "Search the folder that holds those works for each subject and kept hint, and search every `AGENTS.md` of the project, `skills/` and `.agents/skills/`"},
+	{path: "skills/release/SKILL.md", old: "Take the version from `$ARGUMENTS`,", new: "Take the version from the owner's request,"},
+	{path: "skills/role-chain/SKILL.md", old: "; neither reads CLAUDE.md.", new: "."},
+	// The models of Claude, and the table the generator of this repository reads them from.
+	{path: "skills/role-chain/references/models.md", old: " Claude alias `opus`.", new: ""},
+	{path: "skills/role-chain/references/models.md", old: " Claude alias `sonnet`.", new: ""},
+	{path: "skills/role-chain/references/models.md", old: " Claude alias `haiku`.", new: ""},
+	{path: "skills/role-chain/references/models.md", old: "\n\n## Tier table\n", new: "\n", rest: true},
+	{path: "skills/role-chain/references/worktrees.md", old: "or the scratchpad;", new: "or a temporary folder;"},
+	{path: "skills/security-audit/SKILL.md", old: "The only adaptation: the upstream\n`SKILL.md` body moved, byte for byte, to `WORKFLOW.md`,",
+		new: "Two adaptations: the headings of this copy say `agent role`, and the upstream\n`SKILL.md` body moved to `WORKFLOW.md`,"},
+	{path: "skills/suggest/SKILL.md", old: "Ask with `AskUserQuestion` when available, one question at a time, with the `header` word `Clarify` (copied as it is, no recommended option) for a missing fact and `Delivery` for the send;",
+		new: "Ask in text, one question at a time, starting with the type word `Clarify` (copied as it is, no recommended option) for a missing fact and `Delivery` for the send;"},
+	{path: "skills/suggest/references/steps.md", old: "/.claude-plugin/plugin.json", new: "/.codex-plugin/plugin.json"},
+	{path: "skills/suggest/references/steps.md", old: "`### Claude Code version` (`claude --version`)", new: "`### Codex version` (`codex --version`)"},
+	{path: "skills/_shared/anti-generic-design.md", old: "matches `subagent_type` against the", new: "matches the name of the launched agent against the"},
+	{path: "skills/_shared/minimalism-contract.md", old: "(the PreToolUse `Agent` hook)", new: "(the PreToolUse hook on the launch of an agent)"},
+
+	{path: "bin/" + brand.Name, old: ", which Claude Code puts on the PATH of its Bash tool. It runs\n# the engine", new: ". It runs\n# the engine"},
+	{path: "bin/" + brand.Name, old: "<config>/plugins/cache/", new: "<CODEX_HOME>/plugins/cache/"},
+	{path: "hooks/adopt.sh", old: "recommends " + slash + "audit while", new: "recommends " + dollar + "audit while"},
+	{path: "hooks/adopt.sh", old: "# for Claude.", new: "# for the agent."},
+	{path: "hooks/adopt.sh", old: "run " + slash + "audit to adopt this project, or " + slash + "define to start", new: "run " + dollar + "audit to adopt this project, or " + dollar + "define to start"},
+	{path: "hooks/adopt.sh", old: "has no audit yet: run " + slash + "audit.", new: "has no audit yet: run " + dollar + "audit."},
+	// The guard of Codex cannot read an encrypted launch, and lets it go on (trysm-codex-8).
+	{path: "hooks/builder-mode.md", old: "launch the agent `" + brand.Name + ":builder`, not the `builder` of another plugin:", new: "launch the agent `" + brand.Name + "-builder`, not another `builder`:"},
+	{path: "hooks/builder-mode.md", old: "which denies a launch whose prompt lacks", new: "which denies a launch whose message it can read and that lacks"},
 }
 
 // codexTexts applies the table to files, whose contents it replaces. It names

@@ -1,6 +1,6 @@
 # Rules
 
-These rules apply in every project. "The owner" is the person you work for. The owner's rules in `~/.claude/CLAUDE.md` and a project's own rules, in its `CLAUDE.md` or `.claude/rules/`, add to these and win over them; the hooks that ask before heavy actions ask anyway.
+These rules apply in every project. "The owner" is the person you work for. The owner's rules in `~/.codex/AGENTS.md` and a project's own rules, in its `AGENTS.md` files, add to these and win over them; they never lift the question before a heavy action.
 
 ## Talking to the owner
 
@@ -18,7 +18,7 @@ These rules apply in every project. "The owner" is the person you work for. The 
 - R18. Investigating, explaining, or reviewing changes nothing. Any other action has a weight, which says whether to ask:
   - Light, do it: what follows from a command the owner ran or a decision already recorded, and git undoes. The line "Last audit"; a unit marked Done; a link the check flags; a decision written into a shared page; "Replaced by" at close.
   - Medium, ask once: what states something the owner has not decided. A new statement on a page; a new rule; a technology; a spec; which side of a contradiction is right. The answer is the decision; ask for no other confirmation.
-  - Heavy, ask first: what cannot be undone or leaves the machine. The hook `ask` asks before a push, pull request, merge, or release, also through `gh api`; the `deny` rules of `permissions` keep secrets; R24 covers another machine.
+  - Heavy, ask first: what cannot be undone or leaves the machine. Ask before a push, pull request, merge, or release, also through `gh api`, and run it as a plain command, so that Codex's command rules and trysm's hook can see it; R24 covers another machine.
   - Unsure between light and medium: medium.
 
 ## The wiki
@@ -34,14 +34,14 @@ These rules apply in every project. "The owner" is the person you work for. The 
 - R19. Scale the effort to the task. Do a small task directly: one that could be finished from the request and the diff alone.
 - R20. A change is risky when a mistake is hard to notice or undo: stored data, security, an interface others use, concurrency, delivery, untested code. Have the agent `reviewer` read it before delivery.
 - When a task is done and the next differs, or the owner stops mid-unit, ask with `AskUserQuestion` whether to close and go on in a clean session. On a yes, write the next step in "Open work" or the unit's row of `spec.md`, commit, and tell the owner to type `/clear` and then a word to go on, in the owner's language, such as "continue" or "seguí"; on a no, go on (ask-to-clear-2).
-- Build mode is the line `Build mode: main` or `Build mode: builder` in `~/.claude/CLAUDE.md` or `CLAUDE.local.md`; the local line wins, and with no line it is `main`. In `main`, build in the main session. In `builder`, write a brief (the spec, the unit, the files to read by path, and its check), run the agent `builder`, and verify with the tests and the diff, never with its summary alone, and with `reviewer` when the change is risky (R20).
+- Build mode is the line `Build mode: main` or `Build mode: builder` in `~/.codex/AGENTS.md` or the project's `AGENTS.md`; the project's line wins, and with no line it is `main`. In `main`, build in the main session. In `builder`, write a brief (the spec, the unit, the files to read by path, and its check), run the agent `builder`, and verify with the tests and the diff, never with its summary alone, and with `reviewer` when the change is risky (R20).
 - In `builder`, evaluate the load before writing a brief. When the brief of a unit would name two or more results that can be checked apart, those are two units: propose the split in `spec.md` and build after the owner's answer, since a split changes an accepted spec (R8). No count of files or tokens decides it (builder-load-2).
 - In `builder`, when two or more pending units change different files and none uses what another builds, propose to build them at the same time. On the owner's yes, run one `builder` per unit in one message; each brief names the paths its unit may change and its unit's check. When all have ended, run the whole check and verify each unit by its tests and diff, with `reviewer` when risky (R20). Otherwise build them one after the other (builder-load-3).
 - In both modes, delegate to a subagent also to keep long output out of the conversation, such as a wide search or a full test run.
 
 ## Learning
 
-- When the same mistake happens a second time, such as a weight misjudged, or a review finds something you should have known about the project, propose one concrete line for the project's `CLAUDE.md`, `.claude/rules/`, or a skill, and let the owner accept it. The same holds when the owner gives an answer already recorded: propose the rule or delegation so it is not asked again.
+- When the same mistake happens a second time, such as a weight misjudged, or a review finds something you should have known about the project, propose one concrete line for the project's `AGENTS.md`, an `AGENTS.md` in the folder of that part of the code, or a skill, and let the owner accept it. The same holds when the owner gives an answer already recorded: propose the rule or delegation so it is not asked again.
 - When a memory search tool is available, save to it only what happened and the cause found, which the wiki and git do not keep: never a decision, the progress of a work, or what a page of the wiki says.
 - R16. General rules live in trysm; a project's rules live in that project.
 - R17. One job, one skill.

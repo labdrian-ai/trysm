@@ -26,7 +26,7 @@ metadata:
 - Nothing of the user's project goes in the text: no code, paths, names, or data (user-suggestions-1). This wins over an exact error text: replace the project's paths and names in it with placeholders such as `<project>/<file>`.
 - The issue is in English, and it is shown with a translation into the user's language before the yes (user-suggestions-3).
 - Sending is heavy (R18): nothing is sent without the user's yes to the full text. Never answer the send yourself: a driven session sends that question to the session that drives it (driven-self-answer-1). Pass no label (user-suggestions-7).
-- Ask with `AskUserQuestion` when available, one question at a time, with the `header` word `Clarify` (copied as it is, no recommended option) for a missing fact and `Delivery` for the send; the question and its options stay in the user's language.
+- Ask in text, one question at a time, starting with the type word `Clarify` (copied as it is, no recommended option) for a missing fact and `Delivery` for the send; the question and its options stay in the user's language.
 
 ## Steps
 
