@@ -1,0 +1,15 @@
+{
+ "cwd": "/baseline/work",
+ "hook_event_name": "PreToolUse",
+ "model": "gpt-5.6-luna",
+ "permission_mode": "bypassPermissions",
+ "session_id": "00000000-0000-0000-0000-000000000000",
+ "tool_input": {
+  "agent_type": "trysm-builder",
+  "message": "Build the widget."
+ },
+ "tool_name": "spawn_agent",
+ "tool_use_id": "exec-00000000-0000-0000-0000-000000000000",
+ "transcript_path": "/baseline/codex/sessions/0000/00/00/rollout-0000-00-00T00-00-00-00000000-0000-0000-0000-000000000000.jsonl",
+ "turn_id": "00000000-0000-0000-0000-000000000000"
+}

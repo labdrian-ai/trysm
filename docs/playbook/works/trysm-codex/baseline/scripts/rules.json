@@ -1,0 +1,118 @@
+{
+ "model": "gpt-5.5",
+ "thread": {
+  "approvalPolicy": "on-request"
+ },
+ "turns": [
+  {
+   "input": [
+    {
+     "type": "text",
+     "text": "go"
+    }
+   ]
+  }
+ ],
+ "responses": {
+  "main": [
+   [
+    {
+     "type": "function_call",
+     "call_id": "plain",
+     "name": "exec_command",
+     "arguments": "{\"cmd\": \"git push origin main\"}"
+    }
+   ],
+   [
+    {
+     "type": "function_call",
+     "call_id": "merge",
+     "name": "exec_command",
+     "arguments": "{\"cmd\": \"gh pr merge 1\"}"
+    }
+   ],
+   [
+    {
+     "type": "function_call",
+     "call_id": "view",
+     "name": "exec_command",
+     "arguments": "{\"cmd\": \"gh pr view 1\"}"
+    }
+   ],
+   [
+    {
+     "type": "function_call",
+     "call_id": "git-dash-C",
+     "name": "exec_command",
+     "arguments": "{\"cmd\": \"git -C . push origin main\"}"
+    }
+   ],
+   [
+    {
+     "type": "function_call",
+     "call_id": "redirection",
+     "name": "exec_command",
+     "arguments": "{\"cmd\": \"git push origin main > push.log\"}"
+    }
+   ],
+   [
+    {
+     "type": "function_call",
+     "call_id": "pipe",
+     "name": "exec_command",
+     "arguments": "{\"cmd\": \"git push origin main | tail -n 1\"}"
+    }
+   ],
+   [
+    {
+     "type": "function_call",
+     "call_id": "variable",
+     "name": "exec_command",
+     "arguments": "{\"cmd\": \"B=main; git push origin $B\"}"
+    }
+   ],
+   [
+    {
+     "type": "function_call",
+     "call_id": "substitution",
+     "name": "exec_command",
+     "arguments": "{\"cmd\": \"git push origin $(git branch --show-current)\"}"
+    }
+   ],
+   [
+    {
+     "type": "function_call",
+     "call_id": "two-commands",
+     "name": "exec_command",
+     "arguments": "{\"cmd\": \"git status --short && git push origin main\"}"
+    }
+   ],
+   [
+    {
+     "type": "message",
+     "role": "assistant",
+     "content": [
+      {
+       "type": "output_text",
+       "text": "Done."
+      }
+     ]
+    }
+   ]
+  ]
+ },
+ "approvals": [
+  {
+   "decision": "refuse"
+  },
+  {
+   "decision": "refuse"
+  },
+  {
+   "decision": "refuse"
+  },
+  {
+   "decision": "refuse"
+  }
+ ]
+}

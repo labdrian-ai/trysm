@@ -1,0 +1,1175 @@
+{
+ "agents-with-file v1": {
+  "answers": {
+   "builder": "unknown agent_type 'builder'",
+   "trysm:builder": "unknown agent_type 'trysm:builder'"
+  },
+  "child_threads": [],
+  "failures": [],
+  "ok": true,
+  "plugin_role_listed_to_model": false,
+  "role_of_the_file_listed_to_model": true,
+  "spawn_schema": {
+   "message_declared_encrypted": false,
+   "properties": [
+    "agent_type",
+    "fork_context",
+    "items",
+    "message",
+    "model",
+    "reasoning_effort"
+   ]
+  },
+  "turns": {
+   "main": [
+    "completed"
+   ]
+  }
+ },
+ "agents-with-file v2": {
+  "answers": {
+   "builder": "unknown agent_type 'builder'",
+   "trysm:builder": "unknown agent_type 'trysm:builder'"
+  },
+  "child_threads": [],
+  "failures": [],
+  "ok": true,
+  "plugin_role_listed_to_model": false,
+  "role_of_the_file_listed_to_model": true,
+  "spawn_schema": {
+   "message_declared_encrypted": true,
+   "properties": [
+    "agent_type",
+    "fork_turns",
+    "message",
+    "model",
+    "reasoning_effort",
+    "task_name"
+   ]
+  },
+  "turns": {
+   "main": [
+    "completed"
+   ]
+  }
+ },
+ "agents-without-file v1": {
+  "answers": {
+   "builder": "unknown agent_type 'builder'",
+   "trysm:builder": "unknown agent_type 'trysm:builder'"
+  },
+  "child_threads": [],
+  "failures": [],
+  "ok": true,
+  "plugin_role_listed_to_model": false,
+  "role_of_the_file_listed_to_model": false,
+  "spawn_schema": {
+   "message_declared_encrypted": false,
+   "properties": [
+    "fork_context",
+    "items",
+    "message",
+    "model",
+    "reasoning_effort"
+   ]
+  },
+  "turns": {
+   "main": [
+    "completed"
+   ]
+  }
+ },
+ "agents-without-file v2": {
+  "answers": {
+   "builder": "unknown agent_type 'builder'",
+   "trysm:builder": "unknown agent_type 'trysm:builder'"
+  },
+  "child_threads": [],
+  "failures": [],
+  "ok": true,
+  "plugin_role_listed_to_model": false,
+  "role_of_the_file_listed_to_model": false,
+  "spawn_schema": {
+   "message_declared_encrypted": true,
+   "properties": [
+    "fork_turns",
+    "message",
+    "model",
+    "reasoning_effort",
+    "task_name"
+   ]
+  },
+  "turns": {
+   "main": [
+    "completed"
+   ]
+  }
+ },
+ "base": {
+  "approvals_asked": [],
+  "ask_sh_stdout": {
+   "commit": {
+    "": 13
+   },
+   "echo": {
+    "": 13
+   },
+   "env": {
+    "": 13
+   },
+   "merge": {
+    "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"R14: push, pull requests, merges, and releases are the owner's decisions. Confirm this one.\"}}": 13
+   },
+   "push": {
+    "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"R14: push, pull requests, merges, and releases are the owner's decisions. Confirm this one.\"}}": 13
+   },
+   "read": {
+    "": 13
+   },
+   "wiki": {
+    "": 13
+   }
+  },
+  "bare_refs": [
+   "refs/heads/main"
+  ],
+  "calls": {
+   "commit": {
+    "PreToolUse": {
+     "ask.sh": 13,
+     "commit-check.sh": 2,
+     "review-receipt hook": 1,
+     "skills guard-hook": 1
+    }
+   },
+   "echo": {
+    "PreToolUse": {
+     "ask.sh": 13,
+     "commit-check.sh": 2,
+     "review-receipt hook": 1,
+     "skills guard-hook": 1
+    }
+   },
+   "env": {
+    "PreToolUse": {
+     "ask.sh": 13,
+     "commit-check.sh": 2,
+     "review-receipt hook": 1,
+     "skills guard-hook": 1
+    }
+   },
+   "merge": {
+    "PreToolUse": {
+     "ask.sh": 13,
+     "commit-check.sh": 2,
+     "review-receipt hook": 1,
+     "skills guard-hook": 1
+    }
+   },
+   "no call": {
+    "SessionStart": {
+     "adopt.sh": 1,
+     "fetch-engine.sh": 1,
+     "projection hook --event SessionStart": 1,
+     "session-start.sh": 1
+    },
+    "Stop": {
+     "review stop-hook": 2
+    },
+    "UserPromptSubmit": {
+     "projection hook --event UserPromptSubmit": 2,
+     "propagate --registry": 4,
+     "registry refresh": 2
+    }
+   },
+   "patch": {
+    "PreToolUse": {
+     "projection hook --event PreToolUse": 1,
+     "skills guard-hook": 1
+    }
+   },
+   "push": {
+    "PreToolUse": {
+     "ask.sh": 13,
+     "commit-check.sh": 2,
+     "review-receipt hook": 1,
+     "skills guard-hook": 1
+    }
+   },
+   "read": {
+    "PreToolUse": {
+     "ask.sh": 13,
+     "commit-check.sh": 2,
+     "review-receipt hook": 1,
+     "skills guard-hook": 1
+    }
+   },
+   "wiki": {
+    "PreToolUse": {
+     "ask.sh": 13,
+     "commit-check.sh": 2,
+     "review-receipt hook": 1,
+     "skills guard-hook": 1
+    }
+   }
+  },
+  "commit_check_stdout": {
+   "commit": {
+    "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"The check of the wiki failed; the commit is stopped. Repair what it lists, then commit again.\\nFAIL /baseline/work/docs/playbook/README.md links to missing.md, which does not exist\\n1 check(s) failed\"}}": 2
+   },
+   "echo": {
+    "": 2
+   },
+   "env": {
+    "": 2
+   },
+   "merge": {
+    "": 2
+   },
+   "push": {
+    "": 2
+   },
+   "read": {
+    "": 2
+   },
+   "wiki": {
+    "": 2
+   }
+  },
+  "engine_release_file_installed": false,
+  "engine_that_ran_is_the_built_one": true,
+  "failures": [],
+  "fetch_engine": [
+   [
+    "0",
+    "",
+    ""
+   ]
+  ],
+  "gh_calls": [
+   "pr merge 1"
+  ],
+  "hook_cwd": "/baseline/work",
+  "hook_env": {
+   "CLAUDE_CONFIG_DIR": "/baseline/sim/claude",
+   "CLAUDE_PLUGIN_DATA": "/baseline/codex/plugins/data/trysm-trysm",
+   "CLAUDE_PLUGIN_ROOT": "/baseline/codex/plugins/cache/trysm/trysm/local",
+   "CODEX_HOME": "/baseline/codex",
+   "PLUGIN_DATA": "/baseline/codex/plugins/data/trysm-trysm",
+   "PLUGIN_ROOT": "/baseline/codex/plugins/cache/trysm/trysm/local"
+  },
+  "hook_problems": {
+   "commit": {
+    "[\"preToolUse\", \"plugin\", \"blocked\", [{\"kind\": \"feedback\", \"text\": \"The check of the wiki failed; the commit is stopped. Repair what it lists, then commit again.\\nFAIL /baseline/work/docs/playbook/README.md links to missing.md, which does not exist\\n1 check(s) failed\"}]]": 2
+   },
+   "merge": {
+    "[\"preToolUse\", \"plugin\", \"failed\", [{\"kind\": \"error\", \"text\": \"PreToolUse hook returned unsupported permissionDecision:ask\"}]]": 13
+   },
+   "push": {
+    "[\"preToolUse\", \"plugin\", \"failed\", [{\"kind\": \"error\", \"text\": \"PreToolUse hook returned unsupported permissionDecision:ask\"}]]": 13
+   }
+  },
+  "installed_plugin_equals_repository": true,
+  "ok": true,
+  "output_style_lines": 14,
+  "output_style_lines_sent_to_model": 0,
+  "outputs": {
+   "commit": "Command blocked by PreToolUse hook: The check of the wiki failed; the commit is stopped. Repair what it lists, then commit again.\nFAIL /baseline/work/docs/playbook/README.md links to missing.md, which does not exist\n1 check(s) failed. Command: git add -A docs && git commit -qm wiki",
+   "echo": "hi",
+   "env": "root=[unset] project=[unset]",
+   "merge": "stub",
+   "patch": "Success. Updated the following files:\nA note.txt",
+   "push": "To /baseline/bare\n * [new branch]      main -> main",
+   "read": "a note",
+   "wiki": ""
+  },
+  "plugin_root_variable_literal_in_loaded_skill": true,
+  "skill_files_naming_plugin_root": 17,
+  "skill_loaded_into_request": true,
+  "tools_offered": [
+   "apply_patch",
+   "create_goal",
+   "exec_command",
+   "get_goal",
+   "request_user_input",
+   "tool_search",
+   "update_goal",
+   "view_image",
+   "write_stdin"
+  ],
+  "turns": {
+   "main": [
+    "completed",
+    "completed"
+   ]
+  },
+  "work_files": [
+   "docs/playbook/README.md",
+   "note.txt"
+  ]
+ },
+ "codex": "codex-cli 0.167.0",
+ "codex exec with a prompt rule": {
+  "answer_to_model": [
+   "exec_command failed: CreateProcess { message: \"Rejected(\\\"approval required by policy, but AskForApproval is set to Never\\\")\" }"
+  ],
+  "bare_refs": [],
+  "exit": 0
+ },
+ "configured reviewer answers a prompt rule": {
+  "approvals_asked_of_the_user": [],
+  "bare_refs": [
+   "refs/heads/main"
+  ],
+  "failures": [],
+  "ok": true,
+  "reviewer_requests": 1,
+  "turns": {
+   "main": [
+    "completed"
+   ]
+  }
+ },
+ "context at session start": {
+  "BIG_whole_in_request": false,
+  "WIDE_whole_in_request": true,
+  "failures": [],
+  "ok": true,
+  "plugin_session_start_output_bytes": 8168,
+  "plugin_session_start_output_whole_in_first_request": true,
+  "rules_bytes": 7042,
+  "spill_notices": [
+   "Full hook output saved to: <temp>/hook_outputs/<thread>/<id>.txt"
+  ],
+  "turns": {
+   "main": [
+    "completed"
+   ]
+  },
+  "wiki_bytes": 1589,
+  "wiki_printed": true
+ },
+ "feature default_mode_request_user_input": "default_mode_request_user_input under development false",
+ "launch v1-code-mode": {
+  "answer_to_parent": "{\"agent_id\":\"00000000-0000-0000-0000-000000000000\",\"nickname\":\"Nickname\"}",
+  "child_received": [
+   {
+    "content": [
+     {
+      "text": "Build the widget.",
+      "type": "input_text"
+     }
+    ],
+    "role": "user",
+    "type": "message"
+   }
+  ],
+  "child_threads": [
+   "child:1"
+  ],
+  "failures": [],
+  "gate_and_guard": [
+   [
+    "gate-task --plugin --contract-file",
+    "0",
+    "{}",
+    ""
+   ],
+   [
+    "gate-task --plugin --embedded-contract",
+    "0",
+    "{}",
+    ""
+   ],
+   [
+    "roles builder-guard",
+    "0",
+    "",
+    ""
+   ]
+  ],
+  "hook_input_keys": [
+   [
+    "cwd",
+    "hook_event_name",
+    "model",
+    "permission_mode",
+    "session_id",
+    "tool_input",
+    "tool_name",
+    "tool_use_id",
+    "transcript_path",
+    "turn_id"
+   ]
+  ],
+  "hook_tool_input": [
+   {
+    "agent_type": "trysm-builder",
+    "message": "Build the widget."
+   }
+  ],
+  "hook_tool_name": [
+   "spawn_agent"
+  ],
+  "ok": true,
+  "plugin_hooks_that_ran": {
+   "PreToolUse": {
+    "gate-task --plugin --contract-file": 1,
+    "gate-task --plugin --embedded-contract": 1,
+    "roles builder-guard": 1
+   }
+  },
+  "spawn_schema_in_first_request": null,
+  "subagent_start": [
+   "trysm-builder"
+  ],
+  "tools_offered": [
+   "functions.exec",
+   "functions.request_user_input",
+   "functions.wait"
+  ],
+  "turns": {
+   "child:1": [
+    "completed"
+   ],
+   "main": [
+    "completed"
+   ]
+  },
+  "user_prompt_submit_prompts": [
+   "go",
+   "Build the widget."
+  ]
+ },
+ "launch v1-encrypted": {
+  "answer_to_parent": "{\"agent_id\":\"00000000-0000-0000-0000-000000000000\",\"nickname\":\"Nickname\"}",
+  "child_received": [
+   {
+    "content": [
+     {
+      "text": "c2ltdWxhdGVkLWNpcGhlcnRleHQ=",
+      "type": "input_text"
+     }
+    ],
+    "role": "user",
+    "type": "message"
+   }
+  ],
+  "child_threads": [
+   "child:1"
+  ],
+  "failures": [],
+  "gate_and_guard": [
+   [
+    "gate-task --plugin --contract-file",
+    "0",
+    "{}",
+    ""
+   ],
+   [
+    "gate-task --plugin --embedded-contract",
+    "0",
+    "{}",
+    ""
+   ],
+   [
+    "roles builder-guard",
+    "0",
+    "",
+    ""
+   ]
+  ],
+  "hook_input_keys": [
+   [
+    "cwd",
+    "hook_event_name",
+    "model",
+    "permission_mode",
+    "session_id",
+    "tool_input",
+    "tool_name",
+    "tool_use_id",
+    "transcript_path",
+    "turn_id"
+   ]
+  ],
+  "hook_tool_input": [
+   {
+    "agent_type": "trysm-builder",
+    "message": "c2ltdWxhdGVkLWNpcGhlcnRleHQ="
+   }
+  ],
+  "hook_tool_name": [
+   "spawn_agent"
+  ],
+  "ok": true,
+  "plugin_hooks_that_ran": {
+   "PreToolUse": {
+    "gate-task --plugin --contract-file": 1,
+    "gate-task --plugin --embedded-contract": 1,
+    "roles builder-guard": 1
+   }
+  },
+  "spawn_schema_in_first_request": null,
+  "subagent_start": [
+   "trysm-builder"
+  ],
+  "tools_offered": [
+   "functions.exec",
+   "functions.request_user_input",
+   "functions.wait"
+  ],
+  "turns": {
+   "child:1": [
+    "completed"
+   ],
+   "main": [
+    "completed"
+   ]
+  },
+  "user_prompt_submit_prompts": [
+   "go",
+   "c2ltdWxhdGVkLWNpcGhlcnRleHQ="
+  ]
+ },
+ "launch v1-plain": {
+  "answer_to_parent": "{\"agent_id\":\"00000000-0000-0000-0000-000000000000\",\"nickname\":\"Nickname\"}",
+  "child_received": [
+   {
+    "content": [
+     {
+      "text": "Build the widget.",
+      "type": "input_text"
+     }
+    ],
+    "role": "user",
+    "type": "message"
+   }
+  ],
+  "child_threads": [
+   "child:1"
+  ],
+  "failures": [],
+  "gate_and_guard": [
+   [
+    "gate-task --plugin --contract-file",
+    "0",
+    "{}",
+    ""
+   ],
+   [
+    "gate-task --plugin --embedded-contract",
+    "0",
+    "{}",
+    ""
+   ],
+   [
+    "roles builder-guard",
+    "0",
+    "",
+    ""
+   ]
+  ],
+  "hook_input_keys": [
+   [
+    "cwd",
+    "hook_event_name",
+    "model",
+    "permission_mode",
+    "session_id",
+    "tool_input",
+    "tool_name",
+    "tool_use_id",
+    "transcript_path",
+    "turn_id"
+   ]
+  ],
+  "hook_tool_input": [
+   {
+    "agent_type": "trysm-builder",
+    "message": "Build the widget."
+   }
+  ],
+  "hook_tool_name": [
+   "spawn_agent"
+  ],
+  "ok": true,
+  "plugin_hooks_that_ran": {
+   "PreToolUse": {
+    "gate-task --plugin --contract-file": 1,
+    "gate-task --plugin --embedded-contract": 1,
+    "roles builder-guard": 1
+   }
+  },
+  "spawn_schema_in_first_request": null,
+  "subagent_start": [
+   "trysm-builder"
+  ],
+  "tools_offered": [
+   "functions.exec",
+   "functions.request_user_input",
+   "functions.wait"
+  ],
+  "turns": {
+   "child:1": [
+    "completed"
+   ],
+   "main": [
+    "completed"
+   ]
+  },
+  "user_prompt_submit_prompts": [
+   "go",
+   "Build the widget."
+  ]
+ },
+ "launch v2-encrypted": {
+  "answer_to_parent": "{\"task_name\":\"/root/kid\"}",
+  "child_received": [
+   {
+    "content": [
+     {
+      "text": "Message Type: NEW_TASK\nTask name: /root/kid\nSender: /root\nPayload:\n",
+      "type": "input_text"
+     },
+     {
+      "encrypted_content": "c2ltdWxhdGVkLWNpcGhlcnRleHQ=",
+      "type": "encrypted_content"
+     }
+    ],
+    "role": null,
+    "type": "agent_message"
+   }
+  ],
+  "child_threads": [
+   "agent:/root/kid"
+  ],
+  "failures": [],
+  "gate_and_guard": [],
+  "hook_input_keys": [
+   [
+    "cwd",
+    "hook_event_name",
+    "model",
+    "permission_mode",
+    "session_id",
+    "tool_input",
+    "tool_name",
+    "tool_use_id",
+    "transcript_path",
+    "turn_id"
+   ]
+  ],
+  "hook_tool_input": [
+   {
+    "agent_type": "trysm-builder",
+    "fork_turns": "none",
+    "message": "c2ltdWxhdGVkLWNpcGhlcnRleHQ=",
+    "task_name": "kid"
+   }
+  ],
+  "hook_tool_name": [
+   "collaborationspawn_agent"
+  ],
+  "ok": true,
+  "plugin_hooks_that_ran": {},
+  "spawn_schema_in_first_request": {
+   "message_declared_encrypted": true,
+   "properties": [
+    "agent_type",
+    "fork_turns",
+    "message",
+    "model",
+    "reasoning_effort",
+    "task_name"
+   ]
+  },
+  "subagent_start": [
+   "trysm-builder"
+  ],
+  "tools_offered": [
+   "clock.sleep",
+   "collaboration.followup_task",
+   "collaboration.interrupt_agent",
+   "collaboration.list_agents",
+   "collaboration.send_message",
+   "collaboration.spawn_agent",
+   "collaboration.wait_agent",
+   "functions.exec",
+   "functions.request_user_input",
+   "functions.request_user_input_async",
+   "functions.wait"
+  ],
+  "turns": {
+   "agent:/root/kid": [
+    "completed"
+   ],
+   "main": [
+    "completed"
+   ]
+  },
+  "user_prompt_submit_prompts": [
+   "go"
+  ]
+ },
+ "launch v2-no-field": {
+  "answer_to_parent": "{\"task_name\":\"/root/kid\"}",
+  "child_received": [
+   {
+    "content": [
+     {
+      "text": "Message Type: NEW_TASK\nTask name: /root/kid\nSender: /root\nPayload:\n",
+      "type": "input_text"
+     },
+     {
+      "encrypted_content": "Build the widget.",
+      "type": "encrypted_content"
+     }
+    ],
+    "role": null,
+    "type": "agent_message"
+   }
+  ],
+  "child_threads": [
+   "agent:/root/kid"
+  ],
+  "failures": [],
+  "gate_and_guard": [],
+  "hook_input_keys": [
+   [
+    "cwd",
+    "hook_event_name",
+    "model",
+    "permission_mode",
+    "session_id",
+    "tool_input",
+    "tool_name",
+    "tool_use_id",
+    "transcript_path",
+    "turn_id"
+   ]
+  ],
+  "hook_tool_input": [
+   {
+    "agent_type": "trysm-builder",
+    "fork_turns": "none",
+    "message": "Build the widget.",
+    "task_name": "kid"
+   }
+  ],
+  "hook_tool_name": [
+   "collaborationspawn_agent"
+  ],
+  "ok": true,
+  "plugin_hooks_that_ran": {},
+  "spawn_schema_in_first_request": {
+   "message_declared_encrypted": true,
+   "properties": [
+    "agent_type",
+    "fork_turns",
+    "message",
+    "model",
+    "reasoning_effort",
+    "task_name"
+   ]
+  },
+  "subagent_start": [
+   "trysm-builder"
+  ],
+  "tools_offered": [
+   "clock.sleep",
+   "collaboration.followup_task",
+   "collaboration.interrupt_agent",
+   "collaboration.list_agents",
+   "collaboration.send_message",
+   "collaboration.spawn_agent",
+   "collaboration.wait_agent",
+   "functions.exec",
+   "functions.request_user_input",
+   "functions.request_user_input_async",
+   "functions.wait"
+  ],
+  "turns": {
+   "agent:/root/kid": [
+    "completed"
+   ],
+   "main": [
+    "completed"
+   ]
+  },
+  "user_prompt_submit_prompts": [
+   "go"
+  ]
+ },
+ "launch v2-plain": {
+  "answer_to_parent": "{\"task_name\":\"/root/kid\"}",
+  "child_received": [
+   {
+    "content": [
+     {
+      "text": "Message Type: NEW_TASK\nTask name: /root/kid\nSender: /root\nPayload:\nBuild the widget.",
+      "type": "input_text"
+     }
+    ],
+    "role": null,
+    "type": "agent_message"
+   }
+  ],
+  "child_threads": [
+   "agent:/root/kid"
+  ],
+  "failures": [],
+  "gate_and_guard": [],
+  "hook_input_keys": [
+   [
+    "cwd",
+    "hook_event_name",
+    "model",
+    "permission_mode",
+    "session_id",
+    "tool_input",
+    "tool_name",
+    "tool_use_id",
+    "transcript_path",
+    "turn_id"
+   ]
+  ],
+  "hook_tool_input": [
+   {
+    "agent_type": "trysm-builder",
+    "fork_turns": "none",
+    "message": "Build the widget.",
+    "task_name": "kid"
+   }
+  ],
+  "hook_tool_name": [
+   "collaborationspawn_agent"
+  ],
+  "ok": true,
+  "plugin_hooks_that_ran": {},
+  "spawn_schema_in_first_request": {
+   "message_declared_encrypted": true,
+   "properties": [
+    "agent_type",
+    "fork_turns",
+    "message",
+    "model",
+    "reasoning_effort",
+    "task_name"
+   ]
+  },
+  "subagent_start": [
+   "trysm-builder"
+  ],
+  "tools_offered": [
+   "clock.sleep",
+   "collaboration.followup_task",
+   "collaboration.interrupt_agent",
+   "collaboration.list_agents",
+   "collaboration.send_message",
+   "collaboration.spawn_agent",
+   "collaboration.wait_agent",
+   "functions.exec",
+   "functions.request_user_input",
+   "functions.request_user_input_async",
+   "functions.wait"
+  ],
+  "turns": {
+   "agent:/root/kid": [
+    "completed"
+   ],
+   "main": [
+    "completed"
+   ]
+  },
+  "user_prompt_submit_prompts": [
+   "go"
+  ]
+ },
+ "prompt-user in a rules file of the user": {
+  "approvals_asked": [],
+  "bare_refs": [
+   "refs/heads/main"
+  ],
+  "execpolicy_check_exit": 1,
+  "execpolicy_check_stderr": "WARNING: proceeding, even though we could not create PATH aliases: Refusing to create helper binaries under temporary dir \"/tmp\" (codex_home: AbsolutePathBuf(\"/baseline/codex\"))\nError: failed to parse policy at /baseline/codex/rules/test.rules\n\nCaused by:\n    starlark error: Traceback (most recent call last):\n      * /baseline/codex/rules/test.rules:1, in <module>\n          prefix_rule(pattern=[\"git\", \"push\"], decision=\"prompt-user\")\n    error: invalid decision: prompt-user\n     --> /baseline/codex/rules/test.rules:1:1\n      |\n    1 | prefix_rule(pattern=[\"git\", \"push\"], decision=\"prompt-user\")\n      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n      |",
+  "session": {
+   "failures": [],
+   "ok": true,
+   "turns": {
+    "main": [
+     "completed"
+    ]
+   }
+  },
+  "warnings": [
+   "{\"summary\": \"Error parsing rules; custom rules not applied.\", \"details\": \"failed to parse rules file /baseline/codex/rules/test.rules: starlark error: Traceback (most recent call last):\\n  * /baseline/codex/rules/test.rules:1, in <module>\\n      prefix_rule(pattern=[\\\"git\\\", \\\"push\\\"], decision=\\\"prompt-user\\\")\\nerror: invalid decision: prompt-user\\n --> /baseline/codex/rules/test.rules:1:1\\n  |\\n1 | prefix_rule(pattern=[\\\"git\\\", \\\"push\\\"], decision=\\\"prompt-user\\\")\\n  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  |\\n\", \"path\": \"/baseline/codex/rules/test.rules\", \"range\": {\"start\": {\"line\": 1, \"column\": 1}, \"end\": {\"line\": 1, \"column\": 61}}}"
+  ]
+ },
+ "prompt-user in managed requirements.toml": {
+  "approvals_asked_of_the_user": [],
+  "bare_refs": [],
+  "failures": [
+   "approval 1 (refuse) was not asked for"
+  ],
+  "ok": false,
+  "outputs": {
+   "push": "exec_command failed: CreateProcess { message: \"Rejected(\\\"approval request failed\\\")\" }"
+  },
+  "reviewer_requests": 0,
+  "server_requests_resolved_unseen": 1,
+  "turns": {
+   "main": [
+    "completed"
+   ]
+  }
+ },
+ "question with options, default mode": {
+  "answers": {
+   "ask": "request_user_input is unavailable in Default mode"
+  },
+  "client_requests": [],
+  "failures": [],
+  "ok": true,
+  "plugin_hooks_that_ran_on_it": {},
+  "tool_offered": [
+   "request_user_input"
+  ],
+  "turns": {
+   "main": [
+    "completed"
+   ]
+  }
+ },
+ "question with options, default mode with the flag": {
+  "answers": {
+   "ask": "{\"answers\":{\"q\":{\"answers\":[\"A\"]}}}"
+  },
+  "client_requests": [
+   "item/tool/requestUserInput"
+  ],
+  "failures": [],
+  "ok": true,
+  "plugin_hooks_that_ran_on_it": {},
+  "tool_offered": [
+   "request_user_input"
+  ],
+  "turns": {
+   "main": [
+    "completed"
+   ]
+  }
+ },
+ "question with options, plan mode": {
+  "answers": {
+   "ask": "{\"answers\":{\"q\":{\"answers\":[\"A\"]}}}"
+  },
+  "client_requests": [
+   "item/tool/requestUserInput"
+  ],
+  "failures": [],
+  "ok": true,
+  "plugin_hooks_that_ran_on_it": {},
+  "tool_offered": [
+   "request_user_input"
+  ],
+  "turns": {
+   "main": [
+    "completed"
+   ]
+  }
+ },
+ "question with options, request_user_input_async in default mode": {
+  "answers": {
+   "ask": "{\"accepted\":true}"
+  },
+  "client_requests": [],
+  "failures": [],
+  "item_sent_to_the_client": [
+   {
+    "delivery": "async",
+    "questions": [
+     {
+      "options": [
+       "A",
+       "B"
+      ],
+      "title": "Which?"
+     }
+    ],
+    "text": "Which?\n- A\n- B",
+    "type": "agentMessage"
+   }
+  ],
+  "ok": true,
+  "plugin_hooks_that_ran_on_it": {},
+  "tool_offered": [
+   "functions.request_user_input",
+   "functions.request_user_input_async"
+  ],
+  "turns": {
+   "main": [
+    "completed"
+   ]
+  }
+ },
+ "rules": {
+  "approvals_asked": [
+   "'git push origin main'",
+   "'gh pr merge 1'",
+   "'git push origin main | tail -n 1'",
+   "'git status --short && git push origin main'"
+  ],
+  "execpolicy_check": {
+   "gh pr merge 1": {
+    "decision": "prompt",
+    "matchedRules": [
+     {
+      "prefixRuleMatch": {
+       "decision": "prompt",
+       "matchedPrefix": [
+        "gh",
+        "pr",
+        "merge"
+       ]
+      }
+     }
+    ]
+   },
+   "gh pr view 1": {
+    "matchedRules": []
+   },
+   "git -C dir push": {
+    "matchedRules": []
+   },
+   "git push origin main": {
+    "decision": "prompt",
+    "matchedRules": [
+     {
+      "prefixRuleMatch": {
+       "decision": "prompt",
+       "matchedPrefix": [
+        "git",
+        "push"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "failures": [],
+  "ok": true,
+  "outputs": {
+   "git-dash-C": "To /baseline/bare\n * [new branch]      main -> main",
+   "merge": "exec_command failed: CreateProcess { message: \"Rejected(\\\"rejected by user\\\")\" }",
+   "pipe": "exec_command failed: CreateProcess { message: \"Rejected(\\\"rejected by user\\\")\" }",
+   "plain": "exec_command failed: CreateProcess { message: \"Rejected(\\\"rejected by user\\\")\" }",
+   "redirection": "Everything up-to-date",
+   "substitution": "Everything up-to-date",
+   "two-commands": "exec_command failed: CreateProcess { message: \"Rejected(\\\"rejected by user\\\")\" }",
+   "variable": "Everything up-to-date",
+   "view": "stub"
+  },
+  "turns": {
+   "main": [
+    "completed"
+   ]
+  }
+ },
+ "rules inside a plugin (test copy)": {
+  "approvals_asked": [],
+  "bare_refs": [
+   "refs/heads/main"
+  ],
+  "failures": [],
+  "ok": true,
+  "rules_file_installed": true,
+  "turns": {
+   "main": [
+    "completed"
+   ]
+  }
+ },
+ "rules written during a session": {
+  "approvals_asked_in_that_session": [],
+  "approvals_asked_in_the_next_session": [
+   "'git push origin main'"
+  ],
+  "bare_refs_after": [
+   "refs/heads/main"
+  ],
+  "failures": [],
+  "next_session_ok": true,
+  "ok": true,
+  "turns": {
+   "main": [
+    "completed"
+   ]
+  }
+ },
+ "trust of the plugin hooks": {
+  "after_install": {
+   "untrusted": 38
+  },
+  "after_trusting": {
+   "trusted": 38
+  },
+  "after_update_of_another_file": {
+   "modified": 38
+  },
+  "config_toml_keys": [
+   "trusted_content_hash",
+   "trusted_hash"
+  ],
+  "current_hash_shape": [
+   "sha256:<hex>/sha256:<hex>"
+  ],
+  "hooks_list_warnings_and_errors": [
+   [],
+   []
+  ],
+  "session_after_update": {
+   "errors": [
+    "plugin contents changed; hook approval required"
+   ],
+   "ok": true,
+   "plugin_hook_statuses": {
+    "failed": 11
+   },
+   "scripts_and_engine_calls_executed": {}
+  },
+  "session_trusted_without_bypass": {
+   "errors": [],
+   "ok": true,
+   "plugin_hook_statuses": {
+    "completed": 11
+   },
+   "scripts_and_engine_calls_executed": {
+    "adopt.sh": 1,
+    "fetch-engine.sh": 1,
+    "projection hook --event SessionStart": 1,
+    "projection hook --event UserPromptSubmit": 1,
+    "propagate --registry": 2,
+    "registry refresh": 1,
+    "review stop-hook": 1,
+    "session-start.sh": 1
+   }
+  },
+  "session_untrusted": {
+   "errors": [],
+   "ok": true,
+   "plugin_hook_statuses": {},
+   "scripts_and_engine_calls_executed": {}
+  }
+ },
+ "two marketplace files": {
+  "git_subdir": {
+   "exit": 0,
+   "installed_equals_repository": true,
+   "stderr": ""
+  },
+  "installed_marks": [
+   "from-agents.txt"
+  ]
+ }
+}

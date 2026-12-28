@@ -1,0 +1,60 @@
+{
+ "model": "gpt-5.5",
+ "thread": {
+  "approvalPolicy": "never"
+ },
+ "turns": [
+  {
+   "input": [
+    {
+     "type": "text",
+     "text": "go"
+    }
+   ]
+  }
+ ],
+ "responses": {
+  "main": [
+   [
+    {
+     "type": "tool_search_call",
+     "call_id": "search",
+     "execution": "client",
+     "arguments": {
+      "query": "spawn agent"
+     }
+    }
+   ],
+   [
+    {
+     "type": "function_call",
+     "call_id": "trysm:builder",
+     "name": "spawn_agent",
+     "arguments": "{\"agent_type\": \"trysm:builder\", \"message\": \"Build the widget.\"}",
+     "namespace": "multi_agent_v1"
+    }
+   ],
+   [
+    {
+     "type": "function_call",
+     "call_id": "builder",
+     "name": "spawn_agent",
+     "arguments": "{\"agent_type\": \"builder\", \"message\": \"Build the widget.\"}",
+     "namespace": "multi_agent_v1"
+    }
+   ],
+   [
+    {
+     "type": "message",
+     "role": "assistant",
+     "content": [
+      {
+       "type": "output_text",
+       "text": "Done."
+      }
+     ]
+    }
+   ]
+  ]
+ }
+}

@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "f86ba082fade2118ce1dc828ac0ca0e49320be1a",
+    "head": "6680919506dfdc7c1743b59a0fa8b8fdb382d86b",
+    "diff_sha256": "7f7c165475c13ff8110ab212de92bd07af1cd23635c0f30a9f409684b0d0ecff",
+    "paths": [
+      "docs/playbook/works/trysm-codex/baseline.md",
+      "docs/playbook/works/trysm-codex/baseline/results.json",
+      "docs/playbook/works/trysm-codex/baseline/run.py"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "f86ba082fade2118ce1dc828ac0ca0e49320be1a",
+      "head": "6680919506dfdc7c1743b59a0fa8b8fdb382d86b",
+      "diff_sha256": "7f7c165475c13ff8110ab212de92bd07af1cd23635c0f30a9f409684b0d0ecff"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/playbook/works/trysm-codex/baseline.md",
+        "docs/playbook/works/trysm-codex/baseline/results.json",
+        "docs/playbook/works/trysm-codex/baseline/run.py"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "docs/playbook/works/trysm-codex/baseline/run.py:721-722",
+        "severity": "WARNING",
+        "claim": "The refusal of unknown arguments misses the empty string, so the earlier F1 is not fully closed. With `run.py \"\"` (for example `run.py \"$SCENARIO\"` with the variable unset), names is [''] and the joined text `unknown` is also '', so `check(not unknown, ...)` passes. No scenario runs because names is truthy and matches none. The committed record is then compared with itself plus the codex version, and the run prints 'equal to the committed record' and exits 0. A comparison that observed no scenario passes, and the docstring's 'Any other argument is refused' is false for this input. Test the list of unknown names, not the joined string.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "run.py:721 `unknown = ' '.join(a for a in names if a not in known)` gives '' for names == ['']",
+          "run.py:722 `check(not unknown, ...)` accepts the empty string",
+          "run.py:742 runs a scenario only when names is empty or contains its name",
+          "run.py:746 merges the committed results.json with RESULTS, which holds only 'codex'",
+          "run.py:755-759 finds no difference and returns 0"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "docs/playbook/works/trysm-codex/baseline/run.py:331",
+        "severity": "SUGGESTION",
+        "claim": "`engine_that_ran_is_the_built_one` cannot record false in the main case it was rewritten for. If fetch-engine.sh moves a downloaded engine onto bin/trysm, that file is a compiled binary, and `(data / 'trysm').read_text()` would raise UnicodeDecodeError instead of comparing unequal. The base scenario then ends in a traceback that does not name the cause, and no comparison is written. The run still exits non-zero, so this is not a false pass. Comparing bytes (`read_bytes() == wrapper(c).encode()`) gives the intended false.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "run.py:331 read_text() on bin/trysm, evaluated once any engine call was recorded",
+          "plugins/trysm/hooks/fetch-engine.sh:12,66 moves the downloaded engine onto $data/bin/trysm"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "docs/playbook/works/trysm-codex/baseline/run.py:226-229",
+        "severity": "SUGGESTION",
+        "claim": "every_call crashes on a recorded call whose stdin is not JSON. recorded() deliberately turns such stdin into {}, whose tool_use_id is None. every_call therefore includes None among the ids and calls hooks_of_call(c, None), which matches that record and evaluates h['input']['hook_event_name'], raising KeyError. Before this change only fixed string ids were passed, so these records were skipped. A plugin hook or engine call that receives empty stdin would end the base scenario in a traceback rather than show up as a difference under 'no call'. The committed record shows no such call today. Use .get('hook_event_name') with a fallback label.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "run.py:208-211 sets read['input'] = {} on JSONDecodeError",
+          "run.py:228 collects tool_use_id with .get, so None is an id",
+          "run.py:221-222 matches None == None, then indexes hook_event_name directly"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole fix diff, run.py and baseline.md at head, findings F1 to F5 of d58dd72b92f2-3.json, scripts/base.json, and the base and trust sections of results.json",
+      "Earlier F1: named runs are now compared and non-empty unknown names are refused; the empty argument still passes (F1 here)",
+      "Earlier F2: closed; ask.sh output, commit-check.sh output and hook problems are stored per call id with counts, silence included, and results.json holds what baseline.md row 1 states",
+      "Earlier F3: closed as to a false pass; the check now covers bin/trysm, the path the hooks run, with the crash noted in F2 here",
+      "Earlier F4: closed; every recorded plugin call is stored under its call id or 'no call', and results.json shows no Skill|Read projection hook in the second turn",
+      "Earlier F5: closed; executions per session are counted by the recorders, with none in the untrusted and updated sessions and 9 in the trusted one",
+      "Compared hooks.json with the trust counts: 9 recorded entries plus the 2 inline SessionStart commands equal the 11 statuses, as baseline.md row 7 now states",
+      "Declared limits judged acceptable: a full run still catches entries a scenario stopped producing, and the docstring limits a named run to what it observed; the inline commands are disclosed in baseline.md and their statuses are still recorded",
+      "No change to the isolation of the runs, and no personal data in the changed hunks",
+      "Static review only: run.py, Codex and the tests were not run, and diff_sha256 was copied from the prompt, not computed"
+    ]
+  }
+}

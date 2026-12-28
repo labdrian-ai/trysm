@@ -1,0 +1,30 @@
+{
+ "cwd": "/baseline/work",
+ "hook_event_name": "PreToolUse",
+ "model": "gpt-5.5",
+ "permission_mode": "bypassPermissions",
+ "session_id": "00000000-0000-0000-0000-000000000000",
+ "tool_input": {
+  "questions": [
+   {
+    "header": "Pick",
+    "id": "q",
+    "options": [
+     {
+      "description": "first",
+      "label": "A"
+     },
+     {
+      "description": "second",
+      "label": "B"
+     }
+    ],
+    "question": "Which?"
+   }
+  ]
+ },
+ "tool_name": "request_user_input",
+ "tool_use_id": "ask",
+ "transcript_path": "/baseline/codex/sessions/0000/00/00/rollout-0000-00-00T00-00-00-00000000-0000-0000-0000-000000000000.jsonl",
+ "turn_id": "00000000-0000-0000-0000-000000000000"
+}

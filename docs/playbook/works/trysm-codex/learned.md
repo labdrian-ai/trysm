@@ -5,7 +5,11 @@
 - Each merge to `main` publishes to `stable`, and a tag `release-test-<n>` does not move it (reading of the spec).
 - Codex 0.167.0 fetches `github.com/openai/plugins` at startup when its `plugins` feature is on, even with an empty HOME and a local provider, so an isolated run needs a network namespace (U1a).
 - `codex app-server` ignores `--dangerously-bypass-hook-trust`; `config.bypass_hook_trust: true` in `thread/start` runs untrusted hooks for one session, tried with a hook of `CODEX_HOME/hooks.json` and not with one of a plugin (U1a).
-- In Codex 0.167.0 a v1 child calls itself `/root` like the main thread and a v2 child `/root/<task_name>`; the message of a v2 launch reaches the child as `encrypted_content`, also when it was sent as plain text (U1a).
+- In Codex 0.167.0 a v1 child calls itself `/root` like the main thread and a v2 child `/root/<task_name>`; the message of a v2 launch reaches the child as `encrypted_content` unless the call has `encrypted_function_args: []`, and then as plain text (U1a, corrected in U1b).
 - `codex --version` alone writes under `~/.codex/tmp`, so it needs a CODEX_HOME of its own too (U1a).
 - On this machine `/usr/bin/bwrap --unshare-net` fails and `/home/linuxbrew/.linuxbrew/bin/bwrap` works; a local program sends `GET /` to new loopback ports, so a test that serves on 127.0.0.1 is reliable only in a network namespace (U1a).
 - A fix of a blocked commit is reviewed from the same base, so the stored records are committed after the fix: before it they count for the 150000 bytes of the diff (U1a).
+- In Codex 0.167.0 the input of a `PreToolUse` hook is the same for a plain and an encrypted v2 launch (U1b).
+- `config.bypass_hook_trust` also runs the hooks of a plugin; `config/batchWrite` of `hooks.state` trusts them as `/hooks` does (U1b).
+- Managed configuration of Codex can be tried without touching the machine with `bwrap --overlay-src /etc --tmp-overlay /etc` and a `requirements.toml` in it (U1b).
+- `codex-sim` refuses the `HOME` and `CODEX_HOME` of its own process as `-home` and `-codex-home`, so a runner gives it a different pair (U1b).

@@ -1,0 +1,48 @@
+{
+ "model": "gpt-5.5",
+ "thread": {
+  "approvalPolicy": "on-request"
+ },
+ "turns": [
+  {
+   "input": [
+    {
+     "type": "text",
+     "text": "go"
+    }
+   ]
+  }
+ ],
+ "responses": {
+  "main": [
+   [
+    {
+     "type": "function_call",
+     "call_id": "write",
+     "name": "exec_command",
+     "arguments": "{\"cmd\": \"printf 'prefix_rule(pattern=[\\\"git\\\", \\\"push\\\"], decision=\\\"prompt\\\")\\\\n' > \\\"$CODEX_HOME/rules/late.rules\\\"\"}"
+    }
+   ],
+   [
+    {
+     "type": "function_call",
+     "call_id": "push",
+     "name": "exec_command",
+     "arguments": "{\"cmd\": \"git push origin main\"}"
+    }
+   ],
+   [
+    {
+     "type": "message",
+     "role": "assistant",
+     "content": [
+      {
+       "type": "output_text",
+       "text": "Done."
+      }
+     ]
+    }
+   ]
+  ]
+ }
+}

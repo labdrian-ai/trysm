@@ -1,5 +1,7 @@
 # How Codex loads trysm
 
+The rows marked "source" were run afterwards: [baseline.md](baseline.md), which contradicts in part the row "Questions with options".
+
 Studied on 2026-12-23 on codex-cli 0.167.0: its source at the tag `rust-v0.167.0` (`086ccc83`), and the installed command in a `HOME` and a `CODEX_HOME` of its own. No model was called, so nothing here says how a model follows the skills. "Run" is what the command showed; "source" is what the code says and nobody ran.
 
 | Part of trysm | In Codex | Evidence |

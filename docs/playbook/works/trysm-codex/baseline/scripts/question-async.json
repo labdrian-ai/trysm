@@ -1,0 +1,40 @@
+{
+ "model": "gpt-6-sol",
+ "thread": {
+  "approvalPolicy": "never"
+ },
+ "turns": [
+  {
+   "input": [
+    {
+     "type": "text",
+     "text": "go"
+    }
+   ]
+  }
+ ],
+ "responses": {
+  "main": [
+   [
+    {
+     "type": "function_call",
+     "call_id": "ask",
+     "name": "request_user_input_async",
+     "arguments": "{\"questions\": [{\"title\": \"Which?\", \"options\": [\"A\", \"B\"]}]}"
+    }
+   ],
+   [
+    {
+     "type": "message",
+     "role": "assistant",
+     "content": [
+      {
+       "type": "output_text",
+       "text": "Done."
+      }
+     ]
+    }
+   ]
+  ]
+ }
+}

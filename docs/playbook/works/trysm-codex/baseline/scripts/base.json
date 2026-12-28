@@ -1,0 +1,116 @@
+{
+ "model": "gpt-5.5",
+ "thread": {
+  "approvalPolicy": "never"
+ },
+ "turns": [
+  {
+   "input": [
+    {
+     "type": "text",
+     "text": "go"
+    }
+   ]
+  },
+  {
+   "input": [
+    {
+     "type": "text",
+     "text": "$trysm:role-chain go"
+    }
+   ]
+  }
+ ],
+ "responses": {
+  "main": [
+   [
+    {
+     "type": "function_call",
+     "call_id": "echo",
+     "name": "exec_command",
+     "arguments": "{\"cmd\": \"echo hi\"}"
+    }
+   ],
+   [
+    {
+     "type": "function_call",
+     "call_id": "env",
+     "name": "exec_command",
+     "arguments": "{\"cmd\": \"echo \\\"root=[${CLAUDE_PLUGIN_ROOT-unset}] project=[${CLAUDE_PROJECT_DIR-unset}]\\\"\"}"
+    }
+   ],
+   [
+    {
+     "type": "function_call",
+     "call_id": "push",
+     "name": "exec_command",
+     "arguments": "{\"cmd\": \"git push origin main\"}"
+    }
+   ],
+   [
+    {
+     "type": "function_call",
+     "call_id": "merge",
+     "name": "exec_command",
+     "arguments": "{\"cmd\": \"gh pr merge 1\"}"
+    }
+   ],
+   [
+    {
+     "type": "custom_tool_call",
+     "call_id": "patch",
+     "name": "apply_patch",
+     "input": "*** Begin Patch\n*** Add File: note.txt\n+a note\n*** End Patch\n"
+    }
+   ],
+   [
+    {
+     "type": "function_call",
+     "call_id": "read",
+     "name": "exec_command",
+     "arguments": "{\"cmd\": \"head -n 1 note.txt\"}"
+    }
+   ],
+   [
+    {
+     "type": "function_call",
+     "call_id": "wiki",
+     "name": "exec_command",
+     "arguments": "{\"cmd\": \"mkdir -p docs/playbook && printf \\\"[x](missing.md)\\\\n\\\" > docs/playbook/README.md\"}"
+    }
+   ],
+   [
+    {
+     "type": "function_call",
+     "call_id": "commit",
+     "name": "exec_command",
+     "arguments": "{\"cmd\": \"git add -A docs && git commit -qm wiki\"}"
+    }
+   ],
+   [
+    {
+     "type": "message",
+     "role": "assistant",
+     "content": [
+      {
+       "type": "output_text",
+       "text": "Done."
+      }
+     ]
+    }
+   ],
+   [
+    {
+     "type": "message",
+     "role": "assistant",
+     "content": [
+      {
+       "type": "output_text",
+       "text": "Done."
+      }
+     ]
+    }
+   ]
+  ]
+ }
+}
