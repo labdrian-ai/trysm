@@ -10,8 +10,8 @@ metadata:
 # Security Audit
 
 Vendored from https://github.com/cloudflare/security-audit-skill at commit
-`c1c8a8c1471069fb0e188eeaff69b8e8db6564a8` (MIT, see `LICENSE`). The only adaptation: the upstream
-`SKILL.md` body moved, byte for byte, to `WORKFLOW.md`, so that this file fits the overlay's lint
+`c1c8a8c1471069fb0e188eeaff69b8e8db6564a8` (MIT, see `LICENSE`). Two adaptations: the headings of this copy say `agent role`, and the upstream
+`SKILL.md` body moved to `WORKFLOW.md`, so that this file fits the overlay's lint
 budget. Where `WORKFLOW.md` says "this `SKILL.md`", it means this directory; where any other file of
 this skill points to a rule "in `SKILL.md`" (the budget gate, the incomplete-run rule, the
 promotion procedure), that rule is in `WORKFLOW.md`.

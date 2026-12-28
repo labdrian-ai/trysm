@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "e29cea2864c1b3c52a0de3ea938da9348b80b96d",
+    "head": "9b54cd1cd34839aa30c7b055b70a5573062f2722",
+    "diff_sha256": "898994c2fb6522669b4037c3a978be08f7efb776679cbf55a26cf125b5263a20",
+    "paths": [
+      "engine/plugingen/codex_texts.go",
+      "plugins/trysm-codex/bin/trysm",
+      "plugins/trysm-codex/hooks/adopt.sh",
+      "plugins/trysm-codex/hooks/builder-mode.md",
+      "plugins/trysm-codex/rules.md",
+      "plugins/trysm-codex/skills/_shared/anti-generic-design.md",
+      "plugins/trysm-codex/skills/_shared/minimalism-contract.md",
+      "plugins/trysm-codex/skills/close/references/steps.md",
+      "plugins/trysm-codex/skills/define/SKILL.md",
+      "plugins/trysm-codex/skills/define/references/steps.md",
+      "plugins/trysm-codex/skills/judgment-day/SKILL.md",
+      "plugins/trysm-codex/skills/judgment-day/references/prompts-and-formats.md",
+      "plugins/trysm-codex/skills/procedure-learning/references/reading.md",
+      "plugins/trysm-codex/skills/release/SKILL.md",
+      "plugins/trysm-codex/skills/role-chain/SKILL.md",
+      "plugins/trysm-codex/skills/role-chain/references/models.md",
+      "plugins/trysm-codex/skills/role-chain/references/worktrees.md",
+      "plugins/trysm-codex/skills/security-audit/SKILL.md",
+      "plugins/trysm-codex/skills/suggest/SKILL.md",
+      "plugins/trysm-codex/skills/suggest/references/steps.md"
+    ]
+  },
+  "rows": [
+    "risk-line",
+    "hunt"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "e29cea2864c1b3c52a0de3ea938da9348b80b96d",
+      "head": "9b54cd1cd34839aa30c7b055b70a5573062f2722",
+      "diff_sha256": "898994c2fb6522669b4037c3a978be08f7efb776679cbf55a26cf125b5263a20"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "engine/plugingen/codex_texts.go",
+        "plugins/trysm-codex/bin/trysm",
+        "plugins/trysm-codex/hooks/adopt.sh",
+        "plugins/trysm-codex/hooks/builder-mode.md",
+        "plugins/trysm-codex/rules.md",
+        "plugins/trysm-codex/skills/_shared/anti-generic-design.md",
+        "plugins/trysm-codex/skills/_shared/minimalism-contract.md",
+        "plugins/trysm-codex/skills/close/references/steps.md",
+        "plugins/trysm-codex/skills/define/SKILL.md",
+        "plugins/trysm-codex/skills/define/references/steps.md",
+        "plugins/trysm-codex/skills/judgment-day/SKILL.md",
+        "plugins/trysm-codex/skills/judgment-day/references/prompts-and-formats.md",
+        "plugins/trysm-codex/skills/procedure-learning/references/reading.md",
+        "plugins/trysm-codex/skills/release/SKILL.md",
+        "plugins/trysm-codex/skills/role-chain/SKILL.md",
+        "plugins/trysm-codex/skills/role-chain/references/models.md",
+        "plugins/trysm-codex/skills/role-chain/references/worktrees.md",
+        "plugins/trysm-codex/skills/security-audit/SKILL.md",
+        "plugins/trysm-codex/skills/suggest/SKILL.md",
+        "plugins/trysm-codex/skills/suggest/references/steps.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "plugins/trysm-codex/skills/security-audit/SKILL.md:13-14",
+        "severity": "WARNING",
+        "claim": "The reworded note says \"Two adaptations: the headings of this copy say `agent role`\", which is false at this head. No heading in the Codex copy says `agent role`; they still say `subagent_type: `general``, and WORKFLOW.md:22 still explains `subagent_type:` in a heading. An agent reading the skill is told of an adaptation that is not there. It becomes true only if a later commit adds that replacement, which was not checked.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex_texts.go:159-160",
+          "engine/plugingen/codex_texts.go:33 (codexWords is declared empty, so no word replacement changes the headings)",
+          "plugins/trysm-codex/skills/security-audit/ATTACK-CLASSES.md:29",
+          "plugins/trysm-codex/skills/security-audit/WORKFLOW.md:22",
+          "A search for \"agent role\" in plugins/trysm-codex matches only skills/security-audit/SKILL.md:13"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "plugins/trysm-codex/bin/trysm:2-5",
+        "severity": "SUGGESTION",
+        "claim": "The comment no longer says the plugin's bin folder is put on the PATH of the shell, but shipped skills still tell the agent to run a bare `trysm review ...` or `trysm skill-registry ...`. If Codex does not put a plugin's bin/ on PATH, those commands end in \"command not found\". Codex's behaviour here was not verified; the calls predate this diff.",
+        "evidence_class": "inferential",
+        "causal_disposition": "pre-existing",
+        "proof_refs": [
+          "plugins/trysm-codex/skills/role-chain/SKILL.md:33",
+          "plugins/trysm-codex/skills/skill-registry/SKILL.md:19",
+          "plugins/trysm-codex/bin/trysm:2-5"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff, engine/plugingen/codex_texts.go and codex.go, decisions trysm-codex-10, -11 and -12, spec.md and baseline.md.",
+      "Read at head: rules.md, hooks/adopt.sh, bin/trysm, .codex-plugin/plugin.json and skills/security-audit/SKILL.md, and searched plugins/trysm-codex for leftover cross-references (tier table, agent role, header, scratchpad).",
+      "The relative path in bin/trysm resolves to CODEX_HOME/plugins/data/trysm-trysm, the location baseline.md records.",
+      "The `$trysm:` names in adopt.sh are inside single quotes, so the shell prints them literally.",
+      "engine/plugingen/codex_texts.go has its entry in engine/architecture_retired_targets_test.go.",
+      "Not run: the generator, plugin-generate --check, the Go tests, shellcheck and any Codex session (read-only review). Byte-for-byte agreement of the committed files with the generator's output, and criterion S5, were not checked by a command; the diff touches no file under plugins/trysm/."
+    ]
+  }
+}

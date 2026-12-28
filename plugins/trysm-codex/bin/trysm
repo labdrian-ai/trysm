@@ -1,7 +1,7 @@
 #!/bin/sh
-# The command trysm of a plugin install, which Claude Code puts on the PATH of its Bash tool. It runs
+# The command trysm of a plugin install. It runs
 # the engine the plugin keeps in its data folder. This file is under
-# <config>/plugins/cache/<marketplace>/<plugin>/<version>/bin and the data folder does not reach the
+# <CODEX_HOME>/plugins/cache/<marketplace>/<plugin>/<version>/bin and the data folder does not reach the
 # environment of a command, so it is found from here.
 set -eu
 

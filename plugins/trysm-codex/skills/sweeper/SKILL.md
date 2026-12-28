@@ -1,12 +1,13 @@
 ---
 name: sweeper
 description: "Parent duty after the builder's commit: run the sweep and store the sweeper record. Trigger: the role-chain skill points here after the builder."
-disable-model-invocation: true
 license: MIT
 metadata:
   author: labdrian-ai
   version: "1.0"
 ---
+
+`<plugin>` stands for the folder of the trysm plugin, two folders above the folder of this SKILL.md, whose path Codex gives; write that absolute path in its place in commands. `trysm` in a command is `<plugin>/bin/trysm`: Codex does not put it on the PATH.
 
 ## Triggers
 

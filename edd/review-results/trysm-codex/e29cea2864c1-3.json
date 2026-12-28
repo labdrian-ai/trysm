@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "74f029c173ef68d941b71f2d66c848feda91d86f",
+    "head": "e29cea2864c1b3c52a0de3ea938da9348b80b96d",
+    "diff_sha256": "a1073c9806943c580c5dffa56a1cc92ab7456a5ad4dbc34210a5b582566c5cc9",
+    "paths": [
+      "docs/playbook/works/trysm-codex/checks/plugin.py",
+      "docs/reference.md",
+      "engine/architecture_retired_targets_test.go",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/plugingen/codex.go",
+      "engine/plugingen/codex_test.go",
+      "engine/plugingen/codex_texts.go",
+      "plugins/trysm-codex/scripts/dialog-table.sh",
+      "plugins/trysm-codex/scripts/import-dialogs.sh",
+      "plugins/trysm-codex/scripts/presets.sh",
+      "plugins/trysm-codex/scripts/redact.sed",
+      "plugins/trysm-codex/scripts/settings-write.sh",
+      "plugins/trysm-codex/scripts/startup-context.sh",
+      "plugins/trysm-codex/skills/audit-learning/SKILL.md",
+      "plugins/trysm-codex/skills/audit-learning/references/steps.md",
+      "plugins/trysm-codex/skills/audit/SKILL.md",
+      "plugins/trysm-codex/skills/audit/references/first-run.md",
+      "plugins/trysm-codex/skills/audit/references/steps.md",
+      "plugins/trysm-codex/skills/presets/SKILL.md"
+    ]
+  },
+  "rows": [
+    "risk-line",
+    "hunt"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "74f029c173ef68d941b71f2d66c848feda91d86f",
+      "head": "e29cea2864c1b3c52a0de3ea938da9348b80b96d",
+      "diff_sha256": "a1073c9806943c580c5dffa56a1cc92ab7456a5ad4dbc34210a5b582566c5cc9"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/playbook/works/trysm-codex/checks/plugin.py",
+        "docs/reference.md",
+        "engine/architecture_retired_targets_test.go",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/plugingen/codex.go",
+        "engine/plugingen/codex_test.go",
+        "engine/plugingen/codex_texts.go",
+        "plugins/trysm-codex/scripts/dialog-table.sh",
+        "plugins/trysm-codex/scripts/import-dialogs.sh",
+        "plugins/trysm-codex/scripts/presets.sh",
+        "plugins/trysm-codex/scripts/redact.sed",
+        "plugins/trysm-codex/scripts/settings-write.sh",
+        "plugins/trysm-codex/scripts/startup-context.sh",
+        "plugins/trysm-codex/skills/audit-learning/SKILL.md",
+        "plugins/trysm-codex/skills/audit-learning/references/steps.md",
+        "plugins/trysm-codex/skills/audit/SKILL.md",
+        "plugins/trysm-codex/skills/audit/references/first-run.md",
+        "plugins/trysm-codex/skills/audit/references/steps.md",
+        "plugins/trysm-codex/skills/presets/SKILL.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "engine/plugingen/codex_texts.go:129-132",
+        "severity": "WARNING",
+        "claim": "The new refusal of the generator (a passage whose old text is not exactly once in its file, or whose file is not in the plugin, criterion S1) has no test. If the check were removed or weakened, for example to accept zero matches, the committed sources would still generate and every test in the diff would still pass, so a reworded source could ship its Claude Code text unseen.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex_texts.go:120-132 new failure paths",
+          "Search of engine/ for codexTexts, CodexFiles and the error text: the only test caller is codexPlanned (engine/plugingen/codex_test.go:22), which runs the real sources and only fatals on an error",
+          "engine/cmd/plugin_codex_test.go only checks the sentence in docs/reference.md"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "engine/plugingen/codex_test.go:65-71",
+        "severity": "SUGGESTION",
+        "claim": "The test used to compare every shared file except hooks/fetch-engine.sh with the Claude Code copy. It now compares ten listed files, although its comment says that any file the table does not touch is byte for byte the same. A table entry or word replacement that alters any other shared file, such as another skill or rules.md, is no longer caught by this test.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "worsened",
+        "proof_refs": [
+          "engine/plugingen/codex_test.go diff: the loop over all shared files with reflect.DeepEqual is replaced by a fixed list"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "engine/plugingen/codex_texts.go:135-138",
+        "severity": "SUGGESTION",
+        "claim": "A passage with rest cuts everything from its old text to the end of the file without looking at what follows. A section that applies to Codex, appended after '## Setup part' in audit/references/steps.md or after step 7 in audit-learning/references/steps.md, would be dropped from the Codex copy with no failure from the generator.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex_texts.go: end = len(text) when p.rest, used by the passages on '\\n\\n## Setup part\\n' and '\\n\\n7. Read the answered dialogs'"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "plugins/trysm-codex/skills/audit/references/steps.md:4-6",
+        "severity": "SUGGESTION",
+        "claim": "Steps 2 and 4 still ask for 'the number or the limit' of a one-source finding and for it in the table. Only the cut setup part produced numbers and limits, so the one remaining explorer (contradictions and missing definitions) is asked for a value that nothing defines.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "Diff of audit/references/steps.md: the Setup part, the only source of 'a limit of the documentation passed, with the number', is cut, while steps 2 and 4 keep the phrase"
+        ]
+      },
+      {
+        "id": "F5",
+        "location": "plugins/trysm-codex/skills/audit/references/first-run.md:13",
+        "severity": "SUGGESTION",
+        "claim": "The first-run inventory replaces `.claude/skills/` with `.agents/skills/` and keeps only the 'rules or memory files' of other tools. In a project adopted from Claude Code whose skills are in .claude/skills/, those skills and the knowledge in them are no longer listed.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex_texts.go, the passage on codexFirstRun that replaces '`.claude/rules/` and `.claude/skills/`' with a text that names .claude/rules/ only"
+        ]
+      },
+      {
+        "id": "F6",
+        "location": "plugins/trysm-codex/skills/audit-learning/references/steps.md:25-30",
+        "severity": "SUGGESTION",
+        "claim": "For a line about a command or a path, the new row records 'the counts and the rule the line states' and names no cause. Step 4 and the Output of the skill still require the cause of every line that did not hold, so the agent has to invent one for this row.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "Diff of audit-learning/references/steps.md: the permission-rule row becomes 'Nothing to write' with no cause, while the other two rows name one and step 4 asks for 'counts and cause'"
+        ]
+      },
+      {
+        "id": "F7",
+        "location": "docs/reference.md:773-776",
+        "severity": "SUGGESTION",
+        "claim": "The reference now says that what is of Claude Code is replaced or cut in the Codex plugin. At this head many Claude Code names are still shipped (for example /trysm:audit and ${CLAUDE_PLUGIN_ROOT} in the audit skill), so the sentence is not yet true of this commit.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "plugins/trysm-codex/skills/audit/SKILL.md:15 and :26",
+          "The brief states that the replacements come in the third commit"
+        ]
+      },
+      {
+        "id": "F8",
+        "location": "plugins/trysm-codex/rules.md:21",
+        "severity": "SUGGESTION",
+        "claim": "The shipped rules say that the deny rules of `permissions` keep secrets, but the Codex plugin does not ship that skill, so an agent is told of a protection that nothing there installs (criterion S3). This commit does not change the line; a later commit of the unit may remove it.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "pre-existing",
+        "proof_refs": [
+          "plugins/trysm-codex/rules.md:21",
+          "engine/plugingen/codex.go codexLeftOut already left out skills/permissions/ at base"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff, including the content of the seven deleted files",
+      "Read engine/plugingen/codex.go and codex_test.go at head",
+      "Read the generated Codex copies of audit (SKILL.md, steps.md, first-run.md) and audit-learning (SKILL.md, steps.md)",
+      "Searched plugins/trysm-codex for references to the cut skills and scripts: no remaining skill or hook calls a removed script",
+      "The diff has no path under plugins/trysm/",
+      "Read spec.md and decisions.md (trysm-codex-10, -11, -12) in the main checkout; baseline.md was not opened",
+      "Go tests, plugin-generate --check and checks/plugin.py: not run"
+    ]
+  }
+}

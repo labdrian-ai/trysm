@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "8d4c08488dc429daa170aa063e3a6f0ac8001a65",
+    "head": "066ff0cc775c182099ebcf74a6ff22ed88df94cc",
+    "diff_sha256": "0f455773d5767c734313f84e294687e70b4d965a5fa6d5959d6ecc92284e0b95",
+    "paths": [
+      "engine/plugingen/codex.go",
+      "engine/plugingen/codex_export_test.go",
+      "engine/plugingen/codex_test.go",
+      "engine/plugingen/codex_texts.go",
+      "engine/plugingen/codex_texts_test.go",
+      "plugins/trysm-codex/skills/audit/SKILL.md"
+    ]
+  },
+  "rows": [
+    "risk-line",
+    "hunt"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "8d4c08488dc429daa170aa063e3a6f0ac8001a65",
+      "head": "066ff0cc775c182099ebcf74a6ff22ed88df94cc",
+      "diff_sha256": "0f455773d5767c734313f84e294687e70b4d965a5fa6d5959d6ecc92284e0b95"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "engine/plugingen/codex.go",
+        "engine/plugingen/codex_export_test.go",
+        "engine/plugingen/codex_test.go",
+        "engine/plugingen/codex_texts.go",
+        "engine/plugingen/codex_texts_test.go",
+        "plugins/trysm-codex/skills/audit/SKILL.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "docs/reference.md:772-777",
+        "severity": "WARNING",
+        "claim": "`plugin-generate` and `plugin-generate --check` now fail in new cases, and the verb's section of docs/reference.md is not updated in this commit. The new cases are a SKILL.md with no closed front matter, a front matter line that is neither a key nor an indented continuation (including a comment or a blank line), a `disable-model-invocation` value other than true or false, and a skill that carries its own agents/openai.yaml. The section lists only the table and tail failures. The project rule requires a change of a verb to update its section in the same commit.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex_texts.go:375-377",
+          "engine/plugingen/codex_texts.go:380-401",
+          "engine/plugingen/codex_texts.go:409-411",
+          "docs/reference.md:772-777",
+          "diff: docs/reference.md is not among the changed paths"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "engine/plugingen/codex_texts.go:400-401",
+        "severity": "SUGGESTION",
+        "claim": "Valid YAML front matter is refused with a message that is wrong for it. A block scalar with a paragraph break (`description: |`, then `  a`, an empty line, `  b`) hits `strings.TrimSpace(line) == \"\"` and is reported as a line that \"is no key and continues none\", although the empty line continues the description. Because `plan` computes both folders before writing, a skill update with such a description would also stop generation of the Claude Code plugin. No current source is shown to reach this.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex_texts.go:388-402",
+          "engine/plugingen/plugingen.go:274-296"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "engine/plugingen/codex_texts.go:388-399",
+        "severity": "SUGGESTION",
+        "claim": "A duplicate `disable-model-invocation` key, which is invalid YAML, is not refused although the function now states that what it cannot read is an error. `false` followed by `true` silently writes the manual-only policy. Two `true` lines append two File entries with the same agents/openai.yaml path. Acceptance of duplicates predates this change.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "pre-existing",
+        "proof_refs": [
+          "engine/plugingen/codex_texts.go:386-399"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff at /tmp/claude-1000/s/707933604106/scratchpad/066ff0cc.diff.",
+      "Read engine/plugingen/codex.go, codex_texts.go and plugingen.go in the worktree. The `codexFrontMatter` error is propagated by `CodexFiles` and by `plan` before `Generate` writes or removes anything, so a failure leaves both plugin folders untouched.",
+      "Traced the parser against empty, BOM, CRLF, unclosed, quoted, capitalised, tab-separated, indented-under-no-key and blank-line inputs; the unreadable ones end in an error.",
+      "Checked that line 25 of plugins/trysm-codex/skills/audit/SKILL.md matches the new table entry, and compared the user-level statements in the Codex and Claude Code audit files. The difference between SKILL.md and first-run.md also exists in the Claude Code source.",
+      "Read codex_test.go lines 1-103 and the new tests in the diff. The limited-word `changed` closure and the two schema paths match the loop's logic.",
+      "Checked that engine/architecture_retired_targets_test.go has entries for the changed Go files that are under engine/plugingen.",
+      "No changed path is under plugins/trysm/.",
+      "Tests, build, generator check and docs test: not run (read-only review)."
+    ]
+  }
+}

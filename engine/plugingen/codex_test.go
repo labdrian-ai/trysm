@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -30,16 +31,19 @@ func codexPlanned(t *testing.T) map[string]plugingen.File {
 	return out
 }
 
-// The folder holds what the Claude Code one holds, byte for byte, but what Codex has no place for.
+// The folder holds what the Claude Code one holds, but what Codex has no place for; a file the table of texts
+// does not touch is byte for byte that of the other.
 func TestTheCodexPluginHoldsTheFilesOfTheClaudePluginButThoseCodexCannotUse(t *testing.T) {
 	claude, codex := planned(t), codexPlanned(t)
 	leftOut := func(path string) bool {
-		for _, prefix := range []string{"agents/", "output-styles/", "skills/permissions/", "skills/update/"} {
+		for _, prefix := range []string{"agents/", "output-styles/", "skills/permissions/", "skills/presets/", "skills/update/"} {
 			if strings.HasPrefix(path, prefix) {
 				return true
 			}
 		}
-		return slices.Contains([]string{"skills/_shared/SKILL.md", "hooks/hooks.json", "hooks/capture.sh"}, path)
+		return slices.Contains([]string{"skills/_shared/SKILL.md", "hooks/hooks.json", "hooks/capture.sh",
+			"scripts/dialog-table.sh", "scripts/import-dialogs.sh", "scripts/presets.sh", "scripts/redact.sed",
+			"scripts/settings-write.sh", "scripts/startup-context.sh"}, path)
 	}
 	var want, have []string
 	for path := range claude {
@@ -47,7 +51,8 @@ func TestTheCodexPluginHoldsTheFilesOfTheClaudePluginButThoseCodexCannotUse(t *t
 			want = append(want, path)
 		}
 	}
-	want = append(want, "hooks/engine.json", "hooks/shell.json")
+	want = append(want, "hooks/engine.json", "hooks/shell.json",
+		"skills/role-chain/agents/openai.yaml", "skills/sweeper/agents/openai.yaml")
 	for path := range codex {
 		have = append(have, path)
 	}
@@ -59,13 +64,40 @@ func TestTheCodexPluginHoldsTheFilesOfTheClaudePluginButThoseCodexCannotUse(t *t
 	if _, ok := codex["skills/_shared/minimalism-contract.md"]; !ok {
 		t.Error("the other files of _shared are gone")
 	}
+	// What the table does not name or change is byte for byte that of the other (U2b review e29cea2864c1-3/F2).
+	// The download of the engine has a test of its own.
+	passages, words := plugingen.CodexTable()
+	keys := regexp.MustCompile(`(?m)^(?:disable-model-invocation|argument-hint|background):.*\n`)
+	note := regexp.MustCompile("\n`<plugin>` stands for [^\n]*\n")
+	same := map[string]bool{}
 	for path, f := range codex {
 		of, shared := claude[path]
-		if !shared || path == "hooks/fetch-engine.sh" {
+		// A word limited to one file says nothing of the others.
+		changed := func(w plugingen.CodexWord) bool {
+			return (w.Path == "" || w.Path == path) && strings.Contains(string(of.Content), w.Old)
+		}
+		if !shared || path == "hooks/fetch-engine.sh" || passages[path] ||
+			(path == "rules.md" || strings.HasPrefix(path, "skills/")) && slices.ContainsFunc(words, changed) {
 			continue
 		}
-		if !reflect.DeepEqual(f, of) {
+		got, want := string(f.Content), string(of.Content)
+		if strings.HasSuffix(path, "/SKILL.md") {
+			got, want = note.ReplaceAllString(got, ""), keys.ReplaceAllString(want, "")
+		}
+		if got != want {
 			t.Errorf("%s differs from the one of the Claude Code plugin", path)
+		}
+		same[path] = true
+	}
+	for _, path := range []string{"LICENSE", "hooks/session-start.sh", "scripts/wiki-dir.sh", "skills/go-testing/SKILL.md",
+		"skills/_shared/actuals-record.schema.json", "skills/_shared/entry-contract.schema.json"} {
+		if !same[path] {
+			t.Errorf("%s was not compared", path)
+		}
+	}
+	for path, f := range codex {
+		if of, shared := claude[path]; shared && f.Executable != of.Executable {
+			t.Errorf("%s: executable %v, want %v", path, f.Executable, of.Executable)
 		}
 	}
 }

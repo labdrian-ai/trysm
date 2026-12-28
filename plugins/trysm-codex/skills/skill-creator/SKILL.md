@@ -9,6 +9,8 @@ metadata:
 
 <!-- Changed by labdrian-ai from its Apache-2.0 original; see NOTICE. -->
 
+`<plugin>` stands for the folder of the trysm plugin, two folders above the folder of this SKILL.md, whose path Codex gives; write that absolute path in its place in commands. `trysm` in a command is `<plugin>/bin/trysm`: Codex does not put it on the PATH.
+
 ## Activation Contract
 
 Create a skill when:

@@ -1,0 +1,196 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "9b54cd1cd34839aa30c7b055b70a5573062f2722",
+    "head": "725dc7e355173aaaa392653de21198a7cd4a502b",
+    "diff_sha256": "4a443e8fbbc13786e73581a03065c543448cb34452a4252da90961019e0f5518",
+    "paths": [
+      "engine/architecture_retired_targets_test.go",
+      "engine/plugingen/codex_texts.go",
+      "engine/plugingen/codex_texts_test.go",
+      "engine/plugingen/plugingen.go",
+      "plugins/trysm-codex/rules.md",
+      "plugins/trysm-codex/skills/audit-learning/SKILL.md",
+      "plugins/trysm-codex/skills/audit-learning/references/steps.md",
+      "plugins/trysm-codex/skills/audit/SKILL.md",
+      "plugins/trysm-codex/skills/audit/references/first-run.md",
+      "plugins/trysm-codex/skills/audit/references/steps.md",
+      "plugins/trysm-codex/skills/branch-pr/SKILL.md",
+      "plugins/trysm-codex/skills/close/SKILL.md",
+      "plugins/trysm-codex/skills/close/references/steps.md",
+      "plugins/trysm-codex/skills/define/SKILL.md",
+      "plugins/trysm-codex/skills/define/references/steps.md",
+      "plugins/trysm-codex/skills/issue-creation/SKILL.md",
+      "plugins/trysm-codex/skills/judgment-day/SKILL.md",
+      "plugins/trysm-codex/skills/procedure-learning/SKILL.md",
+      "plugins/trysm-codex/skills/procedure-learning/references/reading.md",
+      "plugins/trysm-codex/skills/release/SKILL.md",
+      "plugins/trysm-codex/skills/role-chain/SKILL.md",
+      "plugins/trysm-codex/skills/role-chain/references/rounds.md",
+      "plugins/trysm-codex/skills/security-audit/AI-AND-LLM.md",
+      "plugins/trysm-codex/skills/security-audit/ATTACK-CLASSES.md",
+      "plugins/trysm-codex/skills/security-audit/CLIENT-SIDE.md",
+      "plugins/trysm-codex/skills/security-audit/CLOUD-AND-DEPLOYMENT.md",
+      "plugins/trysm-codex/skills/security-audit/DATA-ISOLATION-AND-LIFECYCLE.md",
+      "plugins/trysm-codex/skills/security-audit/DESKTOP-MOBILE-AND-LOCAL-IPC.md",
+      "plugins/trysm-codex/skills/security-audit/MEMORY-SAFETY-AND-BINARY.md",
+      "plugins/trysm-codex/skills/security-audit/PROTOCOLS-RPC-AND-MESSAGING.md",
+      "plugins/trysm-codex/skills/security-audit/RESOURCE-EXHAUSTION-AND-AVAILABILITY.md",
+      "plugins/trysm-codex/skills/security-audit/SUPPLY-CHAIN-AND-RELEASE.md",
+      "plugins/trysm-codex/skills/security-audit/WEB-PROTOCOL-AND-AUTH.md",
+      "plugins/trysm-codex/skills/security-audit/WORKFLOW.md",
+      "plugins/trysm-codex/skills/suggest/SKILL.md",
+      "plugins/trysm-codex/skills/suggest/references/steps.md",
+      "plugins/trysm-codex/skills/work-unit-commits/SKILL.md"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability",
+    "hunt"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "9b54cd1cd34839aa30c7b055b70a5573062f2722",
+      "head": "725dc7e355173aaaa392653de21198a7cd4a502b",
+      "diff_sha256": "4a443e8fbbc13786e73581a03065c543448cb34452a4252da90961019e0f5518"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "engine/architecture_retired_targets_test.go",
+        "engine/plugingen/codex_texts.go",
+        "engine/plugingen/codex_texts_test.go",
+        "engine/plugingen/plugingen.go",
+        "plugins/trysm-codex/rules.md",
+        "plugins/trysm-codex/skills/audit-learning/SKILL.md",
+        "plugins/trysm-codex/skills/audit-learning/references/steps.md",
+        "plugins/trysm-codex/skills/audit/SKILL.md",
+        "plugins/trysm-codex/skills/audit/references/first-run.md",
+        "plugins/trysm-codex/skills/audit/references/steps.md",
+        "plugins/trysm-codex/skills/branch-pr/SKILL.md",
+        "plugins/trysm-codex/skills/close/SKILL.md",
+        "plugins/trysm-codex/skills/close/references/steps.md",
+        "plugins/trysm-codex/skills/define/SKILL.md",
+        "plugins/trysm-codex/skills/define/references/steps.md",
+        "plugins/trysm-codex/skills/issue-creation/SKILL.md",
+        "plugins/trysm-codex/skills/judgment-day/SKILL.md",
+        "plugins/trysm-codex/skills/procedure-learning/SKILL.md",
+        "plugins/trysm-codex/skills/procedure-learning/references/reading.md",
+        "plugins/trysm-codex/skills/release/SKILL.md",
+        "plugins/trysm-codex/skills/role-chain/SKILL.md",
+        "plugins/trysm-codex/skills/role-chain/references/rounds.md",
+        "plugins/trysm-codex/skills/security-audit/AI-AND-LLM.md",
+        "plugins/trysm-codex/skills/security-audit/ATTACK-CLASSES.md",
+        "plugins/trysm-codex/skills/security-audit/CLIENT-SIDE.md",
+        "plugins/trysm-codex/skills/security-audit/CLOUD-AND-DEPLOYMENT.md",
+        "plugins/trysm-codex/skills/security-audit/DATA-ISOLATION-AND-LIFECYCLE.md",
+        "plugins/trysm-codex/skills/security-audit/DESKTOP-MOBILE-AND-LOCAL-IPC.md",
+        "plugins/trysm-codex/skills/security-audit/MEMORY-SAFETY-AND-BINARY.md",
+        "plugins/trysm-codex/skills/security-audit/PROTOCOLS-RPC-AND-MESSAGING.md",
+        "plugins/trysm-codex/skills/security-audit/RESOURCE-EXHAUSTION-AND-AVAILABILITY.md",
+        "plugins/trysm-codex/skills/security-audit/SUPPLY-CHAIN-AND-RELEASE.md",
+        "plugins/trysm-codex/skills/security-audit/WEB-PROTOCOL-AND-AUTH.md",
+        "plugins/trysm-codex/skills/security-audit/WORKFLOW.md",
+        "plugins/trysm-codex/skills/suggest/SKILL.md",
+        "plugins/trysm-codex/skills/suggest/references/steps.md",
+        "plugins/trysm-codex/skills/work-unit-commits/SKILL.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "engine/plugingen/codex_texts_test.go:25-39",
+        "severity": "WARNING",
+        "claim": "The new name check (S2) has no rule for Claude Code's front matter keys, so it passes while shipped skills still carry them and no exception lists them. `disable-model-invocation: true` stays in role-chain and sweeper, `argument-hint: \"[version]\"` in release (whose `$ARGUMENTS` was cut), and `background: false` in audit, audit-learning, close, define, release and suggest. The table itself treats argument-hint as something to cut in audit, but not in release. If Codex ignores disable-model-invocation, role-chain and sweeper lose their manual-only restriction with nothing reporting it; how Codex treats the key was not checked.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex_texts_test.go:25-39 has no pattern that matches these keys, and namesAllowed (175-198) has no entry for them",
+          "plugins/trysm-codex/skills/role-chain/SKILL.md:4",
+          "plugins/trysm-codex/skills/sweeper/SKILL.md:4",
+          "plugins/trysm-codex/skills/release/SKILL.md:4-5",
+          "engine/plugingen/codex_texts.go:85-86 cuts argument-hint from audit only"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "plugins/trysm-codex/skills/branch-pr/SKILL.md:19",
+        "severity": "WARNING",
+        "claim": "The Codex skills tell the agent to run bare `trysm ...` commands (`trysm review check`, `trysm review bind`, `trysm roles append`, `trysm skills lint`), but nothing in the copy says where that command is. The table cuts from bin/trysm the statement that Claude Code puts it on the PATH, and the new note explains `<plugin>` only for script paths. If Codex does not add the plugin's bin folder to the PATH, a user with only the plugin gets command not found at the pull request gate and at every step of role-chain. The commands should be `<plugin>/bin/trysm`, or the note should say so. That Codex leaves the PATH alone is inferred: baseline.md does not record it.",
+        "evidence_class": "inferential",
+        "causal_disposition": "pre-existing",
+        "proof_refs": [
+          "plugins/trysm-codex/skills/branch-pr/SKILL.md:10,19",
+          "plugins/trysm-codex/skills/role-chain/SKILL.md:19,35-36",
+          "plugins/trysm-codex/bin/trysm:2-5",
+          "engine/plugingen/codex_texts.go:196"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "engine/plugingen/codex_texts.go:263-277",
+        "severity": "SUGGESTION",
+        "claim": "notePluginFolder drops the note silently where it cannot be placed. `skills/_shared` has no SKILL.md in the Codex plugin, so a `${CLAUDE_PLUGIN_ROOT}/` added to a _shared text would ship as an unexplained `<plugin>/`. The same holds for rules.md, which the word table rewrites but this function never looks at, and for a SKILL.md with no `## ` heading. The generator returns no error. The test catches only the missing heading, since it iterates over */SKILL.md files. No current source reaches the _shared or rules.md case.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex_texts.go:240 rewrites rules.md and every file under skills/",
+          "engine/plugingen/codex_texts.go:273 has no else branch",
+          "engine/plugingen/codex.go:27 leaves out skills/_shared/SKILL.md",
+          "engine/plugingen/codex_texts_test.go:311-322"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "engine/plugingen/codex_texts_test.go:272-294",
+        "severity": "SUGGESTION",
+        "claim": "The generator's failure path is tested only for a passage that is reworded or doubled. The failure for a general replacement that no source holds any more (codexWords, first filled in this commit) and the one for a passage whose file is gone have no test. Removing the `!found` branch would leave a stale word in the table with every test green, although S1 asks that a stale entry stop the generator.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex_texts.go:219-222",
+          "engine/plugingen/codex_texts.go:248-250",
+          "engine/plugingen/codex_texts_test.go:273-277"
+        ]
+      },
+      {
+        "id": "F5",
+        "location": "plugins/trysm-codex/skills/audit-learning/references/steps.md:26",
+        "severity": "SUGGESTION",
+        "claim": "The blanket replacement of `CLAUDE.md` changes a statement of past fact. The text now says that \"a line of `AGENTS.md` lost to the plugin's rule before (clean-sessions-switch-1)\", while the source says it was a line of `CLAUDE.md`, in Claude Code. The Codex copy therefore cites a decision for something that did not happen in Codex. A passage of its own, without the historical clause, would avoid it.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "diff hunk of plugins/trysm-codex/skills/audit-learning/references/steps.md, the row \"A question or a step that a rule or a skill of trysm makes\"",
+          "engine/plugingen/codex_texts.go:54"
+        ]
+      },
+      {
+        "id": "F6",
+        "location": "engine/plugingen/codex_texts_test.go:43-49",
+        "severity": "SUGGESTION",
+        "claim": "The check for references to what is not shipped (S3) sees a skill only as `$trysm:x`, as skill `x`, or as one of three fixed names (permissions, update, presets). A skill named in another form passes. `skills/_shared/pre-sdd-contracts.md` names the unshipped skill `inception-pipeline` twice with no finding, and the unshipped `memory-plan` or `adhd-output` written as \"the `memory-plan` skill\" would pass too. Building the third rule from the skills the Codex plugin leaves out would cover them.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex_texts_test.go:43-49",
+          "plugins/trysm-codex/skills/_shared/pre-sdd-contracts.md:14,84",
+          "engine/plugingen/plugingen.go:42-44"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff file, which covers every changed path",
+      "Read in full at head: codex_texts.go, codex_texts_test.go, codex.go, plugingen.go",
+      "Read in full at head the generated rules.md, NOTICE, bin/trysm, hooks/ask-first.md, the SKILL.md of role-chain, release, suggest and security-audit, and the references of audit, audit-learning, define and suggest; the other generated files were read as diff hunks and searches",
+      "Read spec.md and decisions.md of trysm-codex in full and searched baseline.md for the plugin variable, PATH and front matter",
+      "Compared with the Claude Code texts through the removed lines of the diff and the old texts of the table; the files under plugins/trysm/ were not opened",
+      "S5: the diff changes no path under plugins/trysm/, and agentNames() still builds the same text through agentList(\":\")",
+      "The note's path is right: two folders above skills/<name>/ is the plugin root",
+      "The standard library calls seen in the changed Go files (strings.CutPrefix, errors.Join, slices) exist in Go 1.21",
+      "No test, generator or command was run: this role only reads"
+    ]
+  }
+}
