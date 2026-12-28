@@ -599,8 +599,8 @@ func TestTheTextsOfTheCodexPluginSayWhatHoldsInCodex(t *testing.T) {
 			[]string{"With none pending, say so in one line and stop."},
 			[]string{"say so in one line and hand over"}},
 		{"skills/audit/SKILL.md",
-			[]string{"such as `~/.codex/AGENTS.md`, is only reported, never changed"},
-			[]string{"checked and proposed for"}},
+			[]string{"such as `~/.codex/AGENTS.md`, is only reported, and changed only when the owner asks for it explicitly (one-audit-5)."},
+			[]string{"checked and proposed for", "never changed"}},
 		{"skills/audit/references/first-run.md",
 			[]string{"`.agents/skills/`; the `.claude/skills/` of another tool;"}, nil},
 		{"skills/audit-learning/references/steps.md",
@@ -633,5 +633,95 @@ func TestRulesThatWriteThePluginFolderStopTheGenerator(t *testing.T) {
 	err := plugingen.NotePluginFolder([]plugingen.File{{Path: "rules.md", Content: []byte("run <plugin>/scripts/check-wiki.sh")}})
 	if err == nil || !strings.Contains(err.Error(), "rules.md writes <plugin>") {
 		t.Errorf("err = %v, want one that says rules.md writes <plugin>", err)
+	}
+}
+
+// A front matter the generator cannot read stops it, rather than shipping a skill that says something else in
+// Codex than in Claude Code (U2b review, second fix round).
+func TestCodexFilesFailsOnASkillWhoseFrontMatterItCannotRead(t *testing.T) {
+	const skill = "skills/go-testing/SKILL.md"
+	add := func(line string) func(string) string {
+		return func(s string) string { return strings.Replace(s, "---\n", "---\n"+line+"\n", 1) }
+	}
+	for name, c := range map[string]struct {
+		change func(string) string
+		own    bool
+		want   string
+	}{
+		"no front matter":          {change: func(s string) string { return strings.TrimPrefix(s, "---\n") }, want: skill},
+		"front matter not closed":  {change: func(s string) string { return strings.Replace(s, "\n---\n", "\n", 1) }, want: skill},
+		"a value with a comment":   {change: add("disable-model-invocation: true # x"), want: skill},
+		"a value in capitals":      {change: add("disable-model-invocation: True"), want: skill},
+		"a blank line":             {change: add(""), want: skill},
+		"a line that is no key":    {change: add("# a comment"), want: skill},
+		"a continuation of no key": {change: add("  more"), want: skill},
+		"an openai.yaml of its own": {change: func(s string) string { return s }, own: true,
+			want: "skills/go-testing/agents/openai.yaml"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root, _ := repoWithAPlugin(t)
+			source := filepath.Join(root, filepath.FromSlash(skill))
+			content, err := os.ReadFile(source)
+			if err != nil {
+				t.Fatal(err)
+			}
+			write(t, source, c.change(string(content)))
+			if c.own {
+				write(t, filepath.Join(filepath.Dir(source), "agents", "openai.yaml"), "policy: {}\n")
+			}
+
+			_, err = plugingen.CodexFiles(root)
+
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("CodexFiles = %v, want an error that names %s", err, c.want)
+			}
+		})
+	}
+}
+
+// Spaces around the value do not change it, and false is what Codex does with no policy file.
+func TestCodexFilesReadsTheValueOfDisableModelInvocation(t *testing.T) {
+	for value, policy := range map[string]bool{"true ": true, "false": false} {
+		t.Run(value, func(t *testing.T) {
+			root, _ := repoWithAPlugin(t)
+			source := filepath.Join(root, "skills", "go-testing", "SKILL.md")
+			content, err := os.ReadFile(source)
+			if err != nil {
+				t.Fatal(err)
+			}
+			write(t, source, strings.Replace(string(content), "---\n", "---\ndisable-model-invocation: "+value+"\n", 1))
+
+			files, err := plugingen.CodexFiles(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			got := slices.ContainsFunc(files, func(f plugingen.File) bool { return f.Path == "skills/go-testing/agents/openai.yaml" })
+			if got != policy {
+				t.Errorf("agents/openai.yaml written: %v, want %v", got, policy)
+			}
+		})
+	}
+}
+
+// A word limited to one file says which one when it is not there.
+func TestCodexFilesNamesTheFileOfAWordLimitedToIt(t *testing.T) {
+	const rel = "skills/_shared/pre-sdd-contracts.md"
+	root, _ := repoWithAPlugin(t)
+	source := filepath.Join(root, filepath.FromSlash(rel))
+	content, err := os.ReadFile(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const kept = "`inception-pipeline` is not one of them"
+	text := strings.ReplaceAll(string(content), kept, "\x00")
+	text = strings.ReplaceAll(text, "inception-pipeline", "the pipeline")
+	write(t, source, strings.ReplaceAll(text, "\x00", kept))
+
+	_, err = plugingen.CodexFiles(root)
+
+	want := rel + ` does not hold the text "inception-pipeline"`
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("CodexFiles = %v, want an error that says %q", err, want)
 	}
 }

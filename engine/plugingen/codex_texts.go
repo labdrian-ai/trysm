@@ -111,7 +111,7 @@ var codexPassages = []codexPassage{
 	{path: codexAudit, old: " Skip style and wording. The setup part also reports the limits of the documentation that a piece passes, and proposals to load content on demand.",
 		new: " Skip style and wording."},
 	{path: codexAudit, old: "- Suggest; the owner decides. Turn off or remove no tool unless the owner says so.\n- What belongs to the project changes on the owner's yes, with Claude Code's own commands and settings. The level of a piece is the one `startup-context.sh` gives: the project's `MEMORY.md` belongs to the project, though it lives under `~/.claude/projects/`. What belongs to the user's level, such as `~/.claude/CLAUDE.md` or `~/.claude/skills/`, is checked and proposed for, and changed only when the owner asks for it explicitly (one-audit-5).\n- Say nothing of a tool that does not collide, and keep no list of tools in the wiki: Claude Code knows what is on.\n",
-		new: "- Suggest; the owner decides.\n- What belongs to the project changes on the owner's yes. What belongs to the user's level, such as `~/.codex/AGENTS.md`, is only reported, never changed (one-audit-5).\n"},
+		new: "- Suggest; the owner decides.\n- What belongs to the project changes on the owner's yes. What belongs to the user's level, such as `~/.codex/AGENTS.md`, is only reported, and changed only when the owner asks for it explicitly (one-audit-5).\n"},
 	{path: codexAudit, old: "- The check's result, the one table of findings (contradictions, definitions missing, limits passed, on-demand proposals, skills never used, memory orders, tools that collide, servers that do not connect, plugin behind, automatic update off), a note for each part that failed,",
 		new: "- The check's result, the one table of findings (contradictions, definitions missing), a note when the explorer failed,"},
 	{path: codexAudit, old: "\n- The table of categories from `/context` when the setup part ran; otherwise the advice to run `/context`.\n- A first run ends with the offer of the permissions wizard and the owner's answer.", new: ""},
@@ -280,7 +280,11 @@ func codexTexts(files []File) error {
 				files[i].Content = bytes.ReplaceAll(f.Content, []byte(w.old), []byte(w.new))
 			}
 		}
-		if !found {
+		switch {
+		case found:
+		case w.path != "":
+			problems = append(problems, fmt.Errorf("%s does not hold the text %q", w.path, w.old))
+		default:
 			problems = append(problems, fmt.Errorf("no skill and not rules.md holds the text %q", w.old))
 		}
 	}
@@ -350,27 +354,51 @@ var codexKeys = []string{"name", "description", "license", "metadata"}
 // manualOnly is how a skill that Codex may not invoke on its own says so (U2b review 725dc7e35517-2/F1).
 const manualOnly = "policy:\n  allow_implicit_invocation: false\n"
 
+// frontMatterKey is a line that starts a key, as against a line that continues one.
+var frontMatterKey = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9_-]*):(.*)$`)
+
 // codexFrontMatter cuts from each SKILL.md the keys Codex does not keep, and returns the files that say for
-// Codex what disable-model-invocation says for Claude Code.
-func codexFrontMatter(files []File) []File {
+// Codex what disable-model-invocation says for Claude Code. What it cannot read is an error: guessing would
+// ship, unseen, a skill that Codex may invoke on its own and Claude Code may not.
+func codexFrontMatter(files []File) ([]File, error) {
+	own := map[string]bool{}
+	for _, f := range files {
+		own[f.Path] = true
+	}
 	var added []File
+	var problems []error
 	for i, f := range files {
 		folder, isSkill := strings.CutSuffix(f.Path, "/SKILL.md")
+		if !isSkill {
+			continue
+		}
+		if path := folder + "/agents/openai.yaml"; own[path] {
+			problems = append(problems, fmt.Errorf("%s is a file of the skill, where the generator writes what Codex is to do with it", path))
+		}
 		rest, fenced := bytes.CutPrefix(f.Content, []byte("---\n"))
 		front, body, closed := bytes.Cut(rest, []byte("\n---\n"))
-		if !isSkill || !fenced || !closed {
+		if !fenced || !closed {
+			problems = append(problems, fmt.Errorf("%s has no front matter between two --- lines", f.Path))
 			continue
 		}
 		var kept []string
-		keep := false
+		key, keep := "", false
 		for _, line := range strings.Split(string(front), "\n") {
-			if line == "disable-model-invocation: true" {
-				added = append(added, File{Path: folder + "/agents/openai.yaml", Content: []byte(manualOnly)})
-			}
 			// An indented line goes with the key above it.
-			if !strings.HasPrefix(line, " ") {
-				key, _, _ := strings.Cut(line, ":")
+			if m := frontMatterKey.FindStringSubmatch(line); m != nil {
+				key = m[1]
 				keep = slices.Contains(codexKeys, key)
+				if key == "disable-model-invocation" {
+					switch strings.Trim(m[2], " ") {
+					case "true":
+						added = append(added, File{Path: folder + "/agents/openai.yaml", Content: []byte(manualOnly)})
+					case "false":
+					default:
+						problems = append(problems, fmt.Errorf("%s: %q is neither true nor false", f.Path, line))
+					}
+				}
+			} else if key == "" || !strings.HasPrefix(line, " ") || strings.TrimSpace(line) == "" {
+				problems = append(problems, fmt.Errorf("%s: the front matter line %q is no key and continues none", f.Path, line))
 			}
 			if keep {
 				kept = append(kept, line)
@@ -378,5 +406,8 @@ func codexFrontMatter(files []File) []File {
 		}
 		files[i].Content = []byte("---\n" + strings.Join(kept, "\n") + "\n---\n" + string(body))
 	}
-	return added
+	if err := errors.Join(problems...); err != nil {
+		return nil, fmt.Errorf("plugin: the front matter of a skill cannot be written for Codex: %w", err)
+	}
+	return added, nil
 }

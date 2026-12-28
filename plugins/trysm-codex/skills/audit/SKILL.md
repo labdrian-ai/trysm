@@ -22,7 +22,7 @@ metadata:
 - The audit reports only contradictions: a statement of a shared page that the code, another page, or a newer decision says otherwise. Skip style and wording.
 - Quote both sides with file and line. Say when a side is inferred rather than read.
 - Suggest; the owner decides.
-- What belongs to the project changes on the owner's yes. What belongs to the user's level, such as `~/.codex/AGENTS.md`, is only reported, never changed (one-audit-5).
+- What belongs to the project changes on the owner's yes. What belongs to the user's level, such as `~/.codex/AGENTS.md`, is only reported, and changed only when the owner asks for it explicitly (one-audit-5).
 - Ask one question at a time, with a recommendation, then stop and wait. Ask it in text, in your reply, with its options numbered and the recommended one first; ask with no options a question that has none to offer. Start the question with its type, one of these words copied as they are in any language: Session, Accept, Delivery, Load, Record, Finding, Remote, Setup, Product, Technical, Design, Scope, Problem, Clarify; the question and its options stay in the owner's language. When a question asks the owner to approve or judge something they have not seen in this conversation, such as a file, an image, or a list of steps, put its full path or link, or its content, in the question.
 - The wiki is a folder of the project, and `<wiki>` below stands for it: run `sh -c '. "<plugin>/scripts/wiki-dir.sh"; wiki_dir .'` from the project's root to read its path, and use that path wherever `<wiki>` appears.
 

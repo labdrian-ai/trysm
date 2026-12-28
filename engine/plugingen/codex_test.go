@@ -72,7 +72,10 @@ func TestTheCodexPluginHoldsTheFilesOfTheClaudePluginButThoseCodexCannotUse(t *t
 	same := map[string]bool{}
 	for path, f := range codex {
 		of, shared := claude[path]
-		changed := func(word string) bool { return strings.Contains(string(of.Content), word) }
+		// A word limited to one file says nothing of the others.
+		changed := func(w plugingen.CodexWord) bool {
+			return (w.Path == "" || w.Path == path) && strings.Contains(string(of.Content), w.Old)
+		}
 		if !shared || path == "hooks/fetch-engine.sh" || passages[path] ||
 			(path == "rules.md" || strings.HasPrefix(path, "skills/")) && slices.ContainsFunc(words, changed) {
 			continue
@@ -86,7 +89,8 @@ func TestTheCodexPluginHoldsTheFilesOfTheClaudePluginButThoseCodexCannotUse(t *t
 		}
 		same[path] = true
 	}
-	for _, path := range []string{"LICENSE", "hooks/session-start.sh", "scripts/wiki-dir.sh", "skills/go-testing/SKILL.md"} {
+	for _, path := range []string{"LICENSE", "hooks/session-start.sh", "scripts/wiki-dir.sh", "skills/go-testing/SKILL.md",
+		"skills/_shared/actuals-record.schema.json", "skills/_shared/entry-contract.schema.json"} {
 		if !same[path] {
 			t.Errorf("%s was not compared", path)
 		}
