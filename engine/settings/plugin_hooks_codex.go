@@ -13,10 +13,12 @@ var codexAbsentMatchers = map[string]bool{"Skill|Read": true, "AskUserQuestion":
 // (trysm-codex-14). Codex counts 4 bytes a token.
 const codexSessionStartLimit = 8000
 
-// codexAskFirstCommand is pluginAskFirstCommand with the file Codex loads for the user.
+// codexAskFirstCommand is pluginAskFirstCommand with the file Codex loads for the user: AGENTS.override.md of
+// its folder when that is a file with more than white space, else AGENTS.md.
 func codexAskFirstCommand() string {
 	file := `"` + pluginRoot + "/" + PluginAskFirstFile + `"`
-	return `grep -qsF -f ` + file + ` "${CODEX_HOME:-$HOME/.codex}/AGENTS.md" || cat ` + file
+	return `d=${CODEX_HOME:-$HOME/.codex}; f=$d/AGENTS.override.md; [ -f "$f" ] && grep -qs '[^[:space:]]' "$f" || f=$d/AGENTS.md; ` +
+		`grep -qsF -f ` + file + ` "$f" || cat ` + file
 }
 
 // codexBuilderModeCommand is pluginBuilderModeCommand with the mode as the session start of Codex reads it.

@@ -28,7 +28,7 @@
       {
         "hooks": [
           {
-            "command": "grep -qsF -f \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-first.md\" \"${CODEX_HOME:-$HOME/.codex}/AGENTS.md\" || cat \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-first.md\"",
+            "command": "d=${CODEX_HOME:-$HOME/.codex}; f=$d/AGENTS.override.md; [ -f \"$f\" ] && grep -qs '[^[:space:]]' \"$f\" || f=$d/AGENTS.md; grep -qsF -f \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-first.md\" \"$f\" || cat \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-first.md\"",
             "type": "command"
           }
         ]

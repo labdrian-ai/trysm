@@ -41,8 +41,8 @@ func byEvent(t *testing.T, hooks map[string][]hookEntry) map[string][]string {
 // The two commands that read a file of the user read in Codex that of CODEX_HOME, and the build mode is read
 // by the script of the session start, so that the two agree (trysm-codex-12, -14).
 var codexOwnCommands = map[string]string{
-	` grep -qsF -f "${CLAUDE_PLUGIN_ROOT}/hooks/ask-first.md" "${CODEX_HOME:-$HOME/.codex}/AGENTS.md" || cat "${CLAUDE_PLUGIN_ROOT}/hooks/ask-first.md"`: "/hooks/ask-first.md",
-	` [ "$(sh "${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh" build-mode)" = builder ] && cat "${CLAUDE_PLUGIN_ROOT}/hooks/builder-mode.md" || true`:      "/hooks/builder-mode.md",
+	` d=${CODEX_HOME:-$HOME/.codex}; f=$d/AGENTS.override.md; [ -f "$f" ] && grep -qs '[^[:space:]]' "$f" || f=$d/AGENTS.md; grep -qsF -f "${CLAUDE_PLUGIN_ROOT}/hooks/ask-first.md" "$f" || cat "${CLAUDE_PLUGIN_ROOT}/hooks/ask-first.md"`: "/hooks/ask-first.md",
+	` [ "$(sh "${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh" build-mode)" = builder ] && cat "${CLAUDE_PLUGIN_ROOT}/hooks/builder-mode.md" || true`:                                                                                          "/hooks/builder-mode.md",
 }
 
 // The hooks of the plugin for Codex are those of the Claude Code plugin, split by what they run, less the

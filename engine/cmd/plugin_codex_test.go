@@ -38,11 +38,12 @@ func TestTheDocsSayWhatPluginGenerateWritesForCodex(t *testing.T) {
 		"A release writes nothing in it yet.",
 		// The session start (trysm-codex-12, -14).
 		"Its `hooks/session-start.sh` is a script of its own, `engine/plugingen/codex-session-start.sh`: it prints the rules, the folder of the plugin, which the skills write as `<plugin>`, and the README of the project's wiki, with no language question, no option and no driven session.",
-		"The build mode is the line `Build mode: main` or `Build mode: builder` in the `AGENTS.md` at the root of the repository, else in `${CODEX_HOME:-$HOME/.codex}/AGENTS.md`, and `main` with no line; the hook that names the builder reads it with the same script, and the hook that asks first looks for its line in the user's file.",
+		"The build mode is the line `Build mode: main` or `Build mode: builder` in the `AGENTS.md` at the root of the repository, else in `${CODEX_HOME:-$HOME/.codex}/AGENTS.md`, and `main` with no line; the hook that names the builder reads it with the same script.",
+		"The hook that asks first looks for its line in the file Codex loads for the user: `AGENTS.override.md` of that folder when it holds more than white space, else `AGENTS.md`.",
 		"A README of up to 9,000 bytes is printed, and a longer one is named to be read first; the hook sets `additionalContextLimit` to 8000 tokens, since Codex keeps 2,500 by default.",
-		"It records in `${CLAUDE_PLUGIN_DATA}/command-rules/<session_id>` one line, `present` or `absent`: whether `${CODEX_HOME:-$HOME/.codex}/rules/trysm.rules` was there.",
+		"It records in `${CLAUDE_PLUGIN_DATA}/command-rules/<session_id>` one line, `present` or `absent`: whether `${CODEX_HOME:-$HOME/.codex}/rules/trysm.rules` was there, a file that is not empty.",
 		"It writes it on `startup`, `resume`, `clear` and `fork`, never on `compact`, only for a `session_id` of letters, digits and hyphens, and removes records older than 30 days; a reader takes no record, and anything but `present`, as absent.",
-		"A download that fails is said in the `systemMessage` of the hook, which ends well, since Codex shows nothing of a hook that fails.",
+		"A download that fails is said in the `systemMessage` of the hook, which ends well, since of a hook that fails Codex shows only `hook exited with code N` and drops what the hook wrote.",
 	} {
 		if !strings.Contains(reference, sentence) {
 			t.Errorf("docs/reference.md does not say: %s", sentence)

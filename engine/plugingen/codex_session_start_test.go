@@ -238,8 +238,36 @@ func TestTheCodexAskFirstHookLooksInTheAgentsFileOfTheUser(t *testing.T) {
 	}
 }
 
-// claudeReadmeBudget is what the other plugin's script shares between its rules and the README, so no README
-// over it loads there.
+// Codex loads AGENTS.override.md of the user's folder in place of AGENTS.md when it holds more than white
+// space, so the hook looks in the one that is loaded.
+func TestTheCodexAskFirstHookLooksInTheOverrideWhenCodexLoadsIt(t *testing.T) {
+	for name, tc := range map[string]struct {
+		override, agents string
+		silent           bool
+	}{
+		"an override without the line":        {override: "# Mine\n", agents: "RULE"},
+		"an override with the line":           {override: "RULE", silent: true},
+		"an empty override, the line beside":  {override: "", agents: "RULE", silent: true},
+		"a blank override, the line beside":   {override: " \n\t\r\n", agents: "RULE", silent: true},
+		"a blank override, no line beside it": {override: "\n", agents: "# Mine\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := newCodexInstall(t)
+			rule := string(codexPlanned(t)["hooks/ask-first.md"].Content)
+			writeFile(t, filepath.Join(c.codex, "AGENTS.override.md"), strings.ReplaceAll(tc.override, "RULE", rule))
+			writeFile(t, filepath.Join(c.codex, "AGENTS.md"), strings.ReplaceAll(tc.agents, "RULE", rule))
+
+			got := c.shell(c.inline("ask-first.md"), "startup", "s-1", c.env())
+
+			if want := map[bool]string{true: "", false: rule}[tc.silent]; got != want {
+				t.Errorf("the hook printed %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+// readmeBudget is the number that pattern finds in a script of a session start: the budget of the README in
+// that of Codex, and what the rules and the README share in that of the other plugin.
 func readmeBudget(t *testing.T, script, pattern string) int {
 	t.Helper()
 	m := regexp.MustCompile(pattern).FindStringSubmatch(script)
@@ -331,6 +359,15 @@ func TestCodexSessionStartRecordsWhetherTheCommandRulesWereThere(t *testing.T) {
 			}
 		})
 	}
+	// An empty file gives Codex no rule.
+	t.Run("an empty file", func(t *testing.T) {
+		c := newCodexInstall(t)
+		writeFile(t, filepath.Join(c.codex, "rules", "trysm.rules"), "")
+		c.start()
+		if got := c.record("s-1"); got != "absent\n" {
+			t.Errorf("the record is %q, want absent", got)
+		}
+	})
 	t.Run("never on compact", func(t *testing.T) {
 		c := newCodexInstall(t)
 		out := c.shell(codexSessionStartCommand, "compact", "s-1", c.env())

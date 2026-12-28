@@ -10,8 +10,8 @@
 # hook of hooks/shell.json that names the builder, so that both read it alike.
 #
 # The record: the file ${CLAUDE_PLUGIN_DATA}/command-rules/<session_id>, one line, "present" or "absent":
-# whether ${CODEX_HOME:-$HOME/.codex}/rules/trysm.rules was there when Codex read its command rules for the
-# session, so it is written on source startup, resume, clear and fork, and never on compact. A reader takes
+# whether ${CODEX_HOME:-$HOME/.codex}/rules/trysm.rules was there, a file that is not empty, when Codex read its
+# command rules for the session, so it is written on source startup, resume, clear and fork, and never on compact. A reader takes
 # no file, and anything but "present", as absent. Records older than 30 days are removed as one is written.
 #
 # budget is the largest README that is printed, in bytes; a longer one is named instead. It is above what the
@@ -51,7 +51,7 @@ record() {
   [ -n "${CLAUDE_PLUGIN_DATA:-}" ] || return
   records=$CLAUDE_PLUGIN_DATA/command-rules
   state=absent
-  [ -f "$codex/rules/trysm.rules" ] && state=present
+  [ -f "$codex/rules/trysm.rules" ] && [ -s "$codex/rules/trysm.rules" ] && state=present
   mkdir -p "$records"
   # Removed first, so that no older "present" outlives a write that fails; where the folder does not let it
   # be removed, the write replaces what it holds.
