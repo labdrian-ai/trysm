@@ -24,3 +24,7 @@
 - In Codex 0.167.0 a hook of a v1 subagent gets the `session_id` of the parent, and its approval request the `threadId` of the child (U3b).
 - `record.json` of `codex-sim` has `approvals: null`, not an empty list, when Codex asked for none (U3b).
 - `field` of `lib.sh` gives an empty text with status 0 for a key that is missing, so a hook that has to block when it cannot read its input requires a text that is not empty (U3b).
+- Codex 0.167.0 applies only the `updatedInput` of the `PreToolUse` hook that finishes last, so two hooks that rewrite one call race (U4a).
+- In the input of a hook of Codex 0.167.0, one line of JSON, `tool_name` comes before `tool_input`, and a top-level `agent_type` is the subagent that calls, not the one launched (U4a).
+- In Codex 0.167.0 the first version of `spawn_agent` ignores a field it does not know and the second refuses it, so a rewrite gives back the input exactly (U4a).
+- A matcher of Codex that is a regular expression on the end of a tool's name also selects an MCP tool of that name, so the engine leaves out `mcp__` before it reads an argument (U4a).
