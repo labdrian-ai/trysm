@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "project_id": "my-project",
+  "goal_id": "my-work",
+  "chain_id": "my-work-u1",
+  "seq": 1,
+  "from_role": "builder",
+  "to_role": "reviewer",
+  "prev_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "payload_kind": "progress",
+  "payload_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+  "evidence": [
+    {
+      "kind": "commit",
+      "ref": "2222222222222222222222222222222222222222",
+      "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+    }
+  ],
+  "context": {
+    "summary": "U1 built; go test ./... passes",
+    "decisions": [],
+    "open_questions": []
+  },
+  "status": "completed"
+}
