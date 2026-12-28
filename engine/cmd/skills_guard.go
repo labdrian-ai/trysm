@@ -122,7 +122,7 @@ func approveGuardVerdictFor(raw []byte) skills.ApproveGuardVerdict {
 	if err != nil {
 		return skills.ApproveGuardVerdict{}
 	}
-	return skills.DecideApproveGuard(skills.ApproveGuardCall{Tool: call.Name, Command: call.Command, FilePath: call.FilePath, NotebookPath: call.NotebookPath})
+	return skills.DecideApproveGuard(skills.ApproveGuardCall{Tool: call.Name, Command: call.Command, FilePath: call.FilePath, NotebookPath: call.NotebookPath, PatchPaths: call.WrittenPaths()})
 }
 
 // guardPanicWarning is the one line the user sees when the guard recovered from a

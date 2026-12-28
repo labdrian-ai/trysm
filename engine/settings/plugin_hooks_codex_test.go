@@ -83,6 +83,9 @@ func TestCodexHooksAreThoseOfTheClaudePluginSplitByWhatTheyRun(t *testing.T) {
 					line = "spawn_agent$ " + codexBuilderGuardCommand()
 				}
 			}
+			// Codex sets no CLAUDE_PROJECT_DIR, and one of a session of Claude Code would name another project
+			// (trysm-codex-19): the folder is that of the hook.
+			line = strings.NewReplacer("${CLAUDE_PROJECT_DIR:-.}", ".", "${CLAUDE_PROJECT_DIR:-$PWD}", "$PWD").Replace(line)
 			if strings.Contains(line, "/hooks/ask.sh") {
 				line = "Bash " + codexAsk
 			}
@@ -117,6 +120,9 @@ func TestCodexHooksAreThoseOfTheClaudePluginSplitByWhatTheyRun(t *testing.T) {
 		}
 	}
 
+	if strings.Contains(string(shell)+string(engine), "CLAUDE_PROJECT_DIR") {
+		t.Error("a hook for Codex reads CLAUDE_PROJECT_DIR")
+	}
 	// Each script of the layer that Claude Code runs under several filters is one entry, and capture.sh,
 	// which only AskUserQuestion runs, is none.
 	wantBash := []string{

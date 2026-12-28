@@ -1,6 +1,10 @@
 package settings
 
-import "github.com/labdrian-ai/labdrian-sdd-overlay/engine/brand"
+import (
+	"strings"
+
+	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/brand"
+)
 
 // The hooks of the plugin for Codex CLI, plugins/trysm-codex/ (trysm-codex-10): those of PluginHooks, in one
 // file for the hooks that run a shell script or print a file and one for those that run the engine, so that
@@ -53,6 +57,11 @@ func codexBuilderGuardCommand() string {
 			space+builder+space+`"' || exit 0`)
 }
 
+// codexFolder names the folder of the project in a command by that of the hook, which Codex sets to the
+// session's: it sets no CLAUDE_PROJECT_DIR, and one of a session of Claude Code that started it would name
+// another project (trysm-codex-19).
+var codexFolder = strings.NewReplacer("${CLAUDE_PROJECT_DIR:-.}", ".", "${CLAUDE_PROJECT_DIR:-$PWD}", "$PWD")
+
 // ownForCodex makes of hook, one of the Claude Code plugin, the one of the plugin for Codex, where the two
 // differ in more than the fields Codex does not read.
 func ownForCodex(hook map[string]interface{}) {
@@ -68,6 +77,7 @@ func ownForCodex(hook map[string]interface{}) {
 	case commandOf(shellHook("session-start.sh", "", false)):
 		hook["additionalContextLimit"] = codexSessionStartLimit
 	}
+	hook["command"] = codexFolder.Replace(commandOf(hook))
 }
 
 // forCodex is hooks as Codex can run them: no entry on a tool it has not, no field it does not read, and one

@@ -1,6 +1,6 @@
 #!/bin/sh
-# SessionStart of the plugin for Codex (trysm-codex-14): prints the rules, the folder of the plugin and the
-# README of the project's wiki, and records whether the command rules of trysm were there.
+# SessionStart of the plugin for Codex (trysm-codex-14): prints the rules, the folder of the plugin, where its
+# command is, and the README of the project's wiki, and records whether the command rules of trysm were there.
 #
 # The build mode is the line "Build mode: builder" or "Build mode: main" (a whole line, or a list item with no
 # indentation, "- " or "* " before it; trailing spaces or a CR allowed) in AGENTS.md at the root of the
@@ -68,7 +68,10 @@ else
   grep -v -e '(builder-load-2)' -e '(builder-load-3)' "${CLAUDE_PLUGIN_ROOT}/rules.md"
 fi
 # shellcheck disable=SC2016 # the backticks are text for the agent
-printf '\nThe folder of the trysm plugin is `%s`: it is what the skills write as `<plugin>`.\n' "$CLAUDE_PLUGIN_ROOT"
+printf '\nThe folder of the trysm plugin is `%s`: it is what the skills write as `<plugin>`.' "$CLAUDE_PLUGIN_ROOT"
+# Codex puts no bin/ of a plugin on the PATH, and what a hook says names the command (trysm-codex-19).
+# shellcheck disable=SC2016 # the backticks are text for the agent
+printf ' `trysm` in a command, as in what a hook says, is that folder'"'"'s `bin/trysm`, which Codex does not put on the PATH.\n'
 # shellcheck disable=SC1091 # wiki-dir.sh is sourced at run time.
 . "${CLAUDE_PLUGIN_ROOT}/scripts/wiki-dir.sh"
 wiki=$(wiki_dir "$root")
