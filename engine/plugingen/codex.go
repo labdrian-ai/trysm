@@ -56,6 +56,21 @@ const codexSessionStartPath = "hooks/session-start.sh"
 //go:embed codex-session-start.sh
 var codexSessionStart []byte
 
+// codexSetupScriptPath is the script that installs what is under setup/, which only the plugin for Codex has
+// (trysm-codex-22).
+const codexSetupScriptPath = "scripts/codex-setup.sh"
+
+//go:embed codex-setup.sh
+var codexSetupScript []byte
+
+// codexSetupSkill is the skill that runs it. Its source is not in skills/, which the plugin of Claude Code
+// ships.
+//
+//go:embed codex-setup-skill.md
+var codexSetupSkill []byte
+
+const codexSetupSkillPath = "skills/codex-setup/SKILL.md"
+
 // CodexFiles are the files the generator writes for the plugin for Codex, in the order of their paths.
 func CodexFiles(repoRoot string) ([]File, error) {
 	claude, err := Files(repoRoot)
@@ -66,7 +81,8 @@ func CodexFiles(repoRoot string) ([]File, error) {
 	if err != nil {
 		return nil, err
 	}
-	files := []File{{Path: "hooks/shell.json", Content: shell}, {Path: "hooks/engine.json", Content: engine}}
+	files := []File{{Path: "hooks/shell.json", Content: shell}, {Path: "hooks/engine.json", Content: engine},
+		{Path: codexSetupScriptPath, Content: codexSetupScript}, {Path: codexSetupSkillPath, Content: codexSetupSkill}}
 	for _, f := range claude {
 		if slices.ContainsFunc(codexLeftOut, func(out string) bool {
 			return f.Path == out || strings.HasSuffix(out, "/") && strings.HasPrefix(f.Path, out)
