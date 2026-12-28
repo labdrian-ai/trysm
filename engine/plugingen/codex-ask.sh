@@ -1,5 +1,5 @@
-  return "$found"
-}
+# The rest of hooks/ask.sh of Codex, after the function delivers: the table of codex_texts.go puts it there.
+# shellcheck shell=sh disable=SC2154 # lib.sh sets $input, and the script this goes into sets $command.
 delivers
 [ $? -eq 1 ] && exit 0
 
@@ -10,7 +10,8 @@ deny() {
   exit 0
 }
 
-# The record that the session start wrote: whether Codex read the command rules for this session.
+# The record that the session start wrote: whether the rules file of the plugin was there, and not empty, when
+# Codex read its command rules. It does not say that Codex could read them.
 id=$(field session_id)
 state=
 case $id in
@@ -18,14 +19,14 @@ case $id in
   *) state=$(cat "${CLAUDE_PLUGIN_DATA:-}/command-rules/$id" 2>/dev/null) ;;
 esac
 [ "$state" = present ] ||
-  deny "This session has no record of the command rules that make Codex ask for a delivery. Install them with the skill \$trysm:codex-setup, or start a new session if they were just installed."
+  deny "This session has no record of the command rules that make Codex ask for a delivery. Install them with the skill \$trysm:codex-setup, or start a new session if they were just installed; a gh api call that delivers is denied even then: use the gh pr or gh release command that does the same, and when none does, the person runs it."
 
-# Codex names the approval policy never bypassPermissions.
-mode=$(field permission_mode) || mode=bypassPermissions
-[ "$mode" != bypassPermissions ] ||
-  deny "This session cannot ask, since its approval policy is \`never\`: the person runs the command, or starts a session that asks."
+# Codex names a policy that asks default, and never bypassPermissions; what else is not known to ask.
+mode=$(field permission_mode)
+[ "$mode" = default ] ||
+  deny "This session cannot ask, since its approval policy is \`never\`, or one the hook does not know: the person runs the command, or starts a session that asks."
 
-notplain="Codex asks only for a plain command, and this one is not. Run the delivery as one such as \`git push origin main\`: from the repository's folder, set as the working directory of the call and not with -C, options after the verb, no redirection, variable, substitution or assignment, and a long body in a file with --body-file. In place of gh api, use the gh pr or gh release command that does the same."
+notplain="Codex asks only for a plain command, and this one is not. Run the delivery as one such as \`git push origin main\`: from the repository's folder, set as the working directory of the call and not with -C, options after the verb, no redirection, variable, substitution or assignment, and a long body in a file with --body-file. In place of gh api, use the gh pr or gh release command that does the same; when none does, the person runs it."
 
 # plain_rest: succeeds when $command is made of simple commands of literal words joined by &&, ||, ;, | or a
 # new line, and prints those that do not start with the words of a command rule. It is narrower than what Codex
@@ -35,6 +36,8 @@ plain_rest() {
     # word: ends the word being read. The name of a command is bare, and no reserved word of the shell.
     function word() {
       if (!inword) return
+      # Codex reads adjacent quoted parts as one concatenation, and compares no rule when it is empty.
+      if (cur == "" && quoted > 1) exit 1
       if (!nw) {
         if (quoted || cur !~ name || cur !~ /[A-Za-z]/ || cur in reserved) exit 1
         start = at
@@ -74,7 +77,7 @@ plain_rest() {
           s = substr(text, i + 1, j - 1)
           if (c == "\"" && s ~ /[$`\\]/) exit 1
           if (!inword) { inword = 1; at = i }
-          cur = cur s; quoted = 1; i += j
+          cur = cur s; quoted++; i += j
           continue
         }
         word()
@@ -91,10 +94,23 @@ plain_rest() {
     }'
 }
 
-# field drops a \r and does not decode the other escapes, so a command with one is not the one that runs.
-case $input in
-  *'\r'*|*'\u'*|*'\b'*|*'\f'*) deny "$notplain" ;;
-esac
+# field drops a \r and does not decode \b, \f and \u, so a command with one of them is not the one that runs.
+# decodes: whether the command in the input holds none. A backslash of the command is written as two.
+decodes() {
+  printf '%s' "$input" | awk '
+    { text = text $0 }
+    END {
+      key = "\"command\""
+      i = index(text, key); if (!i) exit 1
+      rest = substr(text, i + length(key)); sub(/^[ \t]*:[ \t]*"/, "", rest)
+      for (j = 1; j <= length(rest); j++) {
+        c = substr(rest, j, 1)
+        if (c == "\"") exit 0
+        if (c == "\\") { j++; if (index("bfru", substr(rest, j, 1))) exit 1 }
+      }
+    }'
+}
+decodes || deny "$notplain"
 command=$(plain_rest) || deny "$notplain"
 # What is left once the deliveries that have a rule are out must not deliver.
 delivers

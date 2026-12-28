@@ -861,3 +861,120 @@ func TestTheCodexHookDeniesACommandItsDetectionCannotRead(t *testing.T) {
 		t.Errorf("exit %d, stdout %q, stderr %q", r.status, r.stdout, r.stderr)
 	}
 }
+
+// reason is the reason of the denial of an input, "" when the hook says nothing.
+func (c *codexInstall) reason(input string) string {
+	c.t.Helper()
+	r := c.run(askCommand(c.t), input, c.env())
+	if r.status != 0 || r.stderr != "" {
+		c.t.Fatalf("%q: exit %d, stderr %q", input, r.status, r.stderr)
+	}
+	if r.stdout == "" {
+		return ""
+	}
+	var reply struct {
+		HookSpecificOutput struct{ PermissionDecisionReason string }
+	}
+	if err := json.Unmarshal([]byte(r.stdout), &reply); err != nil {
+		c.t.Fatalf("%q: not JSON: %v: %q", input, err, r.stdout)
+	}
+	return reply.HookSpecificOutput.PermissionDecisionReason
+}
+
+// Codex matches no rule of a script with an argument that is empty and made of several quoted parts, which
+// tree-sitter reads as one empty concatenation (review 16d3d2a74689-3/F1).
+func TestTheCodexHookDeniesAnEmptyArgumentOfSeveralQuotedParts(t *testing.T) {
+	c := newCodexInstall(t)
+	hook := askCommand(t)
+	c.setRecord("present\n")
+	for command, want := range map[string]string{
+		"git push origin main \"\"''":       causeNotPlain,
+		"git push ''''":                     causeNotPlain,
+		"echo ''\"\"; git push origin main": causeNotPlain,
+		"git push origin main \"\" ''":      "",
+		"git push origin \"\"a ''\"b\"":     "",
+	} {
+		if got := c.ask(hook, "default", jsonEscaped(t, command)); got != want {
+			t.Errorf("%q: %q, want %q", command, got, want)
+		}
+	}
+}
+
+// What holds no command to read is blocked (review 16d3d2a74689-3/F2).
+func TestTheCodexHookBlocksAnInputWithNoCommandToRead(t *testing.T) {
+	c := newCodexInstall(t)
+	c.setRecord("present\n")
+	failingCat := t.TempDir()
+	if err := os.WriteFile(filepath.Join(failingCat, "cat"), []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	broken := append(c.env(), "PATH="+failingCat+":"+os.Getenv("PATH"))
+	for name, tc := range map[string]struct {
+		input string
+		env   []string
+	}{
+		"empty stdin":  {"", c.env()},
+		"no command":   {`{"session_id":"s-1","permission_mode":"default","tool_input":{}}`, c.env()},
+		"an empty one": {askInput("default", ""), c.env()},
+		"cat fails":    {askInput("default", "git -C dir push"), broken},
+	} {
+		if r := c.run(askCommand(t), tc.input, tc.env); r.status != 2 || strings.TrimSpace(r.stderr) == "" || r.stdout != "" {
+			t.Errorf("%s: exit %d, stdout %q, stderr %q", name, r.status, r.stdout, r.stderr)
+		}
+	}
+}
+
+// No gh pr or gh release command does all that gh api does, so the reason says who runs the rest
+// (review 16d3d2a74689-3/F4).
+func TestTheCodexHookSaysWhoRunsAGhAPICallThatHasNoOtherForm(t *testing.T) {
+	c := newCodexInstall(t)
+	input := askInput("default", "gh api repos/o/r/pulls/5/comments/1/replies -f body=done")
+	for record, want := range map[string]string{
+		"present\n": "In place of gh api, use the gh pr or gh release command that does the same; when none does, the person runs it.",
+		"":          "a gh api call that delivers is denied even then: use the gh pr or gh release command that does the same, and when none does, the person runs it.",
+	} {
+		c.setRecord(record)
+		if got := c.reason(input); !strings.Contains(got, want) {
+			t.Errorf("record %q: the reason %q does not say %q", record, got, want)
+		}
+	}
+}
+
+// A backslash that the command holds is no escape of a control character, and only the command is looked at
+// (review 16d3d2a74689-3/F5).
+func TestTheCodexHookReadsALiteralBackslashAsOne(t *testing.T) {
+	c := newCodexInstall(t)
+	c.setRecord("present\n")
+	for _, command := range []string{
+		`git commit -m ` + `'a \b \f \r \u C:\users' && git push`, `git push origin main -o ` + `'\\u\'`,
+	} {
+		if got := c.reason(askInput("default", jsonEscaped(t, command))); got != "" {
+			t.Errorf("%q: %q", command, got)
+		}
+	}
+	input := strings.Replace(askInput("default", "git push"), "/nowhere", `/a\\u\\r`, 1)
+	if got := c.reason(input); got != "" {
+		t.Errorf("a backslash in cwd: %q", got)
+	}
+	for _, escaped := range []string{`git push x\r`, `git push x\b`, `git push x\f`, `git push x\u0001`, `git push x \\\r`} {
+		if got := c.reason(askInput("default", escaped)); !strings.Contains(got, causeNotPlain) {
+			t.Errorf("%q: %q", escaped, got)
+		}
+	}
+}
+
+// Only the approval policy that Codex calls default can ask (review 16d3d2a74689-3/F6).
+func TestTheCodexHookDeniesAPermissionModeItDoesNotKnow(t *testing.T) {
+	c := newCodexInstall(t)
+	hook := askCommand(t)
+	c.setRecord("present\n")
+	for _, mode := range []string{"", "plan", "acceptEdits", "Default"} {
+		if got := c.ask(hook, mode, "git push"); got != causeNever {
+			t.Errorf("mode %q: %q", mode, got)
+		}
+	}
+	missing := strings.Replace(askInput("default", "git push"), `"permission_mode":"default",`, "", 1)
+	if got := c.reason(missing); !strings.Contains(got, causeNever) {
+		t.Errorf("no permission_mode: %q", got)
+	}
+}

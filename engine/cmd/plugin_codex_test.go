@@ -45,7 +45,11 @@ func TestTheDocsSayWhatPluginGenerateWritesForCodex(t *testing.T) {
 		"It writes it on `startup`, `resume`, `clear` and `fork`, never on `compact`, only for a `session_id` of letters, digits and hyphens, and removes records older than 30 days; a reader takes no record, and anything but `present`, as absent.",
 		// The denial of a delivery (trysm-codex-15).
 		"Its `hooks/ask.sh` cannot ask, since a hook of Codex cannot: it is that of the other plugin, with what it does with a delivery from `engine/plugingen/codex-ask.sh`, and it says nothing of a command that does not deliver.",
-		"A command that delivers, or that it cannot read, it denies, but when the record says `present`, `permission_mode` is not `bypassPermissions`, the command is plain, and each delivery in it starts with the words of a command rule.",
+		"A command that delivers, or that it cannot read, it denies, but when the record says `present`, `permission_mode` is `default`, the command is plain, and each delivery in it starts with the words of a command rule.",
+		"An argument that is empty and made of several quoted parts is not plain either.",
+		"For a `gh api` call the reason says also that the person runs it when no `gh pr` or `gh release` command does the same.",
+		"A rules file that does not parse makes Codex drop the user's rules and only warn, while the record says `present`, so the hook says nothing of a plain delivery that then asks nobody.",
+		"A `prompt` rule asks the reviewer the user configured, who may not be the person.",
 		"A plain command is made of simple commands of literal words, quoted or not, joined by `&&`, `||`, `;`, a pipe or a new line, with no redirection, variable, substitution, glob, backslash, assignment, comment, reserved word or lone `&`.",
 		"The words of the command rules are `git push`, `gh pr create`, `gh pr merge` and `gh release create`, `edit`, `delete`, `delete-asset` or `upload`, listed in `CodexRuleForms`; a `gh api` call that delivers is always denied.",
 		"The reason of the denial says the first of these that holds: there is no record `present`, so install the rules with the skill `codex-setup`, which is not shipped yet, or start a new session; the approval policy is `never`, so the person runs the command; or the command is not plain.",
