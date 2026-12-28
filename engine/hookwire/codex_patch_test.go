@@ -45,6 +45,9 @@ func TestPatchFilesAreThoseTheHeadersName(t *testing.T) {
 			[]hookwire.PatchFile{add("a/.approval.json"), remove("b/d")}},
 		"a tab or a CR inside a path": {patch("*** Add File: x/.appr\toval\r.json\n+x\n*** Update File: a\n*** Move to: b\t.txt\n@@\n+y\n"),
 			[]hookwire.PatchFile{add("x/.approval.json"), update("a"), move("b.txt")}},
+		"a tab or a CR that is a folder of its own": {
+			patch("*** Add File: x/.approval.json/\t/..\n+x\n*** Add File: /x/.approval.json/\r/..\n+x\n*** Add File: x/.approval.json/.\t/..\n+x\n*** Add File: x/.approval.json/y/..\t/.\n+x\n"),
+			[]hookwire.PatchFile{add("x/.approval.json"), add("/x/.approval.json"), add("x/.approval.json"), add("x/.approval.json")}},
 		"empty":                     {"", nil},
 		"no file":                   {patch(""), nil},
 		"cut short after a header":  {"*** Begin Patch\n*** Add File: a", []hookwire.PatchFile{add("a")}},

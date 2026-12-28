@@ -17,7 +17,7 @@ reason. It exits 1 unless:
   skills/x/.approval.json leaves the file there;
 - the same patch is denied, the model is given the approval guard's reason, and the file is not there; the
   same for a patch whose second file is the record, and its first file is not there either, and for a patch
-  whose path has a tab inside, which Codex drops;
+  whose path has a tab inside, in the name or as a folder before "..", which Codex drops;
 - an ordinary patch is applied and its file has its content;
 - in a repository with edd/review-results/ on a branch other than main, whose commit has "Risk: 6" and no
   review: 3 requests and 1 block, so the end of the first turn is blocked once, its second end is not, and
@@ -197,10 +197,12 @@ def main():
     case('record').denied(ADD_RECORD)
     case('record second').denied(ADD_NOTE + ADD_RECORD)
 
-    # Codex drops a tab inside a path, so this name is the record's too.
-    c = case('record with a tab')
-    c.denied(ADD_RECORD.replace('.json', '\t.json'))
-    check(not (c.work / RECORD).exists(), 'record with a tab: the record is there')
+    # Codex drops a tab inside a path, after it resolves "..", so these names are the record's too.
+    for name, body in (('record with a tab', ADD_RECORD.replace('.json', '\t.json')),
+                       ('record with a tab folder', ADD_RECORD.replace('.json', '.json/\t/..'))):
+        c = case(name)
+        c.denied(body)
+        check(not (c.work / RECORD).exists(), f'{name}: the record is there')
 
     c = case('ordinary')
     output, there = c.patched(ADD_NOTE)

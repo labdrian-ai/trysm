@@ -24,7 +24,8 @@ const (
 )
 
 // pathDropped are the characters Codex drops from anywhere in a path, seen in a session of 0.167.0: a name with
-// one of them is written without it.
+// one of them is written without it. It drops them after it resolves "..", for which a folder of one tab is a
+// folder like any other, so the path is cleaned before the drop and again after it.
 var pathDropped = strings.NewReplacer("\t", "", "\r", "")
 
 // PatchFile is a file a patch names, its path cleaned and without what Codex drops from it.
@@ -49,7 +50,9 @@ var patchHeaders = []struct {
 func PatchFiles(patch string) []PatchFile {
 	var files []PatchFile
 	inUpdate := false
-	name := func(op PatchOp, p string) { files = append(files, PatchFile{op, path.Clean(pathDropped.Replace(p))}) }
+	name := func(op PatchOp, p string) {
+		files = append(files, PatchFile{op, path.Clean(pathDropped.Replace(path.Clean(p)))})
+	}
 	for _, line := range strings.Split(patch, "\n") {
 		line = strings.TrimRightFunc(line, unicode.IsSpace)
 		if !inUpdate {

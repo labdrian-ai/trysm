@@ -46,6 +46,7 @@ func TestTheApproveGuardDeniesAPatchThatWritesTheRecord(t *testing.T) {
 		"a dot after":     "*** Add File: a/.approval.json/.\n+{}\n",
 		"another case":    "*** Add File: a/.Approval.JSON\n+{}\n",
 		"a tab inside":    "*** Add File: a/.approval\t.json\n+{}\n",
+		"a tab and ..":    "*** Add File: a/.approval.json/\t/..\n+{}\n",
 		"cut short":       "*** Add File: " + record + "\n+{",
 	} {
 		reason := decodeGuardDenial(t, runGuardHook(cxPatch(t, "/repo", "apply_patch", body)))
