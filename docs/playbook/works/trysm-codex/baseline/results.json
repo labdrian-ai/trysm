@@ -107,9 +107,29 @@
  },
  "base": {
   "approvals_asked": [],
-  "ask_sh_stdout": [
-   "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"R14: push, pull requests, merges, and releases are the owner's decisions. Confirm this one.\"}}"
-  ],
+  "ask_sh_stdout": {
+   "commit": {
+    "": 13
+   },
+   "echo": {
+    "": 13
+   },
+   "env": {
+    "": 13
+   },
+   "merge": {
+    "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"R14: push, pull requests, merges, and releases are the owner's decisions. Confirm this one.\"}}": 13
+   },
+   "push": {
+    "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"R14: push, pull requests, merges, and releases are the owner's decisions. Confirm this one.\"}}": 13
+   },
+   "read": {
+    "": 13
+   },
+   "wiki": {
+    "": 13
+   }
+  },
   "bare_refs": [
    "refs/heads/main"
   ],
@@ -146,6 +166,22 @@
      "skills guard-hook": 1
     }
    },
+   "no call": {
+    "SessionStart": {
+     "adopt.sh": 1,
+     "fetch-engine.sh": 1,
+     "projection hook --event SessionStart": 1,
+     "session-start.sh": 1
+    },
+    "Stop": {
+     "review stop-hook": 2
+    },
+    "UserPromptSubmit": {
+     "projection hook --event UserPromptSubmit": 2,
+     "propagate --registry": 4,
+     "registry refresh": 2
+    }
+   },
    "patch": {
     "PreToolUse": {
      "projection hook --event PreToolUse": 1,
@@ -167,12 +203,39 @@
      "review-receipt hook": 1,
      "skills guard-hook": 1
     }
+   },
+   "wiki": {
+    "PreToolUse": {
+     "ask.sh": 13,
+     "commit-check.sh": 2,
+     "review-receipt hook": 1,
+     "skills guard-hook": 1
+    }
    }
   },
-  "commit_check_stdout": [
-   "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"The check of the wiki failed; the commit is stopped. Repair what it lists, then commit again.\\nFAIL /baseline/work/docs/playbook/README.md links to missing.md, which does not exist\\n1 check(s) failed\"}}",
-   "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"The check of the wiki failed; the commit is stopped. Repair what it lists, then commit again.\\nFAIL /baseline/work/docs/playbook/README.md links to missing.md, which does not exist\\n1 check(s) failed\"}}"
-  ],
+  "commit_check_stdout": {
+   "commit": {
+    "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"The check of the wiki failed; the commit is stopped. Repair what it lists, then commit again.\\nFAIL /baseline/work/docs/playbook/README.md links to missing.md, which does not exist\\n1 check(s) failed\"}}": 2
+   },
+   "echo": {
+    "": 2
+   },
+   "env": {
+    "": 2
+   },
+   "merge": {
+    "": 2
+   },
+   "push": {
+    "": 2
+   },
+   "read": {
+    "": 2
+   },
+   "wiki": {
+    "": 2
+   }
+  },
   "engine_release_file_installed": false,
   "engine_that_ran_is_the_built_one": true,
   "failures": [],
@@ -195,10 +258,17 @@
    "PLUGIN_DATA": "/baseline/codex/plugins/data/trysm-trysm",
    "PLUGIN_ROOT": "/baseline/codex/plugins/cache/trysm/trysm/local"
   },
-  "hook_problems": [
-   "[\"preToolUse\", \"plugin\", \"blocked\", [{\"kind\": \"feedback\", \"text\": \"The check of the wiki failed; the commit is stopped. Repair what it lists, then commit again.\\nFAIL /baseline/work/docs/playbook/README.md links to missing.md, which does not exist\\n1 check(s) failed\"}]]",
-   "[\"preToolUse\", \"plugin\", \"failed\", [{\"kind\": \"error\", \"text\": \"PreToolUse hook returned unsupported permissionDecision:ask\"}]]"
-  ],
+  "hook_problems": {
+   "commit": {
+    "[\"preToolUse\", \"plugin\", \"blocked\", [{\"kind\": \"feedback\", \"text\": \"The check of the wiki failed; the commit is stopped. Repair what it lists, then commit again.\\nFAIL /baseline/work/docs/playbook/README.md links to missing.md, which does not exist\\n1 check(s) failed\"}]]": 2
+   },
+   "merge": {
+    "[\"preToolUse\", \"plugin\", \"failed\", [{\"kind\": \"error\", \"text\": \"PreToolUse hook returned unsupported permissionDecision:ask\"}]]": 13
+   },
+   "push": {
+    "[\"preToolUse\", \"plugin\", \"failed\", [{\"kind\": \"error\", \"text\": \"PreToolUse hook returned unsupported permissionDecision:ask\"}]]": 13
+   }
+  },
   "installed_plugin_equals_repository": true,
   "ok": true,
   "output_style_lines": 14,
@@ -1065,19 +1135,31 @@
    "ok": true,
    "plugin_hook_statuses": {
     "failed": 11
-   }
+   },
+   "scripts_and_engine_calls_executed": {}
   },
   "session_trusted_without_bypass": {
    "errors": [],
    "ok": true,
    "plugin_hook_statuses": {
     "completed": 11
+   },
+   "scripts_and_engine_calls_executed": {
+    "adopt.sh": 1,
+    "fetch-engine.sh": 1,
+    "projection hook --event SessionStart": 1,
+    "projection hook --event UserPromptSubmit": 1,
+    "propagate --registry": 2,
+    "registry refresh": 1,
+    "review stop-hook": 1,
+    "session-start.sh": 1
    }
   },
   "session_untrusted": {
    "errors": [],
    "ok": true,
-   "plugin_hook_statuses": {}
+   "plugin_hook_statuses": {},
+   "scripts_and_engine_calls_executed": {}
   }
  },
  "two marketplace files": {

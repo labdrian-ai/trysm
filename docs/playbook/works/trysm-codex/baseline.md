@@ -85,7 +85,7 @@ The table of study.md has 17 rows. 14 have "source" in their evidence and are be
 ### 7. Trust of the hooks
 
 - Study: trust is tied to a hash of the content of the plugin, so an update has to be trusted again.
-- Happened: after the install `hooks/list` gave 38 `untrusted`, and a session ran none of them. Trust was written as `/hooks` writes it, with `config/batchWrite` of `hooks.state.<key>.trusted_hash` = the `currentHash` listed (`sha256:<hook>/sha256:<content>`, stored as `trusted_hash` and `trusted_content_hash`): 38 `trusted`, and 11 ran in a session with no bypass. After one line added to `NOTICE`, which is no hook, and `codex plugin add` again: 38 `modified`, and each of the 11 that matched ended `failed` with `plugin contents changed; hook approval required`, without running.
+- Happened: after the install `hooks/list` gave 38 `untrusted`, and a session ran none of them. Trust was written as `/hooks` writes it, with `config/batchWrite` of `hooks.state.<key>.trusted_hash` = the `currentHash` listed (`sha256:<hook>/sha256:<content>`, stored as `trusted_hash` and `trusted_content_hash`): 38 `trusted`, and 11 ran in a session with no bypass. After one line added to `NOTICE`, which is no hook, and `codex plugin add` again: 38 `modified`, and each of the 11 that matched ended `failed` with `plugin contents changed; hook approval required`, without running. "Without running" is what the recorders saw: no shell script and no engine call of the plugin in either session, against 9 in the trusted one. The other 2 of the 11 are inline commands, which no recorder sees.
 - Verdict: confirmed.
 
 ### 8. `prompt-user`

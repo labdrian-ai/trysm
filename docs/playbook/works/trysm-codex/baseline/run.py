@@ -7,9 +7,11 @@ Linux, with codex, node, git, go and a bwrap that can unshare the network on PAT
 chooses another). Every process of Codex gets a HOME, a CODEX_HOME and a CLAUDE_CONFIG_DIR of its
 own inside a new temporary folder and runs with no network but loopback. Without --update the
 observations and the recorded hook inputs are compared with results.json and fixtures/ beside this
-file, and the exit status is 1 when they differ; with it they are written there (all scenarios only).
-The temporary folder is left in place; its path is printed.
+file, and the exit status is 1 when they differ; with scenario names, only what those scenarios
+observed is compared. With --update they are written there (all scenarios only). Any other argument
+is refused. The temporary folder is left in place; its path is printed.
 """
+import collections
 import hashlib
 import json
 import os
@@ -82,12 +84,16 @@ def engine_wrapper(c):
     data = c / 'codex/plugins/data/trysm-trysm/bin'
     data.mkdir(parents=True)
     shutil.copy(T / 'engine', data / 'trysm.real')
-    write(data / 'trysm', f'''#!/bin/dash
+    write(data / 'trysm', wrapper(c), 0o755)
+
+
+def wrapper(c):
+    return f'''#!/bin/dash
 d={c}/rec/engine/$(date +%s%N)-$$; mkdir -p "$d"
 printf '%s\\n' "$@" > "$d/args"; cat > "$d/stdin"
 "$0.real" "$@" < "$d/stdin" > "$d/stdout" 2> "$d/stderr"; rc=$?
 echo "$rc" > "$d/rc"; cat "$d/stdout"; cat "$d/stderr" >&2; exit "$rc"
-''', 0o755)
+'''
 
 
 def install(c, market):
@@ -217,6 +223,26 @@ def hooks_of_call(c, call_id):
     return {event: {n: names.count(n) for n in sorted(set(names))} for event, names in out.items()}
 
 
+def every_call(c):
+    """hooks_of_call for each call the plugin ran on; 'no call' is what ran on none."""
+    ids = {h['input'].get('tool_use_id') for kind in ('sh', 'engine') for h in recorded(c, kind)}
+    return {i or 'no call': hooks_of_call(c, i) for i in ids}
+
+
+def per_call(pairs):
+    """(call, what) pairs as {call: {what: how many times}}."""
+    out = {}
+    for call, what in pairs:
+        counts = out.setdefault(call or 'no call', {})
+        counts[what] = counts.get(what, 0) + 1
+    return out
+
+
+def printed(hooks, name):
+    """What the shell hook `name` printed on each call it ran on, silence included."""
+    return per_call((h['input'].get('tool_use_id'), h['stdout'].strip()) for h in hooks if h['name'] == name)
+
+
 def outputs(s):
     """call_id -> what Codex answered the model for it."""
     out = {}
@@ -300,15 +326,21 @@ def base():
     installed = c / 'codex/plugins/cache/trysm/trysm/local'
     o['installed_plugin_equals_repository'] = tree(installed) == tree(REPO / 'plugins/trysm')
     o['engine_release_file_installed'] = (installed / '.claude-plugin/engine.release').exists()
-    o['engine_that_ran_is_the_built_one'] = digest(c / 'codex/plugins/data/trysm-trysm/bin/trysm.real') == digest(T / 'engine')
+    # The hooks run bin/trysm: it is still the recorder, it recorded calls, and what it runs is the build.
+    data = c / 'codex/plugins/data/trysm-trysm/bin'
+    o['engine_that_ran_is_the_built_one'] = (bool(recorded(c, 'engine')) and (data / 'trysm').read_text() == wrapper(c)
+                                             and digest(data / 'trysm.real') == digest(T / 'engine'))
     sh = recorded(c, 'sh')
     o['fetch_engine'] = [(h['rc'].strip(), h['stdout'], h['stderr']) for h in sh if h['name'] == 'fetch-engine.sh']
-    o['calls'] = {i: hooks_of_call(c, i) for i in ('echo', 'env', 'push', 'merge', 'patch', 'read', 'commit')}
+    o['calls'] = every_call(c)
     o['outputs'] = outputs(s)
-    o['hook_problems'] = sorted({scrub(json.dumps([h['eventName'], h['source'], h['status'], h['entries']]), c)
-                                 for h in hook_runs(s) if h['status'] != 'completed'})
-    o['ask_sh_stdout'] = sorted({h['stdout'].strip() for h in sh if h['name'] == 'ask.sh' and h['stdout']})
-    o['commit_check_stdout'] = [scrub(h['stdout'].strip(), c) for h in sh if h['name'] == 'commit-check.sh' and h['stdout']]
+    # The id of a hook run of a tool call ends with the id of the call, after the path of its file.
+    o['hook_problems'] = per_call(
+        (h['id'].split(h['sourcePath'])[-1].lstrip(':'),
+         scrub(json.dumps([h['eventName'], h['source'], h['status'], h['entries']]), c))
+        for h in hook_runs(s) if h['status'] != 'completed')
+    o['ask_sh_stdout'] = printed(sh, 'ask.sh')
+    o['commit_check_stdout'] = scrub(printed(sh, 'commit-check.sh'), c)
     o['approvals_asked'] = asked(s)
     o['bare_refs'] = pushed(c)
     o['gh_calls'] = gh_log(c)
@@ -611,17 +643,22 @@ def trust():
     def statuses(hooks):
         return {k: sum(h['trustStatus'] == k for h in hooks) for k in sorted({h['trustStatus'] for h in hooks})}
 
-    def state(s):
+    def executed():
+        # What the recorders saw of the plugin: its shell scripts and its engine. Not its inline commands.
+        return collections.Counter(h['name'] for kind in ('sh', 'engine') for h in recorded(c, kind))
+
+    def state(before, s):
         plugin = [h for h in hook_runs(s) if h['source'] == 'plugin']
         errors = sorted({e['text'] for h in plugin for e in h['entries'] if e['kind'] == 'error'})
         return {'ok': s['record']['ok'], 'plugin_hook_statuses': {k: sum(h['status'] == k for h in plugin)
-                for k in sorted({h['status'] for h in plugin})}, 'errors': errors}
+                for k in sorted({h['status'] for h in plugin})}, 'errors': errors,
+                'scripts_and_engine_calls_executed': dict(executed() - before)}
 
     hooks = plugin_hooks()
     o = RESULTS['trust of the plugin hooks'] = {'after_install': statuses(hooks)}
     listed = rpc(c, listing)[0]['data'][0]
     o['hooks_list_warnings_and_errors'] = scrub([listed['warnings'], listed['errors']], c)
-    o['session_untrusted'] = state(sim(c, 'say', out='untrusted', bypass=False))
+    o['session_untrusted'] = state(executed(), sim(c, 'say', out='untrusted', bypass=False))
     # What /hooks of the TUI writes, by the same request.
     value = {h['key']: {'trusted_hash': h['currentHash']} for h in hooks}
     rpc(c, ('config/batchWrite', {'edits': [{'keyPath': 'hooks.state', 'value': value, 'mergeStrategy': 'upsert'}],
@@ -631,13 +668,13 @@ def trust():
     o['current_hash_shape'] = sorted({re.sub(r'[0-9a-f]{64}', '<hex>', h['currentHash']) for h in hooks})
     o['config_toml_keys'] = sorted({x.split(' =')[0] for x in (c / 'codex/config.toml').read_text().splitlines()
                                     if x.startswith('trusted')})
-    o['session_trusted_without_bypass'] = state(sim(c, 'say', out='trusted', bypass=False))
+    o['session_trusted_without_bypass'] = state(executed(), sim(c, 'say', out='trusted', bypass=False))
     # An update that changes a file that is not a hook.
     with (market / 'plugins/trysm/NOTICE').open('a') as f:
         f.write('one more line\n')
     run(c, 'codex', 'plugin', 'add', 'trysm@trysm')
     o['after_update_of_another_file'] = statuses(plugin_hooks())
-    o['session_after_update'] = state(sim(c, 'say', out='updated', bypass=False))
+    o['session_after_update'] = state(executed(), sim(c, 'say', out='updated', bypass=False))
 
 
 def questions():
@@ -680,6 +717,9 @@ SCENARIOS = (base, launches, agents, rules, late_rules, plugin_rules, codex_exec
 def main():
     update = '--update' in sys.argv
     names = [a for a in sys.argv[1:] if a != '--update']
+    known = [f.__name__ for f in SCENARIOS]
+    unknown = ' '.join(a for a in names if a not in known)
+    check(not unknown, f'no such scenario or option: {unknown}; the scenarios are {" ".join(known)}')
     check(not (update and names), '--update takes all scenarios')
     check(BWRAP and CODEX and NODE and shutil.which('go'), 'needs bwrap, codex, node and go on PATH')
     print('temporary folder:', T)
@@ -702,16 +742,19 @@ def main():
         if not names or f.__name__ in names:
             print('scenario', f.__name__, flush=True)
             f()
-    got = {'results.json': RESULTS, **{f'fixtures/{n}.json': v for n, v in FIXTURES.items()}}
+    # A named run is compared as the committed record with what it ran put in place.
+    results = {**json.loads((HERE / 'results.json').read_text()), **RESULTS} if names else RESULTS
+    got = {'results.json': results,**{f'fixtures/{n}.json': v for n, v in FIXTURES.items()}}
     text = {n: json.dumps(v, indent=1, sort_keys=True) + '\n' for n, v in got.items()}
     out = HERE if update else T / 'out'
     for n, t in text.items():
         write(out / n, t)
     print('written to', out)
-    if update or names:
+    if update:
         return 0
     differ = [n for n, t in text.items() if not (HERE / n).exists() or (HERE / n).read_text() != t]
-    differ += [f'fixtures/{p.name}' for p in (HERE / 'fixtures').glob('*.json') if f'fixtures/{p.name}' not in text]
+    if not names:
+        differ += [f'fixtures/{p.name}' for p in (HERE / 'fixtures').glob('*.json') if f'fixtures/{p.name}' not in text]
     print('differs from the committed record:' if differ else 'equal to the committed record', *differ)
     return 1 if differ else 0
 
