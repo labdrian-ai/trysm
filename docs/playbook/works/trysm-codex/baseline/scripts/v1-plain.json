@@ -1,0 +1,55 @@
+{
+ "model": "gpt-5.6-luna",
+ "thread": {
+  "approvalPolicy": "never"
+ },
+ "turns": [
+  {
+   "input": [
+    {
+     "type": "text",
+     "text": "go"
+    }
+   ]
+  }
+ ],
+ "responses": {
+  "main": [
+   [
+    {
+     "type": "function_call",
+     "call_id": "spawn",
+     "name": "spawn_agent",
+     "arguments": "{\"agent_type\": \"trysm-builder\", \"message\": \"Build the widget.\"}",
+     "namespace": "multi_agent_v1"
+    }
+   ],
+   [
+    {
+     "type": "message",
+     "role": "assistant",
+     "content": [
+      {
+       "type": "output_text",
+       "text": "Done."
+      }
+     ]
+    }
+   ]
+  ],
+  "child:1": [
+   [
+    {
+     "type": "message",
+     "role": "assistant",
+     "content": [
+      {
+       "type": "output_text",
+       "text": "Child done."
+      }
+     ]
+    }
+   ]
+  ]
+ }
+}

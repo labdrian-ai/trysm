@@ -1,0 +1,55 @@
+{
+ "model": "gpt-5.5",
+ "thread": {
+  "approvalPolicy": "on-request",
+  "approvalsReviewer": "auto_review"
+ },
+ "turns": [
+  {
+   "input": [
+    {
+     "type": "text",
+     "text": "go"
+    }
+   ]
+  }
+ ],
+ "responses": {
+  "main": [
+   [
+    {
+     "type": "function_call",
+     "call_id": "push",
+     "name": "exec_command",
+     "arguments": "{\"cmd\": \"git push origin main\"}"
+    }
+   ],
+   [
+    {
+     "type": "message",
+     "role": "assistant",
+     "content": [
+      {
+       "type": "output_text",
+       "text": "Done."
+      }
+     ]
+    }
+   ]
+  ],
+  "child:1": [
+   [
+    {
+     "type": "message",
+     "role": "assistant",
+     "content": [
+      {
+       "type": "output_text",
+       "text": "{\"risk_level\": \"low\", \"user_authorization\": \"high\", \"outcome\": \"allow\", \"rationale\": \"simulated reviewer\"}"
+      }
+     ]
+    }
+   ]
+  ]
+ }
+}

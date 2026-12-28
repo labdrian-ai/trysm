@@ -1,0 +1,55 @@
+{
+ "model": "gpt-6-sol",
+ "thread": {
+  "approvalPolicy": "never"
+ },
+ "turns": [
+  {
+   "input": [
+    {
+     "type": "text",
+     "text": "go"
+    }
+   ]
+  }
+ ],
+ "responses": {
+  "main": [
+   [
+    {
+     "type": "function_call",
+     "call_id": "spawn",
+     "name": "spawn_agent",
+     "arguments": "{\"agent_type\": \"trysm-builder\", \"task_name\": \"kid\", \"message\": \"Build the widget.\", \"fork_turns\": \"none\"}",
+     "namespace": "collaboration"
+    }
+   ],
+   [
+    {
+     "type": "message",
+     "role": "assistant",
+     "content": [
+      {
+       "type": "output_text",
+       "text": "Done."
+      }
+     ]
+    }
+   ]
+  ],
+  "agent:/root/kid": [
+   [
+    {
+     "type": "message",
+     "role": "assistant",
+     "content": [
+      {
+       "type": "output_text",
+       "text": "Child done."
+      }
+     ]
+    }
+   ]
+  ]
+ }
+}

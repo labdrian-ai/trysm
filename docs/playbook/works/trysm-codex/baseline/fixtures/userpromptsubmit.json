@@ -1,0 +1,10 @@
+{
+ "cwd": "/baseline/work",
+ "hook_event_name": "UserPromptSubmit",
+ "model": "gpt-5.5",
+ "permission_mode": "bypassPermissions",
+ "prompt": "go",
+ "session_id": "00000000-0000-0000-0000-000000000000",
+ "transcript_path": "/baseline/codex/sessions/0000/00/00/rollout-0000-00-00T00-00-00-00000000-0000-0000-0000-000000000000.jsonl",
+ "turn_id": "00000000-0000-0000-0000-000000000000"
+}
