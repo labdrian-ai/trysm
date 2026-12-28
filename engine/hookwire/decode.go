@@ -223,17 +223,21 @@ type AgentCall struct {
 }
 
 // DecodeAgentCall reads the Agent tool call of a PreToolUse hook's stdin. It reads tool_name as
-// text and uses it only to tell a launch by a spawn_agent tool, which decodeSpawnCall reads; for
-// every other name it reads tool_input as the four fields of the Agent tool;the rest of the input, which it does not read, can be of any type.
-// It fails for an input that is not one JSON object, for a tool_name or one of the four fields
-// of the wrong type, and for a tool_input that is missing or is not an object. A tool_input that
-// is null decodes to an empty call, which a policy leaves alone.
+// text: a tool of an MCP server decodes to an empty call, which a policy leaves alone, and a
+// launch by a spawn_agent tool is read by decodeSpawnCall. For every other name it reads
+// tool_input as the four fields of the Agent tool. The rest of the input, which it does not
+// read, can be of any type. It fails for an input that is not one JSON object, for a tool_name
+// or one of the four fields of the wrong type, and for a tool_input that is missing or is not
+// an object. A tool_input that is null decodes to an empty call too.
 //
-// The input is at most MaxAgentCallBytes: a longer one is refused, wrapping ErrTooLarge. The
-// caller reads at most that many bytes, and an input cut short is not valid JSON and is
-// refused too.
+// The input is at most MaxAgentCallBytes: a longer one is refused, wrapping ErrTooLarge, unless
+// the tool_name it holds is of an MCP server. The caller reads at most that many bytes, and an
+// input cut short is not valid JSON and is refused too.
 func DecodeAgentCall(data []byte) (AgentCall, error) {
 	if len(data) > MaxAgentCallBytes {
+		if isMCPTool(cutToolName(data)) {
+			return AgentCall{}, nil
+		}
 		return AgentCall{}, tooLarge("decode agent call", len(data), MaxAgentCallBytes)
 	}
 	var envelope struct {
@@ -246,12 +250,15 @@ func DecodeAgentCall(data []byte) (AgentCall, error) {
 	if err := json.Unmarshal(data, &envelope); err != nil {
 		return AgentCall{}, fmt.Errorf("decode agent call: %w", err)
 	}
+	if isMCPTool(envelope.ToolName) {
+		return AgentCall{}, nil
+	}
 	if len(envelope.ToolInput) == 0 {
 		return AgentCall{}, errors.New("decode agent call: the input has no tool_input")
 	}
 	cwd := cleanCwd(textOf(envelope.Cwd))
 	if isSpawnTool(envelope.ToolName) {
-		return decodeSpawnCall(envelope.ToolInput, cwd)
+		return decodeSpawnCall(envelope.ToolName, envelope.ToolInput, cwd)
 	}
 	var wire struct {
 		Description  string  `json:"description"`

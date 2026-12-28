@@ -817,8 +817,9 @@ engine plugin-generate [--check]
     that then asks nobody. A `prompt` rule asks the reviewer the user configured, who may not be the person.
     In `hooks/engine.json` the three entries on `Agent` have the matcher `spawn_agent$`, so they run on a launch of
     either version, a namespace the user configured included. A launch is a tool whose name ends in `spawn_agent` and does
-    not start with `mcp__`, of the second version when its input has `task_name`; the agent is `agent_type`, without the
-    white space around it, and the brief is `message`. The builder there is `trysm-builder`, and a denial names the skill
+    not start with `mcp__`, of the second version when the name has something before `spawn_agent`; the agent is
+    `agent_type`, without the white space around it, and the brief is `message`. The matcher selects a tool of an MCP
+    server of that name too, which the guard and `gate-task` let through untouched, whatever its size. The builder there is `trysm-builder`, and a denial names the skill
     `$trysm:define`. A message of the second version that is one unbroken token with no white space cannot be read, since
     the hook input does not say whether it is encrypted: the launch goes on with a warning that the builder stops by itself
     when its brief has no `Spec:` line. In the first version the same token is denied. A launch of the first version that
@@ -1233,7 +1234,7 @@ engine roles builder-guard
     a regular file, a link, over 8 MiB), a prompt that cites nothing, an internal error. Input it cannot decode, or a
     failing stdin, is allowed with one line on stderr, because denying it would block every Agent call of the session.
     An Agent call over 4 MiB is denied whatever the agent. Every other agent is allowed untouched, with no output and no
-    file read.
+    file read, and so is a tool of an MCP server, of any size.
     Output: nothing, or exactly one JSON object, {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"..."}},
     with exit 0 (the JSON decides; exit 2 is never used); an allow prints nothing and never permissionDecision "allow".
     The command that `install-hooks` writes never blocks by its exit code: with the engine binary missing the hook does

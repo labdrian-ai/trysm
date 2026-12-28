@@ -1,13 +1,15 @@
 package hookwire_test
 
-// The launch of an agent in Codex CLI, in both its versions (trysm-codex-17): what is read of it, and what is
+// The launch of an agent in Codex CLI, in both its versions (trysm-codex-17, -18): what is read of it, and what is
 // given back when it is rewritten.
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/hookwire"
@@ -71,8 +73,39 @@ func TestWhichToolsAreALaunchOfCodex(t *testing.T) {
 		if want && (call.SubagentType != "trysm-builder" || call.Prompt != "m") {
 			t.Errorf("%s: read %+v", tool, call)
 		}
-		if !want && (call.SubagentType != "other" || call.Prompt != "other") {
+		// A tool of an MCP server is no launch at all: nothing of it is read, so no hook judges or rewrites it.
+		if strings.HasPrefix(tool, "mcp__") {
+			if !reflect.DeepEqual(call, hookwire.AgentCall{}) {
+				t.Errorf("%s: read %+v, want an empty call", tool, call)
+			}
+		} else if !want && (call.SubagentType != "other" || call.Prompt != "other") {
 			t.Errorf("%s: read %+v, want the fields of the Agent tool", tool, call)
+		}
+	}
+}
+
+// The version is told by the name of the tool: the first ignores a task_name (trysm-codex-18).
+func TestTheVersionOfALaunchIsToldByTheNameOfItsTool(t *testing.T) {
+	for tool, second := range map[string]bool{"spawn_agent": false, "collaborationspawn_agent": true, "my_agentsspawn_agent": true} {
+		for _, input := range []map[string]any{{"message": "word"}, {"message": "word", "task_name": "kid"}} {
+			call, err := hookwire.DecodeAgentCall(spawnInput(t, tool, input))
+			if err != nil {
+				t.Fatalf("%s: %v", tool, err)
+			}
+			if call.Spawn.SecondVersion != second || call.Unreadable() != second {
+				t.Errorf("%s %v: second %v, unreadable %v, want %v", tool, input, call.Spawn.SecondVersion, call.Unreadable(), second)
+			}
+		}
+	}
+}
+
+// Over the bound a tool of an MCP server is still left alone, and every other call is still refused.
+func TestACallOverTheBoundIsRefusedUnlessItIsOfAnMCPTool(t *testing.T) {
+	for tool, refused := range map[string]bool{"mcp__x__spawn_agent": false, "Agent": true, "spawn_agent": true} {
+		cut := `{"tool_name":"` + tool + `","tool_input":{"message":"` + strings.Repeat("a", hookwire.MaxAgentCallBytes)
+		call, err := hookwire.DecodeAgentCall([]byte(cut))
+		if errors.Is(err, hookwire.ErrTooLarge) != refused || (!refused && (err != nil || !reflect.DeepEqual(call, hookwire.AgentCall{}))) {
+			t.Errorf("%s: call %+v, error %v, want refused = %v", tool, call, err, refused)
 		}
 	}
 }
@@ -94,7 +127,11 @@ func TestWhatOfALaunchCanBeReadAndRewritten(t *testing.T) {
 		"no message":            {map[string]any{}, "", false, false},
 		"a key in another case": {map[string]any{"Agent_type": "x", "Message": "y"}, "", false, false},
 	} {
-		call, err := hookwire.DecodeAgentCall(spawnInput(t, "spawn_agent", c.input))
+		tool := "spawn_agent"
+		if strings.HasPrefix(name, "v2") {
+			tool = "collaboration" + tool
+		}
+		call, err := hookwire.DecodeAgentCall(spawnInput(t, tool, c.input))
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}

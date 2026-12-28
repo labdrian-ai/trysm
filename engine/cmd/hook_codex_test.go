@@ -195,6 +195,31 @@ func TestGateTaskRewritesTheMessageOfALaunchOfCodexAlone(t *testing.T) {
 	}
 }
 
+// The matcher of the hooks selects a tool of an MCP server named like a launch too: every hook on a launch
+// lets it through, whatever its arguments and its size (trysm-codex-18).
+func TestAToolOfAnMCPServerIsLeftAloneByEveryHookOnALaunch(t *testing.T) {
+	root := bgBareRepo(t)
+	for name, agent := range map[string]string{"the builder of Claude Code": brand.Name + ":builder", "no agent": ""} {
+		data, err := json.Marshal(map[string]any{"cwd": root, "tool_name": "mcp__x__spawn_agent", "tool_input": map[string]any{
+			"prompt": "do it", "subagent_type": agent, "description": "d", "repo": "r", "timeout": 5}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := cxGate(string(data), "BLOCK"); got != "{}\n" {
+			t.Errorf("%s: gate-task answered %q, want {}", name, got)
+		}
+		assertGuardSilent(t, name, bgRun(string(data), settings.PluginHookFlag))
+	}
+	cut := `{"tool_name":"mcp__x__spawn_agent","tool_input":{"message":"` + strings.Repeat("a", 4194304)
+	assertGuardSilent(t, "over the bound", bgRun(cut, settings.PluginHookFlag))
+}
+
+// The first version ignores a task_name, so one word with it is still a brief with no Spec line.
+func TestTheBuilderGuardDeniesAOneWordFirstVersionLaunchWithATaskName(t *testing.T) {
+	stdin := cxCall(t, "v1-plain", bgBareRepo(t), map[string]any{"task_name": "kid", "message": "implement-the-widget"})
+	cxDenied(t, "a stray task_name", bgRun(stdin, settings.PluginHookFlag).stdout, "cites no unit")
+}
+
 func cxGuardCommand(t *testing.T) string {
 	t.Helper()
 	_, data, err := settings.CodexPluginHooks()

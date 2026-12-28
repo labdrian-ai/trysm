@@ -1,9 +1,10 @@
 package hookwire
 
 // The launch of an agent in Codex CLI, read in its source at rust-v0.167.0 (trysm-codex-17). Its tool is
-// spawn_agent, after a namespace the user can set; the agent is agent_type and the brief is message. The
-// second version of the launch requires task_name and refuses a field it does not know. The first version may
-// carry its text in items in place of message.
+// spawn_agent: a hook gets the first version's as that name alone, and the second's after a namespace, which it
+// always has and the user can set (trysm-codex-18). The agent is agent_type and the brief is message. The second
+// version refuses a field it does not know. The first ignores one, and may carry its text in items in place of
+// message.
 
 import (
 	"bytes"
@@ -16,19 +17,23 @@ import (
 
 // SpawnLaunch is what a call holds beyond AgentCall when it is a launch of Codex CLI.
 type SpawnLaunch struct {
-	// SecondVersion is true when the input has task_name.
+	// SecondVersion is true when the tool's name has something before spawn_agent.
 	SecondVersion bool
 	// input is the whole input, for the echo of a rewrite.
 	input map[string]json.RawMessage
 }
 
-// isSpawnTool is whether tool launches an agent in Codex; a tool of an MCP server never does.
-func isSpawnTool(tool string) bool {
-	return strings.HasSuffix(tool, "spawn_agent") && !strings.HasPrefix(tool, "mcp__")
-}
+// spawnTool is the name of the tool that launches an agent in Codex, with no namespace.
+const spawnTool = "spawn_agent"
 
-// decodeSpawnCall reads the input of a launch of Codex. Its keys are matched exactly, as Codex does.
-func decodeSpawnCall(toolInput json.RawMessage, cwd string) (AgentCall, error) {
+// isMCPTool is whether tool is one of an MCP server, which is no launch whatever its name.
+func isMCPTool(tool string) bool { return strings.HasPrefix(tool, "mcp__") }
+
+// isSpawnTool is whether tool launches an agent in Codex.
+func isSpawnTool(tool string) bool { return strings.HasSuffix(tool, spawnTool) && !isMCPTool(tool) }
+
+// decodeSpawnCall reads the input of a launch of Codex by tool. Its keys are matched exactly, as Codex does.
+func decodeSpawnCall(tool string, toolInput json.RawMessage, cwd string) (AgentCall, error) {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(toolInput, &fields); err != nil {
 		return AgentCall{}, fmt.Errorf("decode agent call: tool_input: %w", err)
@@ -51,10 +56,9 @@ func decodeSpawnCall(toolInput json.RawMessage, cwd string) (AgentCall, error) {
 		}
 		message = strings.Join(texts, "\n")
 	}
-	_, second := fields["task_name"]
 	return AgentCall{
 		Prompt: message, SubagentType: strings.TrimSpace(agent), Cwd: cwd,
-		Spawn: &SpawnLaunch{SecondVersion: second, input: fields},
+		Spawn: &SpawnLaunch{SecondVersion: tool != spawnTool, input: fields},
 	}, nil
 }
 
@@ -91,25 +95,28 @@ func (s SpawnLaunch) updatedInput(prompt string) ([]byte, error) {
 	}{specific{EventPreToolUse, "allow", input}})
 }
 
-// SpawnToolInput is whether a hook input, which may be cut short, is a launch of Codex: it reads the fields up
-// to tool_name, which Codex writes before the input of the call.
-func SpawnToolInput(data []byte) bool {
+// SpawnToolInput is whether a hook input, which may be cut short, is a launch of Codex.
+func SpawnToolInput(data []byte) bool { return isSpawnTool(cutToolName(data)) }
+
+// cutToolName is the tool_name of a hook input that may be cut short, or "": it reads the fields up to it, and
+// Codex writes it before the input of the call.
+func cutToolName(data []byte) string {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	if open, err := dec.Token(); err != nil || open != json.Delim('{') {
-		return false
+		return ""
 	}
 	for dec.More() {
 		key, err := dec.Token()
 		if err != nil {
-			return false
+			return ""
 		}
 		var value json.RawMessage
 		if err := dec.Decode(&value); err != nil {
-			return false
+			return ""
 		}
 		if key == "tool_name" {
-			return isSpawnTool(textOf(value))
+			return textOf(value)
 		}
 	}
-	return false
+	return ""
 }
