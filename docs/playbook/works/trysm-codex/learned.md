@@ -19,3 +19,8 @@
 - `SessionStart` runs at the first turn, not as the session opens, and a subagent runs `SubagentStart` in its place (reading of the source, U3a).
 - A compaction can be provoked in `codex-sim` with `-c model_auto_compact_token_limit=1000` and a long tool output; the script needs one more response, the summary (U3a).
 - `codex-sim` refuses a script with `config` lines once `codex plugin add` has written `config.toml`, so settings go through `codex_args` with `-c` (U3a).
+- busybox awk reads `\/` inside a bracket expression of a regex literal as two characters; a whitelist in awk goes in a string and is run under gawk, mawk and busybox (U3b).
+- tree-sitter-bash parses `unsetenv` as it does `unset`, so Codex compares no rule for the whole script (U3b).
+- In Codex 0.167.0 a hook of a v1 subagent gets the `session_id` of the parent, and its approval request the `threadId` of the child (U3b).
+- `record.json` of `codex-sim` has `approvals: null`, not an empty list, when Codex asked for none (U3b).
+- `field` of `lib.sh` gives an empty text with status 0 for a key that is missing, so a hook that has to block when it cannot read its input requires a text that is not empty (U3b).
