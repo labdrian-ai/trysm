@@ -7,6 +7,7 @@ package plugingen
 import (
 	"bytes"
 	"crypto/sha256"
+	_ "embed"
 	"errors"
 	"fmt"
 	"maps"
@@ -44,6 +45,21 @@ const (
 	pluginFolderNote = "\n`<plugin>` stands for the folder of the " + brand.Name + " plugin, two folders above the folder of this SKILL.md, whose path Codex gives; write that absolute path in its place in commands."
 	commandNote      = " `" + brand.Name + "` in a command is `<plugin>/bin/" + brand.Name + "`: Codex does not put it on the PATH."
 )
+
+// codexDelivery is what hooks/ask.sh of Codex does with a delivery, in the place of the question of Claude
+// Code, which a hook of Codex cannot ask (trysm-codex-15). Its @FORMS@ are CodexRuleForms.
+//
+//go:embed codex-ask.sh
+var codexDelivery string
+
+// ruleForms writes CodexRuleForms with each form between two quotes, and join between them.
+func ruleForms(quote, join string) string {
+	forms := make([]string, len(CodexRuleForms))
+	for i, form := range CodexRuleForms {
+		forms[i] = quote + strings.Join(form, " ") + quote
+	}
+	return strings.Join(forms, join)
+}
 
 // runsCommand finds the command in code, at the start of a span or of a line.
 var runsCommand = regexp.MustCompile("(?m)(?:`|^)" + brand.Name + " [a-z-]")
@@ -85,6 +101,7 @@ const (
 	codexProcedure  = "skills/procedure-learning/SKILL.md"
 	codexReading    = "skills/procedure-learning/references/reading.md"
 	codexContracts  = "skills/_shared/pre-sdd-contracts.md"
+	codexAsk        = "hooks/ask.sh"
 )
 
 var codexPassages = []codexPassage{
@@ -230,6 +247,19 @@ var codexPassages = []codexPassage{
 	{path: "hooks/lib.sh", old: "# project_dir: the folder the session works in. The input's \"cwd\" follows\n# Claude, while CLAUDE_PROJECT_DIR keeps the folder the session started in after\n# /cd (session-cwd-1), so it is used only when \"cwd\" is missing or no folder.\n",
 		new: "# project_dir: the folder the session works in: the input's \"cwd\", and the hook's\n# own, which is the session's, when \"cwd\" is missing or no folder.\n"},
 	{path: "hooks/lib.sh", old: "folder=${CLAUDE_PROJECT_DIR:-.}", new: "folder=."},
+	{path: "hooks/lib.sh", old: "comments, command substitutions, whose commands it reads too, and heredocs,\n# whose body it drops unless a shell reads it. It looks through the wrappers\n# Claude Code drops before matching a rule (permissions.md): timeout, time,\n# nice, nohup, stdbuf, command, builtin, noglob, and xargs; through env and\n# sudo; and into the command a shell runs, as in bash -c \"git push\". The \"if\" filters of hooks.json are best-effort:\n# Claude Code runs a hook for any command holding $(), backticks, or $VAR, so\n# each hook checks the command itself.\n",
+		new: "comments, command substitutions, whose commands it reads too, and heredocs,\n# whose body it drops unless a shell reads it. It looks through the wrappers\n# that run the command they are given: timeout, time, nice, nohup, stdbuf,\n# command, builtin, noglob, and xargs; through env and sudo; and into the command\n# a shell runs, as in bash -c \"git push\". Codex runs a hook on every shell\n# command, so each hook checks the command itself.\n"},
+	{path: "hooks/commit-check.sh", old: "# PreToolUse: for a git commit (an \"if\" filter of hooks.json matched, and the\n# command itself commits).\n", new: "# PreToolUse: for a git commit, a command that itself commits.\n"},
+	{path: "hooks/commit-check.sh", old: "as Claude often writes it", new: "as an agent often writes it"},
+	// A hook of Codex cannot ask: it denies, but for a plain delivery Codex asks for (trysm-codex-15).
+	{path: codexAsk, old: "# PreToolUse: asks before delivery (R14): a push, a pull request created or\n# merged, a release created, edited, deleted, or uploaded to, and a gh api call\n# that writes to an endpoint of pull requests, merges, or releases, or that\n# holds a GraphQL mutation (ask-gh-api-1). The \"if\" filters of hooks.json also\n# let through commands that hold $(), backticks, or $VAR, so this hook asks only\n# when the command itself delivers. When it cannot read the command, such as\n# when awk fails, it asks too (basics-23).\n# shellcheck disable=SC1091,SC2034 # lib.sh is sourced at run time and reads $command.\n",
+		new: "# PreToolUse: before delivery (R14): a push, a pull request created or merged, a\n# release created, edited, deleted, or uploaded to, and a gh api call that writes\n# to an endpoint of pull requests, merges, or releases, or that holds a GraphQL\n# mutation (ask-gh-api-1). A hook of Codex cannot ask, so it denies what\n# delivers, or what it cannot read (basics-23), and says nothing only of a plain\n# command whose deliveries each have a command rule, which makes Codex ask, in a\n# session that read the rules and can ask (" + brand.Name + "-codex-15). When it cannot read\n# its input, such as when awk fails, it blocks the call with status 2.\n# shellcheck disable=SC1091,SC2034,SC2154 # lib.sh is sourced at run time, sets $input and reads $command.\n"},
+	{path: codexAsk, old: "command=$(field command)\nreason='R14: push, pull requests, merges, and releases are the owner'\"'\"'s decisions. Confirm this one.'\n",
+		new: "command=$(field command) || { echo '" + brand.Name + ": the hook could not read its input, so this command is blocked.' >&2; exit 2; }\n"},
+	{path: codexAsk, old: "found=1\nfor words in 'git push' 'gh pr create' 'gh pr merge' 'gh release create' 'gh release edit' \\\n  'gh release delete' 'gh release delete-asset' 'gh release upload'; do\n",
+		new: "# delivers: succeeds when $command delivers; 1 when it does not; else it cannot be read.\ndelivers() {\nfound=1\nfor words in " + ruleForms("'", " ") + "; do\n"},
+	{path: codexAsk, old: "[ \"$found\" -eq 1 ] && exit 0\n", new: strings.Replace(codexDelivery, "@FORMS@", ruleForms("", "|"), 1),
+		tail: "dddff96c585d72c9f6f8deeceeab606f97f0e8ea559b7610c8016ab9376b683d"},
 	// Codex drops the stderr of a hook that fails, and shows the systemMessage of one that ends well.
 	{path: "hooks/fetch-engine.sh",
 		old: "# Exit 2 makes Claude Code show the message to the user; the session goes on.\nfail() {\n\tif [ -x \"$engine\" ]; then\n\t\techo \"" + brand.Name + ": $1; the engine that was there stays\" >&2\n\telse\n\t\techo \"" + brand.Name + ": $1; without the engine the hooks of " + brand.Name + " that run it do nothing\" >&2\n\tfi\n\texit 2\n}\n",

@@ -4,7 +4,7 @@
       {
         "hooks": [
           {
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask.sh\"",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask.sh\" || { echo 'trysm: the hook that judges a delivery failed, so this command is blocked.' >&2; exit 2; }",
             "type": "command"
           },
           {

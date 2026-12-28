@@ -1,10 +1,12 @@
 package plugingen_test
 
-// The session start of the plugin for Codex (trysm-codex-14): a script of its own, run here as the hook of
-// hooks/shell.json runs it, with a HOME, a CODEX_HOME and a data folder of the test.
+// The hooks in shell of the plugin for Codex that are its own, run here as hooks/shell.json runs them, with a
+// HOME, a CODEX_HOME and a data folder of the test: the session start (trysm-codex-14) and, below, the denial
+// of a delivery (trysm-codex-15).
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -16,6 +18,7 @@ import (
 	"time"
 
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/brand"
+	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/overlaytest"
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/plugingen"
 )
 
@@ -489,5 +492,372 @@ func TestTheCodexDownloadSaysWhyItFailedWhereCodexShowsIt(t *testing.T) {
 		if len(reply) != 1 || !strings.Contains(reply["systemMessage"], want) {
 			t.Errorf("reply %v does not say %q", reply, want)
 		}
+	}
+}
+
+// What each reason of a denial says, and no other does.
+const (
+	causeRules    = "no record of the command rules"
+	causeNever    = "approval policy is `never`"
+	causeNotPlain = "asks only for a plain command"
+)
+
+// askCommand is the command of hooks/shell.json that runs ask.sh.
+func askCommand(t *testing.T) string {
+	t.Helper()
+	var file struct {
+		Hooks map[string][]struct{ Hooks []struct{ Command string } }
+	}
+	if err := json.Unmarshal(codexPlanned(t)["hooks/shell.json"].Content, &file); err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range file.Hooks["PreToolUse"] {
+		for _, hook := range entry.Hooks {
+			if strings.Contains(hook.Command, "/hooks/ask.sh") {
+				return hook.Command
+			}
+		}
+	}
+	t.Fatal("no command of shell.json runs ask.sh")
+	return ""
+}
+
+type askRun struct {
+	stdout, stderr string
+	status         int
+}
+
+// run gives the hook input, as Codex writes it, on stdin.
+func (c *codexInstall) run(command, input string, env []string) askRun {
+	c.t.Helper()
+	cmd := exec.Command("sh", "-c", command)
+	cmd.Dir = c.subfolder
+	cmd.Env = env
+	cmd.Stdin = strings.NewReader(input)
+	var stdout, stderr strings.Builder
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	err := cmd.Run()
+	var exit *exec.ExitError
+	if err != nil && !errors.As(err, &exit) {
+		c.t.Fatal(err)
+	}
+	return askRun{stdout.String(), stderr.String(), cmd.ProcessState.ExitCode()}
+}
+
+// askInput is the input of the hook, with escaped as the command, already written as JSON writes it.
+func askInput(mode, escaped string) string {
+	return `{"session_id":"s-1","cwd":"/nowhere","hook_event_name":"PreToolUse","permission_mode":"` + mode +
+		`","tool_name":"Bash","tool_input":{"command":"` + escaped + `"}}`
+}
+
+func jsonEscaped(t *testing.T, command string) string {
+	t.Helper()
+	var b strings.Builder
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(command); err != nil {
+		t.Fatal(err)
+	}
+	return strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(b.String()), `"`), `"`)
+}
+
+// ask is the cause the hook denies the command with, "" when it says nothing.
+func (c *codexInstall) ask(command, mode, escaped string) string {
+	c.t.Helper()
+	r := c.run(command, askInput(mode, escaped), c.env())
+	if r.status != 0 || r.stderr != "" {
+		c.t.Fatalf("%q: exit %d, stderr %q", escaped, r.status, r.stderr)
+	}
+	if r.stdout == "" {
+		return ""
+	}
+	var reply struct {
+		HookSpecificOutput struct{ HookEventName, PermissionDecision, PermissionDecisionReason string }
+	}
+	if err := json.Unmarshal([]byte(r.stdout), &reply); err != nil {
+		c.t.Fatalf("%q: not JSON: %v: %q", escaped, err, r.stdout)
+	}
+	out := reply.HookSpecificOutput
+	if out.HookEventName != "PreToolUse" || out.PermissionDecision != "deny" {
+		c.t.Fatalf("%q: %q", escaped, r.stdout)
+	}
+	var causes []string
+	for _, cause := range []string{causeRules, causeNever, causeNotPlain} {
+		if strings.Contains(out.PermissionDecisionReason, cause) {
+			causes = append(causes, cause)
+		}
+	}
+	if len(causes) != 1 {
+		c.t.Fatalf("%q: the reason names %v: %q", escaped, causes, out.PermissionDecisionReason)
+	}
+	return causes[0]
+}
+
+// setRecord writes state as the record of the session s-1, or removes it.
+func (c *codexInstall) setRecord(state string) {
+	c.t.Helper()
+	path := filepath.Join(c.data, "command-rules", "s-1")
+	if err := os.RemoveAll(path); err != nil {
+		c.t.Fatal(err)
+	}
+	if state != "" {
+		writeFile(c.t, path, state)
+	}
+}
+
+// claudeForms are the forms the detection of the shell hook is tested on in testdata/hooks_test.sh, escaped as
+// JSON: those that deliver and those that do not.
+func claudeForms(t *testing.T) (delivering, silent []string) {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(overlaytest.RepoRoot(t), "engine", "plugingen", "testdata", "hooks_test.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(string(data), "\n")
+	start := slices.IndexFunc(lines, func(l string) bool { return strings.HasPrefix(l, "ask() {") })
+	end := slices.IndexFunc(lines, func(l string) bool { return strings.HasPrefix(l, "# When the hook cannot read") })
+	if start < 0 || end < start {
+		t.Fatal("hooks_test.sh has no lists of ask.sh")
+	}
+	for i := start + 1; i < end; i++ {
+		line := lines[i]
+		switch {
+		case strings.HasPrefix(line, "for c in "):
+			// The words of a for loop, which sh itself reads, unquoted.
+			list := strings.TrimPrefix(line, "for c in ")
+			for !strings.HasSuffix(list, "; do") {
+				i++
+				list += "\n" + lines[i]
+			}
+			out, err := exec.Command("sh", "-c", `printf '%s\0' `+strings.TrimSuffix(list, "; do")).Output()
+			if err != nil {
+				t.Fatal(err)
+			}
+			words := strings.Split(strings.TrimSuffix(string(out), "\x00"), "\x00")
+			if strings.HasPrefix(lines[i+1], "  case ") {
+				delivering = append(delivering, words...)
+			} else {
+				silent = append(silent, words...)
+			}
+		case strings.HasSuffix(line, "<<'CASES'"):
+			to := &silent
+			if strings.HasPrefix(lines[i-1], "  case ") {
+				to = &delivering
+			}
+			for i++; lines[i] != "CASES"; i++ {
+				*to = append(*to, lines[i])
+			}
+		}
+	}
+	if len(delivering) < 100 || len(silent) < 50 {
+		t.Fatalf("%d delivering and %d silent forms", len(delivering), len(silent))
+	}
+	return delivering, silent
+}
+
+func TestTheCodexHookDeniesEveryDeliveringFormThatIsNotPlain(t *testing.T) {
+	delivering, silent := claudeForms(t)
+	c := newCodexInstall(t)
+	hook := askCommand(t)
+	var passed []string
+	for _, escaped := range delivering {
+		c.setRecord("absent\n")
+		if got := c.ask(hook, "default", escaped); got != causeRules {
+			t.Errorf("no rules, %q: %q", escaped, got)
+		}
+		c.setRecord("present\n")
+		switch got := c.ask(hook, "default", escaped); got {
+		case "":
+			passed = append(passed, escaped)
+		case causeNotPlain:
+		default:
+			t.Errorf("with rules, %q: %q", escaped, got)
+		}
+	}
+	want := []string{`git push origin main`, `cd x && git push`, `gh pr create --fill`, `gh release create v1`,
+		`echo hi\ngit push`, `gh release upload v1 a.tgz`}
+	if !slices.Equal(passed, want) {
+		t.Errorf("with rules these pass:\n%q\nwant\n%q", passed, want)
+	}
+	for _, escaped := range silent {
+		for _, record := range []string{"absent\n", "present\n"} {
+			c.setRecord(record)
+			if got := c.ask(hook, "default", escaped); got != "" {
+				t.Errorf("record %q, %q: %q", record, escaped, got)
+			}
+		}
+	}
+}
+
+func TestTheCodexHookLetsAPlainDeliveryThroughOnlyWithRulesAndAnApprovalPolicyThatAsks(t *testing.T) {
+	c := newCodexInstall(t)
+	hook := askCommand(t)
+	plain := []string{
+		"git push", "git push origin main", "git push -u origin HEAD:main", "git 'push' origin \"main\"",
+		"git pu\"sh\" origin", "git push origin main;", "git status --short && git push origin main",
+		"git fetch || git push", "git add -A; git commit -m 'a $x `y` \\z > f # no'; git push",
+		"git commit -m \"line one\nline two (x) # & ; | > \" && git push", "cd sub/folder\ngit push\n",
+		"git push origin main | tail -n 1", "git push &&\ngh pr create --fill |\n cat", "\n\ngh pr merge 3 --squash\n\n",
+		"gh pr create --title='A title' --body-file /tmp/body.md", "gh release create v1.2.0 --notes 'ñ é'",
+		"gh release edit v1 --draft=false", "gh release delete v1 --yes", "gh release delete-asset v1 a.tgz",
+		"gh release upload v1 a.tgz b,c@d+e%f", "gh pr view 1; git push", "git log --format=%H && git push",
+	}
+	for _, command := range plain {
+		escaped := jsonEscaped(t, command)
+		for _, s := range []struct{ record, mode, want string }{
+			{"present\n", "default", ""},
+			{"present\n", "bypassPermissions", causeNever},
+			{"", "default", causeRules},
+			{"absent\n", "default", causeRules},
+			{"garbage\n", "default", causeRules},
+			{"present\nabsent\n", "default", causeRules},
+			{"absent\n", "bypassPermissions", causeRules},
+		} {
+			c.setRecord(s.record)
+			if got := c.ask(hook, s.mode, escaped); got != s.want {
+				t.Errorf("record %q, %s, %q: %q, want %q", s.record, s.mode, command, got, s.want)
+			}
+		}
+	}
+}
+
+// What the grammar does not know to be plain is denied, though the rules are there.
+func TestTheCodexHookDeniesWhatItsGrammarDoesNotKnow(t *testing.T) {
+	c := newCodexInstall(t)
+	hook := askCommand(t)
+	c.setRecord("present\n")
+	for _, command := range []string{
+		"git -C dir push", "git push > push.log", "git push 2>&1", "git push < in", "B=main; git push origin $B",
+		"git push origin $(git branch --show-current)", "git push origin `git branch --show-current`",
+		"git push origin \"$B\"", "git push origin \"`x`\"", "git push origin \"a\\b\"", "git push origin a\\ b",
+		"git push origin m*", "git push origin ma?n", "git push origin [m]ain", "git push origin {a,b}",
+		"git push origin HEAD~1", "git push origin ^a", "git push origin =a", "git push origin ma=in {",
+		"git push origin ñ", "git push # done", "git push &", "git push & git push", "git push |& cat",
+		"git push;;", "; git push", "git push\n&& ls", "git push &&", "git push ||", "git push |", "git push; ;",
+		"git push 'unclosed", "git push \"unclosed", "FOO=1 git push", "FOO=1; git push", "ls; FOO+=1; git push",
+		"'git' push", "\"git\" push", "gi't' push", "if true; then git push; fi", "for x in a; do git push; done",
+		"while true; do git push; done", "export A; git push", "unset A; git push", "declare -a x; git push",
+		"local x; git push", "unsetenv x; git push", "readonly x; git push", "typeset x; git push", "time git push", "! git push",
+		"{ git push; }", "(git push)", "[ -d x ] && git push", "[[ -d x ]] && git push", "function f; git push",
+		"select x in a; do git push; done", "case x in a) git push;; esac",
+		"git push\r\n", "git push x\x01", "git push x\x0c", "git push x\x08",
+		"cat <<EOF\nx\nEOF\ngit push", "git push <<< x",
+		"git --no-pager push", "git -c a=b push", "/usr/bin/git push", "env git push", "bash -c 'git push'",
+		"git push && git -C dir push", "ls | xargs git push", "gh -R o/r pr merge 3", "gh pr --repo o/r merge 3",
+		"gh api -X PUT repos/o/r/pulls/5/merge", "git push; gh api repos/o/r/pulls -f title=x",
+	} {
+		if got := c.ask(hook, "default", jsonEscaped(t, command)); got != causeNotPlain {
+			t.Errorf("%q: %q, want the denial of what is not plain", command, got)
+		}
+	}
+}
+
+// Every form of the list, which U5 writes command rules from, passes as it is.
+func TestTheCodexHookKnowsEveryFormOfTheListOfRules(t *testing.T) {
+	want := []string{"git push", "gh pr create", "gh pr merge", "gh release create", "gh release edit",
+		"gh release delete", "gh release delete-asset", "gh release upload"}
+	var got []string
+	for _, form := range plugingen.CodexRuleForms {
+		got = append(got, strings.Join(form, " "))
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("the forms are %q, want %q", got, want)
+	}
+	c := newCodexInstall(t)
+	hook := askCommand(t)
+	c.setRecord("present\n")
+	for _, form := range got {
+		if cause := c.ask(hook, "default", form+" x"); cause != "" {
+			t.Errorf("%q: %q", form, cause)
+		}
+		c.setRecord("")
+		if cause := c.ask(hook, "default", form+" x"); cause != causeRules {
+			t.Errorf("%q with no record: %q", form, cause)
+		}
+		c.setRecord("present\n")
+	}
+}
+
+// Codex lets a call go on when a hook ends with anything but 0 or 2, so a hook that fails ends with 2 and a
+// text on stderr.
+func TestTheCodexHookBlocksTheCallWhenItFails(t *testing.T) {
+	tool := func(t *testing.T, dir, name string) {
+		t.Helper()
+		path, err := exec.LookPath(name)
+		if err != nil {
+			t.Skipf("no %s on PATH", name)
+		}
+		if err := os.Symlink(path, filepath.Join(dir, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	withPath := func(c *codexInstall, dir string) []string {
+		return append(c.env(), "PATH="+dir)
+	}
+	remove := func(t *testing.T, c *codexInstall, rel string) []string {
+		t.Helper()
+		if err := os.Remove(filepath.Join(c.root, rel)); err != nil {
+			t.Fatal(err)
+		}
+		return c.env()
+	}
+	for name, breaks := range map[string]func(t *testing.T, c *codexInstall) []string{
+		"awk is missing": func(t *testing.T, c *codexInstall) []string {
+			dir := t.TempDir()
+			tool(t, dir, "sh")
+			tool(t, dir, "cat")
+			return withPath(c, dir)
+		},
+		"awk fails": func(t *testing.T, c *codexInstall) []string {
+			dir := t.TempDir()
+			tool(t, dir, "sh")
+			tool(t, dir, "cat")
+			if err := os.WriteFile(filepath.Join(dir, "awk"), []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			return withPath(c, dir)
+		},
+		"lib.sh is missing": func(t *testing.T, c *codexInstall) []string { return remove(t, c, "hooks/lib.sh") },
+		"lib.sh is empty": func(t *testing.T, c *codexInstall) []string {
+			writeFile(t, filepath.Join(c.root, "hooks", "lib.sh"), "")
+			return c.env()
+		},
+		"ask.sh is missing": func(t *testing.T, c *codexInstall) []string { return remove(t, c, "hooks/ask.sh") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := newCodexInstall(t)
+			c.setRecord("present\n")
+			env := breaks(t, c)
+
+			r := c.run(askCommand(t), askInput("default", "git -C dir push"), env)
+
+			denied := r.status == 0 && strings.Contains(r.stdout, `"permissionDecision":"deny"`)
+			blocked := r.status == 2 && strings.TrimSpace(r.stderr) != ""
+			if !denied && !blocked {
+				t.Errorf("the call goes on: exit %d, stdout %q, stderr %q", r.status, r.stdout, r.stderr)
+			}
+		})
+	}
+}
+
+// An awk that reads the input and fails on the command leaves a command the hook cannot read.
+func TestTheCodexHookDeniesACommandItsDetectionCannotRead(t *testing.T) {
+	c := newCodexInstall(t)
+	c.setRecord("present\n")
+	awk, err := exec.LookPath("awk")
+	if err != nil {
+		t.Skip("no awk on PATH")
+	}
+	dir := t.TempDir()
+	// The detection is the awk that gets the variable want.
+	stub := "#!/bin/sh\ncase \"$*\" in *want=*) exit 2 ;; esac\nexec '" + awk + "' \"$@\"\n"
+	if err := os.WriteFile(filepath.Join(dir, "awk"), []byte(stub), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	r := c.run(askCommand(t), askInput("default", "ls"), append(c.env(), "PATH="+dir+":"+os.Getenv("PATH")))
+
+	if r.status != 0 || !strings.Contains(r.stdout, `"permissionDecision":"deny"`) {
+		t.Errorf("exit %d, stdout %q, stderr %q", r.status, r.stdout, r.stderr)
 	}
 }
