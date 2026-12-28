@@ -150,7 +150,7 @@ jobs:
         with:
           go-version-file: engine/go.mod
 
-      # plugins/trysm is written by engine/plugingen from the skills, agents, output style and hooks.
+      # plugins/trysm and plugins/trysm-codex are written by engine/plugingen from the skills, agents, output style and hooks.
       # This fails when a committed file differs from what the generator writes.
       - name: Check the generated plugin
         working-directory: engine

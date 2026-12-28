@@ -35,7 +35,7 @@ Use when a change touches how trysm ships as a Claude Code plugin: the plugin la
 
 1. Read `references/plugin-facts.md`.
 2. Make the change in the plugin layout it describes.
-3. After a change to a shipped source, run `OVERLAY_DIR=<repo-root> go run ./cmd/ plugin-generate` in `engine/`; never edit `plugins/trysm/` outside `.claude-plugin/`.
+3. After a change to a shipped source, run `OVERLAY_DIR=<repo-root> go run ./cmd/ plugin-generate` in `engine/`; it writes `plugins/trysm/` and `plugins/trysm-codex/`, the plugin for Codex; never edit the first outside `.claude-plugin/` or the second outside `.codex-plugin/`.
 4. Run `claude plugin validate` on `plugins/trysm`, then on the repository root.
 5. Load it for one session with `claude --plugin-dir plugins/trysm` and check the changed component works.
 6. Fix every error and warning before the commit, but the two that stay: no `version` on `main` (the release writes it) and `bin/` (only claude.ai refuses it).
