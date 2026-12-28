@@ -36,3 +36,7 @@
 - In `codex-sim` the notice of the end of a v1 child can reach the parent after its last scripted answer and ask the model once more: script a spare answer and accept only the failure that says it was not used (U5a).
 - An agent file of Codex 0.167.0 with an unknown key is refused with a warning, while `sandbox_mode` is accepted and ignored (U5a; the second, reading of the source).
 - `engine/architecture_retired_targets_test.go` refuses the word Codex in a Go file of the engine that is not in its list, so a new file that serves Codex needs an entry there (U5a).
+- The `CODEX_HOME` of a check is under `/tmp`, which the sandbox of Codex can write: set `sandbox_workspace_write.exclude_slash_tmp` and `exclude_tmpdir_env_var` in the thread's config, or a command run outside the sandbox proves nothing (U5b).
+- Codex 0.167.0 refuses `sandbox_permissions: "require_escalated"` before asking when the approval policy is `never`, so a skill that needs it gives the user the command (reading of the source, U5b).
+- In a POSIX script a helper called inside `$(...)` cannot stop the run, and a pipeline gives only its last status: a function that sets a variable avoids both (U5b).
+- A test that puts a failing `cat` or `mv` on the `PATH` does not reach them under busybox `sh`, which runs its own (U5b).
