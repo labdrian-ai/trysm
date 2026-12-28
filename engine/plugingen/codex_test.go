@@ -310,15 +310,17 @@ func TestTheCodexAuditorKeepsItsAttributionAsAComment(t *testing.T) {
 // The texts of the agents say what holds in Codex.
 func TestTheTextsOfTheCodexAgentsSayWhatHoldsInCodex(t *testing.T) {
 	files := codexPlanned(t)
-	stop := "When your brief does not hold exactly one line `" + workspec.SpecLine + "` (`<wiki>` is `docs/playbook` or `docs/trysm`, " +
-		"the folder of the project's wiki) that cites a row of the `## Units` table of that spec, do no work: change nothing " +
-		"and return the envelope with status `blocked`, saying that the brief needs that line. A launch that fixes confirmed " +
-		"ledger ids needs it too."
+	stop := "Your brief needs exactly one line `" + workspec.SpecLine + "`: the path, which may be absolute, ends so, with `<wiki>` " +
+		"`docs/playbook` or `docs/trysm`, the folder of the project's wiki, and more units may follow, each after `, `. Each " +
+		"unit cited must be exactly one row of the `## Units` table of that spec. Otherwise do no work: change nothing and " +
+		"return the envelope with status `blocked`, saying that the brief needs that line. A launch that fixes confirmed ledger " +
+		"ids needs it too."
 	for _, c := range []struct {
 		name      string
 		has, lack []string
 	}{
-		{"auditor", []string{"You explore the wiki for the audit. The brief gives the steps to follow", "Use it from the skill `audit`, to check the wiki against the code"},
+		{"auditor", []string{"You explore the wiki for the audit. The brief gives the steps to follow", "Use it from the skill `audit`, to check the wiki against the code",
+			"List the files with a command first, since the brief gives patterns such as `<wiki>/*.md` and not their paths, and give the command that reads only quoted paths that an earlier result listed, never a guessed one"},
 			[]string{"setup", "the tools", "the number or the limit", "server", "Read tool"}},
 		{"builder", []string{stop, "Before your first change, read the skill `$trysm:test-first` and follow it"}, nil},
 		{"reviewer", []string{"Never edit or delegate, and run only commands that read.", "the project rules to check come in the brief.",

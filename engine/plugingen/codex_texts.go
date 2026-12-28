@@ -109,11 +109,12 @@ const (
 	codexVerifier   = "agents/verifier.md"
 )
 
-// codexBuilderStop asks of a brief what the guard does (engine/workspec): the line that hooks/builder-mode.md
-// and the warning of the guard name, also to fix ledger ids, for which the guard has no other case.
-const codexBuilderStop = "When your brief does not hold exactly one line `" + workspec.SpecLine + "` (`<wiki>` is `" + brand.OldWikiDir + "` or `" +
-	brand.WikiDir + "`, the folder of the project's wiki) that cites a row of the `## Units` table of that spec, do no work: change nothing " +
-	"and return the envelope with status `blocked`, saying that the brief needs that line. A launch that fixes confirmed ledger ids needs it too."
+// codexBuilderStop asks of a brief what the guard does (engine/workspec, ParseCitation, documentShape and
+// Decide), also to fix ledger ids, for which the guard has no other case.
+const codexBuilderStop = "Your brief needs exactly one line `" + workspec.SpecLine + "`: the path, which may be absolute, ends so, with `<wiki>` `" +
+	brand.OldWikiDir + "` or `" + brand.WikiDir + "`, the folder of the project's wiki, and more units may follow, each after `, `. Each unit " +
+	"cited must be exactly one row of the `## Units` table of that spec. Otherwise do no work: change nothing and return the envelope with " +
+	"status `blocked`, saying that the brief needs that line. A launch that fixes confirmed ledger ids needs it too."
 
 var codexPassages = []codexPassage{
 	{path: "rules.md", old: "in `~/.claude/CLAUDE.md` and a project's own rules, in its `CLAUDE.md` or `.claude/rules/`, add to these and win over them; the hooks that ask before heavy actions ask anyway.",
@@ -288,7 +289,7 @@ var codexPassages = []codexPassage{
 		new: "You explore the wiki for the audit. The brief gives the steps to follow and the format of the findings."},
 	{path: codexAuditor, old: "Read the files of your part with ONE command", new: "Read the files with ONE command"},
 	{path: codexAuditor, old: "read the whole part before you check anything. List files with the Glob tool and give the command only quoted paths that Glob or an earlier result listed",
-		new: "read them all before you check anything. Give the command only quoted paths that an earlier result listed"},
+		new: "read them all before you check anything. List the files with a command first, since the brief gives patterns such as `<wiki>/*.md` and not their paths, and give the command that reads only quoted paths that an earlier result listed"},
 	{path: codexAuditor, old: "read what it did not print with the Read tool. Check statements against the code with one Grep tool call of several",
 		new: "print the rest with another command. Check statements against the code with one search command of several"},
 	{path: codexAuditor, old: "such as a limit passed, a definition missing, or a server that does not connect, gives its quote with file and line, and the number or the limit.",

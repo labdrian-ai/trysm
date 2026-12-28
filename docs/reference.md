@@ -780,10 +780,11 @@ engine plugin-generate [--check]
     Its manifest is `.codex-plugin/plugin.json`,
     written by hand like that of the other plugin, and names two hooks files that the generator writes: `hooks/shell.json`,
     for the hooks that run a shell script or print a file, and `hooks/engine.json`, for those that run the engine. It leaves
-    out the agents, the output style, the skills `permissions`, `presets` and `update`, `skills/_shared/SKILL.md`, the hooks
+    out the output style, the skills `permissions`, `presets` and `update`, `skills/_shared/SKILL.md`, the hooks
     on `Skill`, `Read` and `AskUserQuestion`, `hooks/capture.sh`, and the scripts that served only what is cut
     (`presets.sh`, `settings-write.sh`, `startup-context.sh`, `import-dialogs.sh`, `dialog-table.sh` and `redact.sed`); a
-    hook has no `if` and no `onFailure`, and a script is one entry. `audit` keeps the wiki part and the first run, and
+    hook has no `if` and no `onFailure`, and a script is one entry. It has no `agents/`, since a plugin of Codex cannot
+    carry agents: it holds them as files of Codex under `setup/`. `audit` keeps the wiki part and the first run, and
     `audit-learning` the reading of the works.
     Under `setup/` it writes what a plugin of Codex cannot carry, which nothing installs yet:
     `setup/agents/trysm-<name>.toml` for each of the agents `auditor`, `builder`, `reviewer`, `sweeper` and `verifier`,
