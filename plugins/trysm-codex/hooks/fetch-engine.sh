@@ -11,14 +11,17 @@ data=${CLAUDE_PLUGIN_DATA:?}
 
 engine=$data/bin/trysm
 
-# Exit 2 makes Claude Code show the message to the user; the session goes on.
+# Codex shows the user nothing that a hook which fails wrote, and shows the systemMessage of one that ends
+# well, so the failure is said there and the session goes on.
 fail() {
 	if [ -x "$engine" ]; then
-		echo "trysm: $1; the engine that was there stays" >&2
+		message="trysm: $1; the engine that was there stays"
 	else
-		echo "trysm: $1; without the engine the hooks of trysm that run it do nothing" >&2
+		message="trysm: $1; without the engine the hooks of trysm that run it do nothing"
 	fi
-	exit 2
+	# The paths and addresses of a message are written as a JSON string takes them.
+	printf '{"systemMessage":"%s"}\n' "$(printf '%s' "$message" | tr '[:cntrl:]' ' ' | sed 's/[\\"]/\\&/g')"
+	exit 0
 }
 
 system=$(uname -s)

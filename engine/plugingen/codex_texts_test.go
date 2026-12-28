@@ -204,7 +204,7 @@ func committedCodex(t *testing.T) map[string]string {
 
 const (
 	hookVariable = "Codex sets it for a hook of a plugin"
-	u3           = "a hook in shell, whose paths, messages and options the unit U3 of trysm-codex changes"
+	u3b          = "what reads a command in shell, which the unit U3b of trysm-codex changes"
 	u4           = "a hook of the engine, which the unit U4 of trysm-codex changes"
 	look         = "the name of the design look the contract forbids, not the agent"
 )
@@ -237,13 +237,8 @@ var namesAllowed = join(
 	each("hooks/shell.json", hookVariable, "CLAUDE_PLUGIN_ROOT"),
 	each("hooks/engine.json", hookVariable, "CLAUDE_PLUGIN_ROOT", "CLAUDE_PLUGIN_DATA"),
 	// The rest of the hooks in shell and of the engine's, left as they are.
-	each("hooks/commit-check.sh", u3, "Claude"),
-	each("hooks/fetch-engine.sh", u3, "Claude"),
-	each("hooks/lib.sh", u3, "Claude", "CLAUDE_PROJECT_DIR"),
-	each("hooks/session-start.sh", u3, "Claude", "CLAUDE.md", "CLAUDE.local.md", ".claude", "CLAUDE_CONFIG_DIR",
-		"CLAUDE_PLUGIN_OPTION_LANGUAGE", "CLAUDE_PLUGIN_OPTION_CLEAN_SESSIONS", "CLAUDE_PLUGIN_OPTION_BUILDER_QUESTIONS",
-		"AskUserQuestion", "/config", "settings.json", "SendMessage"),
-	each("hooks/shell.json", u3, "CLAUDE.md", "CLAUDE.local.md", ".claude", "CLAUDE_CONFIG_DIR", "CLAUDE_PROJECT_DIR"),
+	each("hooks/commit-check.sh", u3b, "Claude"),
+	each("hooks/lib.sh", u3b, "Claude"),
 	each("hooks/engine.json", u4, "CLAUDE_PROJECT_DIR", "subagent_type", "trysm:builder"),
 	each("skills/anti-generic-design/SKILL.md", look, "Claude/SaaS look"),
 	each("skills/anti-generic-design/references/example-output.md", look, "Claude/SaaS look"),

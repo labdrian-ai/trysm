@@ -2,6 +2,7 @@ package settings
 
 import (
 	"encoding/json"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -37,6 +38,13 @@ func byEvent(t *testing.T, hooks map[string][]hookEntry) map[string][]string {
 	return out
 }
 
+// The two commands that read a file of the user read in Codex that of CODEX_HOME, and the build mode is read
+// by the script of the session start, so that the two agree (trysm-codex-12, -14).
+var codexOwnCommands = map[string]string{
+	` grep -qsF -f "${CLAUDE_PLUGIN_ROOT}/hooks/ask-first.md" "${CODEX_HOME:-$HOME/.codex}/AGENTS.md" || cat "${CLAUDE_PLUGIN_ROOT}/hooks/ask-first.md"`: "/hooks/ask-first.md",
+	` [ "$(sh "${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh" build-mode)" = builder ] && cat "${CLAUDE_PLUGIN_ROOT}/hooks/builder-mode.md" || true`:      "/hooks/builder-mode.md",
+}
+
 // The hooks of the plugin for Codex are those of the Claude Code plugin, split by what they run, less the
 // ones on tools Codex has not and with one entry per script (trysm-codex-10).
 func TestCodexHooksAreThoseOfTheClaudePluginSplitByWhatTheyRun(t *testing.T) {
@@ -58,6 +66,11 @@ func TestCodexHooksAreThoseOfTheClaudePluginSplitByWhatTheyRun(t *testing.T) {
 			to := wantShell
 			if strings.Contains(line, wantEngine) {
 				to = wantEngineHooks
+			}
+			for command, file := range codexOwnCommands {
+				if strings.Contains(line, file) {
+					line = command
+				}
 			}
 			if !slices.Contains(to[event], line) {
 				to[event] = append(to[event], line)
@@ -101,5 +114,21 @@ func TestCodexHooksAreThoseOfTheClaudePluginSplitByWhatTheyRun(t *testing.T) {
 	}
 	if strings.Contains(string(shell), "capture.sh") {
 		t.Error("capture.sh is run")
+	}
+	// The session start alone sets how much of its output Codex gives the model.
+	limits := map[string]any{}
+	for _, data := range [][]byte{shell, engine} {
+		for _, entries := range hookFile(t, data) {
+			for _, entry := range entries {
+				for _, hook := range entry.Hooks {
+					if limit, ok := hook["additionalContextLimit"]; ok {
+						limits[hook["command"].(string)] = limit
+					}
+				}
+			}
+		}
+	}
+	if want := map[string]any{`sh "${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh"`: float64(8000)}; !reflect.DeepEqual(limits, want) {
+		t.Errorf("limits = %v, want %v", limits, want)
 	}
 }

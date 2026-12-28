@@ -76,7 +76,7 @@ func TestTheCodexPluginHoldsTheFilesOfTheClaudePluginButThoseCodexCannotUse(t *t
 		changed := func(w plugingen.CodexWord) bool {
 			return (w.Path == "" || w.Path == path) && strings.Contains(string(of.Content), w.Old)
 		}
-		if !shared || path == "hooks/fetch-engine.sh" || passages[path] ||
+		if !shared || path == "hooks/fetch-engine.sh" || path == "hooks/session-start.sh" || passages[path] ||
 			(path == "rules.md" || strings.HasPrefix(path, "skills/")) && slices.ContainsFunc(words, changed) {
 			continue
 		}
@@ -89,7 +89,7 @@ func TestTheCodexPluginHoldsTheFilesOfTheClaudePluginButThoseCodexCannotUse(t *t
 		}
 		same[path] = true
 	}
-	for _, path := range []string{"LICENSE", "hooks/session-start.sh", "scripts/wiki-dir.sh", "skills/go-testing/SKILL.md",
+	for _, path := range []string{"LICENSE", "scripts/wiki-dir.sh", "skills/go-testing/SKILL.md",
 		"skills/_shared/actuals-record.schema.json", "skills/_shared/entry-contract.schema.json"} {
 		if !same[path] {
 			t.Errorf("%s was not compared", path)
@@ -102,16 +102,25 @@ func TestTheCodexPluginHoldsTheFilesOfTheClaudePluginButThoseCodexCannotUse(t *t
 	}
 }
 
-// The download of the engine reads the release file beside the manifest of its own plugin, and is otherwise
-// that of the Claude Code plugin.
+// The download of the engine reads the release file beside the manifest of its own plugin, says its failures
+// where Codex shows them, and is otherwise that of the Claude Code plugin.
 func TestTheCodexDownloadReadsTheReleaseFileOfItsManifest(t *testing.T) {
 	const script = "hooks/fetch-engine.sh"
 	got, claude := codexPlanned(t)[script], planned(t)[script]
 	if !strings.Contains(string(got.Content), "release=${CLAUDE_PLUGIN_ROOT:?}/.codex-plugin/engine.release\n") {
 		t.Errorf("%s does not read .codex-plugin/engine.release", script)
 	}
-	if want := strings.ReplaceAll(string(claude.Content), ".claude-plugin/", ".codex-plugin/"); string(got.Content) != want || !got.Executable {
-		t.Errorf("%s differs in more than the folder of the release file, or is no program (%v)", script, got.Executable)
+	// But for the function that says a failure, with the comment above it.
+	failure := regexp.MustCompile(`(?ms)^# [^\n]*\n(?:# [^\n]*\n)*fail\(\) \{\n.*?^\}\n`)
+	cut := func(s string) string {
+		if n := len(failure.FindAllString(s, -1)); n != 1 {
+			t.Errorf("%s: %d functions fail", script, n)
+		}
+		return failure.ReplaceAllString(s, "")
+	}
+	want := strings.ReplaceAll(string(claude.Content), ".claude-plugin/", ".codex-plugin/")
+	if cut(string(got.Content)) != cut(want) || !got.Executable {
+		t.Errorf("%s differs in more than the folder of the release file and the failure, or is no program (%v)", script, got.Executable)
 	}
 }
 

@@ -8,6 +8,35 @@ package settings
 // codexAbsentMatchers are the matchers of the entries whose hooks never run in Codex.
 var codexAbsentMatchers = map[string]bool{"Skill|Read": true, "AskUserQuestion": true}
 
+// codexSessionStartLimit is how many tokens of the output of the session start Codex gives the model, 2,500 by
+// default: over the rules, the largest README the script prints and the folder of the plugin, with margin
+// (trysm-codex-14). Codex counts 4 bytes a token.
+const codexSessionStartLimit = 8000
+
+// codexAskFirstCommand is pluginAskFirstCommand with the file Codex loads for the user.
+func codexAskFirstCommand() string {
+	file := `"` + pluginRoot + "/" + PluginAskFirstFile + `"`
+	return `grep -qsF -f ` + file + ` "${CODEX_HOME:-$HOME/.codex}/AGENTS.md" || cat ` + file
+}
+
+// codexBuilderModeCommand is pluginBuilderModeCommand with the mode as the session start of Codex reads it.
+func codexBuilderModeCommand() string {
+	return `[ "$(sh "` + pluginShellHookDir + `session-start.sh" build-mode)" = builder ] && cat "` + pluginRoot + "/" + PluginBuilderModeFile + `" || true`
+}
+
+// ownForCodex makes of hook, one of the Claude Code plugin, the one of the plugin for Codex, where the two
+// differ in more than the fields Codex does not read.
+func ownForCodex(hook map[string]interface{}) {
+	switch commandOf(hook) {
+	case pluginAskFirstCommand():
+		hook["command"] = codexAskFirstCommand()
+	case pluginBuilderModeCommand():
+		hook["command"] = codexBuilderModeCommand()
+	case commandOf(shellHook("session-start.sh", "", false)):
+		hook["additionalContextLimit"] = codexSessionStartLimit
+	}
+}
+
 // forCodex is hooks as Codex can run them: no entry on a tool it has not, no field it does not read, and one
 // hook in an entry for each command, where Claude Code has one for each filter. It changes hooks.
 func forCodex(hooks map[string][]interface{}) map[string][]interface{} {
@@ -26,6 +55,7 @@ func forCodex(hooks map[string][]interface{}) map[string][]interface{} {
 					seen[command] = true
 					delete(hook, "if")
 					delete(hook, "onFailure")
+					ownForCodex(hook)
 					kept = append(kept, hook)
 				}
 			}

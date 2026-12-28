@@ -226,6 +226,14 @@ var codexPassages = []codexPassage{
 
 	{path: "bin/" + brand.Name, old: ", which Claude Code puts on the PATH of its Bash tool. It runs\n# the engine", new: ". It runs\n# the engine"},
 	{path: "bin/" + brand.Name, old: "<config>/plugins/cache/", new: "<CODEX_HOME>/plugins/cache/"},
+	// Codex sets no variable for the folder a session started in; the input of a hook always has "cwd".
+	{path: "hooks/lib.sh", old: "# project_dir: the folder the session works in. The input's \"cwd\" follows\n# Claude, while CLAUDE_PROJECT_DIR keeps the folder the session started in after\n# /cd (session-cwd-1), so it is used only when \"cwd\" is missing or no folder.\n",
+		new: "# project_dir: the folder the session works in: the input's \"cwd\", and the hook's\n# own, which is the session's, when \"cwd\" is missing or no folder.\n"},
+	{path: "hooks/lib.sh", old: "folder=${CLAUDE_PROJECT_DIR:-.}", new: "folder=."},
+	// Codex drops the stderr of a hook that fails, and shows the systemMessage of one that ends well.
+	{path: "hooks/fetch-engine.sh",
+		old: "# Exit 2 makes Claude Code show the message to the user; the session goes on.\nfail() {\n\tif [ -x \"$engine\" ]; then\n\t\techo \"" + brand.Name + ": $1; the engine that was there stays\" >&2\n\telse\n\t\techo \"" + brand.Name + ": $1; without the engine the hooks of " + brand.Name + " that run it do nothing\" >&2\n\tfi\n\texit 2\n}\n",
+		new: "# Codex shows the user nothing that a hook which fails wrote, and shows the systemMessage of one that ends\n# well, so the failure is said there and the session goes on.\nfail() {\n\tif [ -x \"$engine\" ]; then\n\t\tmessage=\"" + brand.Name + ": $1; the engine that was there stays\"\n\telse\n\t\tmessage=\"" + brand.Name + ": $1; without the engine the hooks of " + brand.Name + " that run it do nothing\"\n\tfi\n\t# The paths and addresses of a message are written as a JSON string takes them.\n\tprintf '{\"systemMessage\":\"%s\"}\\n' \"$(printf '%s' \"$message\" | tr '[:cntrl:]' ' ' | sed 's/[\\\\\"]/\\\\&/g')\"\n\texit 0\n}\n"},
 	{path: "hooks/adopt.sh", old: "recommends " + slash + "audit while", new: "recommends " + dollar + "audit while"},
 	{path: "hooks/adopt.sh", old: "# for Claude.", new: "# for the agent."},
 	{path: "hooks/adopt.sh", old: "run " + slash + "audit to adopt this project, or " + slash + "define to start", new: "run " + dollar + "audit to adopt this project, or " + dollar + "define to start"},

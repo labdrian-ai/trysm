@@ -36,16 +36,17 @@ var codexName = regexp.MustCompile(`(?i)codex(_home)?-?`)
 
 // servesCodex maps a path under engine/, or a directory with a trailing slash, to the reason it may name Codex.
 var servesCodex = map[string]string{
-	"cmd/plugin_codex_test.go":            "pins what plugin-generate says of the plugin for Codex",
-	"cmd/plugin_generate.go":              "the verb writes the plugin for Codex",
-	"plugingen/codex.go":                  "writes the plugin for Codex",
-	"plugingen/codex_export_test.go":      "shows the table of texts to the tests of the plugin for Codex",
-	"plugingen/codex_test.go":             "tests the plugin for Codex",
-	"plugingen/codex_texts.go":            "the table of texts of the plugin for Codex",
-	"plugingen/codex_texts_test.go":       "tests the texts of the plugin for Codex",
-	"plugingen/plugingen_test.go":         "its fixture repository holds the manifest of the plugin for Codex",
-	"settings/plugin_hooks_codex.go":      "the hooks of the plugin for Codex",
-	"settings/plugin_hooks_codex_test.go": "tests the hooks of the plugin for Codex",
+	"cmd/plugin_codex_test.go":              "pins what plugin-generate says of the plugin for Codex",
+	"cmd/plugin_generate.go":                "the verb writes the plugin for Codex",
+	"plugingen/codex.go":                    "writes the plugin for Codex",
+	"plugingen/codex_export_test.go":        "shows the table of texts to the tests of the plugin for Codex",
+	"plugingen/codex_test.go":               "tests the plugin for Codex",
+	"plugingen/codex_session_start_test.go": "tests the session start of the plugin for Codex",
+	"plugingen/codex_texts.go":              "the table of texts of the plugin for Codex",
+	"plugingen/codex_texts_test.go":         "tests the texts of the plugin for Codex",
+	"plugingen/plugingen_test.go":           "its fixture repository holds the manifest of the plugin for Codex",
+	"settings/plugin_hooks_codex.go":        "the hooks of the plugin for Codex",
+	"settings/plugin_hooks_codex_test.go":   "tests the hooks of the plugin for Codex",
 }
 
 // judgeLine reports whether line of the file at path names a retired target it may not, and the key of the
