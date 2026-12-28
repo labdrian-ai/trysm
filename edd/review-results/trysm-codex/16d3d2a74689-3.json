@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "c8dfc36b4272b247f6f91f033f2a80422cb36148",
+    "head": "16d3d2a74689289fd57f7ddb455cacfa7e17e040",
+    "diff_sha256": "bbe23f00a8da5f2b885b75e56c1047134a860e43aaff4dc412e4d7d457a34e81",
+    "paths": [
+      "docs/reference.md",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/plugingen/codex-ask.sh",
+      "engine/plugingen/codex.go",
+      "engine/plugingen/codex_session_start_test.go",
+      "engine/plugingen/codex_texts.go",
+      "engine/plugingen/codex_texts_test.go",
+      "engine/settings/plugin_hooks_codex.go",
+      "engine/settings/plugin_hooks_codex_test.go",
+      "plugins/trysm-codex/hooks/ask.sh",
+      "plugins/trysm-codex/hooks/commit-check.sh",
+      "plugins/trysm-codex/hooks/lib.sh",
+      "plugins/trysm-codex/hooks/shell.json"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability",
+    "hunt"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "c8dfc36b4272b247f6f91f033f2a80422cb36148",
+      "head": "16d3d2a74689289fd57f7ddb455cacfa7e17e040",
+      "diff_sha256": "bbe23f00a8da5f2b885b75e56c1047134a860e43aaff4dc412e4d7d457a34e81"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/reference.md",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/plugingen/codex-ask.sh",
+        "engine/plugingen/codex.go",
+        "engine/plugingen/codex_session_start_test.go",
+        "engine/plugingen/codex_texts.go",
+        "engine/plugingen/codex_texts_test.go",
+        "engine/settings/plugin_hooks_codex.go",
+        "engine/settings/plugin_hooks_codex_test.go",
+        "plugins/trysm-codex/hooks/ask.sh",
+        "plugins/trysm-codex/hooks/commit-check.sh",
+        "plugins/trysm-codex/hooks/lib.sh",
+        "plugins/trysm-codex/hooks/shell.json"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "engine/plugingen/codex-ask.sh:71-79",
+        "severity": "WARNING",
+        "claim": "The grammar is not narrower than bash.rs for one form (S1): a word made only of adjacent empty quotes. With the record `present` and mode `default`, `echo ''\"\"; git push origin main` or `git push origin main \"\"''` gets silence. plain_rest sets inword=1 with cur=\"\" and accepts the empty word. Codex parses two adjacent strings as a `concatenation` node and returns None for the whole script when the concatenation is empty, so no command rule is compared. Under on-request with an unrestricted sandbox, the unmatched command is allowed and the push runs unasked. Only the separate words `\"\" ''` are in a check (delivery.py), and no Go test has the adjacent form. An argument other than the command name that is empty and was built from more than one quoted part should be refused. I did not show that an agent realistically writes this form.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex-ask.sh:71-79 accepts any quoted part and appends it to cur; word() at 36-43 checks only the first word",
+          "codex-rs/shell-command/src/bash.rs:188-212 returns None when concatenated.is_empty()",
+          "codex-rs/core/src/exec_policy.rs:917-942 falls back to the whole shell argv when the parse gives None",
+          "codex-rs/core/src/exec_policy.rs:857-863 Decision::Allow for an unmatched command under OnRequest with an unrestricted sandbox"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "plugins/trysm-codex/hooks/ask.sh:12",
+        "severity": "WARNING",
+        "claim": "An empty or unreadable input does not block the call (S3). `field` ends with status 0 and prints nothing when the key is not in the input, so `command=$(field command) || {...exit 2}` does not fire on empty stdin, on input with no `command`, or when `cat` in lib.sh fails and leaves $input empty. $command is then empty, delivers returns 1, and the hook exits 0 in silence, so Codex lets the call go on. docs/reference.md and the header of the script say that it blocks when it cannot read its input. TestTheCodexHookBlocksTheCallWhenItFails has no case with empty input or no `cat`; its cases that remove awk keep `cat` on PATH. An empty value counts as read; the hook should also block when $command is empty. I did not show that Codex ever sends such an input.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "plugins/trysm-codex/hooks/lib.sh:5 the status of input=$(cat) is not checked",
+          "plugins/trysm-codex/hooks/lib.sh:13 `if (!i) exit` ends awk with status 0",
+          "plugins/trysm-codex/hooks/ask.sh:12 and 119-120",
+          "docs/reference.md:811-812"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "engine/plugingen/codex-ask.sh:13-21",
+        "severity": "WARNING",
+        "claim": "The hook takes the record `present` as proof that Codex read the rules, but the record says only that trysm.rules was there and not empty. When any *.rules file of any config layer does not parse (a broken default.rules, a project's .codex/rules, or trysm.rules itself), Codex drops all the user's rules, goes on with an empty policy and only warns. The record still says `present`, the hook is silent for `git push origin main`, and with an unrestricted sandbox the push runs unasked. The comment `whether Codex read the command rules for this session` is false in that state, and the known limits added to docs/reference.md do not name it. The old hook did not stop this push either, since Codex ignored its `ask`, so the gap is in the new guard and is not a regression.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "codex-rs/core/src/exec_policy.rs:671-686 a ParsePolicy error gives Policy::empty() or only the requirements policy",
+          "codex-rs/core/src/exec_policy.rs:721-737 one parser reads all files and the first error ends the load",
+          "plugins/trysm-codex/hooks/session-start.sh:53-54 the record checks only that the file exists and is not empty",
+          "docs/playbook/works/trysm-codex/baseline.md:166 observed: a rules file that does not parse leaves no custom rule applied and the command runs"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "engine/plugingen/codex-ask.sh:28",
+        "severity": "SUGGESTION",
+        "claim": "For some denied `gh api` calls the reason gives an instruction that cannot be done (S4). `gh api repos/o/r/pulls/5/comments/1/replies -f body=x`, or a GraphQL mutation such as resolveReviewThread, counts as a delivery and is always denied with `In place of gh api, use the gh pr or gh release command that does the same`. No gh pr or gh release command replies to a review comment or resolves a thread, and the text does not say that the person can run the command, as the text for the policy `never` does. The agent is left with no valid next step.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "plugins/trysm-codex/hooks/ask.sh:56-69 any write under a pulls segment, and any graphql mutation, delivers",
+          "engine/plugingen/codex-ask.sh:28 the text of notplain"
+        ]
+      },
+      {
+        "id": "F5",
+        "location": "engine/plugingen/codex-ask.sh:94-97",
+        "severity": "SUGGESTION",
+        "claim": "The check for JSON escapes matches the raw input without counting backslashes, so a literal backslash in single quotes followed by b, f, r or u is taken for a control escape. `git commit -m 'fix the \\b regex' && git push` is sent as `\\\\b`, which holds `\\b`, and is denied as not plain, though the grammar accepts it and `field` decodes it exactly. The check also reads the whole input, so a `cwd` with a backslash before one of those letters denies every plain delivery of the session. The error is on the safe side, but the reason names nothing the agent can find in its command, and the comment `a command with one is not the one that runs` is false here. The test of single-quoted text uses only `\\z`, which misses it.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex-ask.sh:94-97",
+          "plugins/trysm-codex/hooks/lib.sh:18-21 field decodes an escaped backslash correctly",
+          "engine/plugingen/codex_session_start_test.go: the plain list has only `\\z` in single quotes"
+        ]
+      },
+      {
+        "id": "F6",
+        "location": "engine/plugingen/codex-ask.sh:24-26",
+        "severity": "SUGGESTION",
+        "claim": "A missing, empty or unknown `permission_mode` is taken as a session that can ask. `field` returns status 0 with an empty value when the key is absent, so the fallback `|| mode=bypassPermissions` covers only a failure of awk, and any value other than `bypassPermissions` goes on to silence for a plain delivery. The rest of the hook denies what it does not know. At rust-v0.167.0 Codex sends only `default` or `bypassPermissions`, so this needs another version of Codex; accepting only `default` would keep it closed.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex-ask.sh:24-26",
+          "plugins/trysm-codex/hooks/lib.sh:13",
+          "codex-rs/core/src/hook_runtime.rs:1073-1081 the two values Codex sends"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff, and at the head worktree plugins/trysm-codex/hooks/lib.sh, commit-check.sh, session-start.sh, shell.json, the first 125 lines of ask.sh and the plugin-generate section of docs/reference.md; the rest of ask.sh was read in the diff",
+      "Compared plain_rest by reading with try_parse_word_only_commands_sequence and parse_plain_command_from_node in codex-rs/shell-command/src/bash.rs: operators, new lines, quotes, concatenation, reserved words, assignments, globs, non-ASCII and control characters",
+      "Read the matching, fallback and loading of rules in codex-rs/core/src/exec_policy.rs and model_policy.rs; prompt rules are kept for models that ignore allow rules",
+      "Read hook_permission_mode in core/src/hook_runtime.rs and the exit status, stderr and deny handling in hooks/src/events/pre_tool_use.rs: status 2 with text on stderr blocks, any other status but 0 lets the call go on",
+      "Read trysm-codex-13 to 15 in decisions.md, the U3b row and the section on the question before a delivery in spec.md, baseline.md rows 5 and 6, and the plain forms listed in checks/delivery.py",
+      "commit-check.sh and lib.sh change only in comments, so S5 holds for behaviour; the diff touches no path under plugins/trysm/",
+      "Not run: no test, hook, generator check or Codex session was executed; the grammar.js of tree-sitter-bash was not found locally, so the node kinds in F1 come from bash.rs and its tests"
+    ]
+  }
+}

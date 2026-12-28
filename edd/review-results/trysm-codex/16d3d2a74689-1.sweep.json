@@ -1,0 +1,27 @@
+{
+  "kind": "sweep",
+  "base": "c8dfc36b4272b247f6f91f033f2a80422cb36148",
+  "head": "16d3d2a74689289fd57f7ddb455cacfa7e17e040",
+  "diff_sha256": "bbe23f00a8da5f2b885b75e56c1047134a860e43aaff4dc412e4d7d457a34e81",
+  "outcome": "fired",
+  "t1": {
+    "deleted_or_renamed": [],
+    "removed_names": []
+  },
+  "t2": [
+    {
+      "tool": "shellcheck",
+      "module": ".",
+      "new": [
+        "engine/plugingen/codex-ask.sh: error: Parsing stopped here. Is this keyword correctly matched up? [SC1089]",
+        "engine/plugingen/codex-ask.sh: error: Tips depend on target shell and yours is unknown. Add a shebang or a 'shell' directive. [SC2148]",
+        "engine/plugingen/codex-ask.sh: warning: found is referenced but not assigned. [SC2154]"
+      ]
+    }
+  ],
+  "t3": [],
+  "t4": {
+    "leftovers": [],
+    "orphaned_fixtures": []
+  }
+}
