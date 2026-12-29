@@ -18,6 +18,26 @@ import (
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/plugingen"
 )
 
+const codexManifest = plugingen.CodexDir + "/.codex-plugin/plugin.json"
+
+// bothPlugins fails unless the commit at ref holds version and an engine.release in the plugin for Codex
+// too, the same as in the other one.
+func (p *publication) bothPlugins(ref, version string) {
+	p.t.Helper()
+	for _, manifest := range []string{p.manifest, codexManifest} {
+		if got := p.at(ref, manifest); !strings.Contains(got, `"version": "`+version+`"`) {
+			p.t.Errorf("%s: %s", manifest, got)
+		}
+	}
+	if got := p.at(ref, codexManifest); !strings.Contains(got, `"./hooks/shell.json"`) {
+		p.t.Errorf("the manifest of the plugin for Codex lost its hooks: %s", got)
+	}
+	claude := p.at(ref, plugingen.Dir+"/"+plugingen.ReleaseFile)
+	if codex := p.at(ref, plugingen.CodexDir+"/.codex-plugin/engine.release"); codex != claude {
+		p.t.Errorf("engine.release of the plugin for Codex %q, want %q", codex, claude)
+	}
+}
+
 type publication struct {
 	t                *testing.T
 	origin, work, gh string
@@ -72,6 +92,7 @@ exec "`+realGo+`" -C "`+filepath.Join(overlaytest.RepoRoot(t), "engine")+`" run 
 	overlaytest.Git(t, dir, p.env, "clone", "--quiet", p.origin, p.work)
 	p.write(p.manifest, `{"name":"trysm"}`)
 	p.write(p.market, `{"plugins":[{"name":"trysm","source":{"source":"git-subdir","ref":"stable"}}]}`)
+	p.write(codexManifest, `{"name":"trysm","hooks":["./hooks/shell.json"]}`)
 	p.write("engine/go.mod", "module placeholder\n")
 	p.git("add", "-A")
 	p.git("commit", "--quiet", "-m", "first")
@@ -162,9 +183,7 @@ func TestPublishReleasePutsTheBinariesOnTheReleaseAndThePluginOnStable(t *testin
 	if p.ref("refs/heads/main") != main {
 		t.Error("main moved")
 	}
-	if manifest := p.at("stable", p.manifest); !strings.Contains(manifest, `"version": "4.0.0"`) {
-		t.Errorf("manifest: %s", manifest)
-	}
+	p.bothPlugins("stable", "4.0.0")
 	if market := p.at("stable", p.market); !strings.Contains(market, `"source": "./plugins/trysm"`) {
 		t.Errorf("marketplace: %s", market)
 	}
@@ -252,9 +271,7 @@ func TestPublishReleaseOfATestTagDoesNotMoveStable(t *testing.T) {
 	if p.ref("refs/tags/trysm--release-test-1") == "" || p.ref("refs/heads/stable") != "" {
 		t.Errorf("tag %q, stable %q: want the tag and no stable", p.ref("refs/tags/trysm--release-test-1"), p.ref("refs/heads/stable"))
 	}
-	if manifest := p.at("trysm--release-test-1", p.manifest); !strings.Contains(manifest, `"version": "0.0.0-test.1"`) {
-		t.Errorf("manifest: %s", manifest)
-	}
+	p.bothPlugins("trysm--release-test-1", "0.0.0-test.1")
 	if calls := p.calls(); !strings.Contains(calls, "--prerelease") {
 		t.Errorf("the release is not a prerelease:\n%s", calls)
 	}

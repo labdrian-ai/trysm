@@ -41,8 +41,9 @@ func TestPluginReleaseRefusesAnIncompleteOrUnknownCommandLine(t *testing.T) {
 func TestPluginReleaseWritesTheReleaseIntoTheRepository(t *testing.T) {
 	root := t.TempDir()
 	for path, content := range map[string]string{
-		filepath.Join(plugingen.Dir, ".claude-plugin", "plugin.json"): `{"name":"` + brand.Name + `"}`,
-		filepath.Join(".claude-plugin", "marketplace.json"):           `{"plugins":[{"name":"` + brand.Name + `","source":{}}]}`,
+		filepath.Join(plugingen.Dir, ".claude-plugin", "plugin.json"):     `{"name":"` + brand.Name + `"}`,
+		filepath.Join(".claude-plugin", "marketplace.json"):               `{"plugins":[{"name":"` + brand.Name + `","source":{}}]}`,
+		filepath.Join(plugingen.CodexDir, ".codex-plugin", "plugin.json"): `{"name":"` + brand.Name + `"}`,
 	} {
 		full := filepath.Join(root, path)
 		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
@@ -69,5 +70,9 @@ func TestPluginReleaseWritesTheReleaseIntoTheRepository(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join(root, plugingen.Dir, filepath.FromSlash(plugingen.ReleaseFile)))
 	if err != nil || !strings.HasPrefix(string(data), "url https://example/x\n") {
 		t.Errorf("release file %q, %v", data, err)
+	}
+	codex, err := os.ReadFile(filepath.Join(root, plugingen.CodexDir, ".codex-plugin", "engine.release"))
+	if err != nil || string(codex) != string(data) {
+		t.Errorf("release file of the plugin for Codex %q, %v", codex, err)
 	}
 }

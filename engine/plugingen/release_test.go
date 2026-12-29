@@ -2,8 +2,12 @@ package plugingen_test
 
 import (
 	"encoding/json"
+	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -25,12 +29,22 @@ func checksums(targets ...string) []byte {
 
 var allTargets = []string{"linux-arm64", "linux-amd64"}
 
-// releaseRepo holds the two manifests a release writes, as main has them.
+// The manifests a release writes into, and what it writes beside them, under a repository.
+const (
+	claudeManifest = plugingen.Dir + "/.claude-plugin/plugin.json"
+	codexManifest  = plugingen.CodexDir + "/.codex-plugin/plugin.json"
+	claudeRelease  = plugingen.Dir + "/" + plugingen.ReleaseFile
+	codexRelease   = plugingen.CodexDir + "/.codex-plugin/engine.release"
+)
+
+// releaseRepo holds the manifests a release writes, as main has them.
 func releaseRepo(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
 	write(t, filepath.Join(root, filepath.FromSlash(plugingen.Dir), ".claude-plugin", "plugin.json"),
 		`{"name":"`+brand.Name+`","description":"d","dependencies":["other@other"]}`)
+	write(t, filepath.Join(root, filepath.FromSlash(codexManifest)),
+		`{"name":"`+brand.Name+`","description":"c","hooks":["./hooks/shell.json","./hooks/engine.json"]}`)
 	write(t, filepath.Join(root, ".claude-plugin", "marketplace.json"),
 		`{"name":"m","allowCrossMarketplaceDependenciesOn":["other"],"plugins":[{"name":"`+brand.Name+
 			`","source":{"source":"git-subdir","url":"o/r","path":"plugins/x","ref":"stable"},"description":"d"}]}`)
@@ -86,6 +100,94 @@ func TestWriteReleaseWritesWhatTheDownloadHookReads(t *testing.T) {
 	}
 }
 
+// snapshot is the content of every file under root, by its path there.
+func snapshot(t *testing.T, root string) map[string]string {
+	t.Helper()
+	out := map[string]string{}
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(root, path)
+		out[filepath.ToSlash(rel)] = string(data)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+// The plugin for Codex gets the version and the same engine as the other one, and keeps every key of its
+// manifest.
+func TestWriteReleaseWritesTheSameVersionAndEngineInThePluginForCodex(t *testing.T) {
+	root := releaseRepo(t)
+	if err := plugingen.WriteRelease(root, "4.0.0", assetsURL, checksums(allTargets...)); err != nil {
+		t.Fatal(err)
+	}
+	manifest := readJSON(t, filepath.Join(root, filepath.FromSlash(codexManifest)))
+	want := map[string]any{"name": brand.Name, "description": "c", "version": "4.0.0",
+		"hooks": []any{"./hooks/shell.json", "./hooks/engine.json"}}
+	if !reflect.DeepEqual(manifest, want) {
+		t.Errorf("manifest = %v, want %v", manifest, want)
+	}
+	files := snapshot(t, root)
+	if files[codexRelease] == "" || files[codexRelease] != files[claudeRelease] {
+		t.Errorf("%s = %q, want that of the other plugin %q", codexRelease, files[codexRelease], files[claudeRelease])
+	}
+}
+
+// A release writes these files and no other: there is no marketplace file for Codex.
+func TestWriteReleaseChangesOnlyTheFilesOfTheRelease(t *testing.T) {
+	root := releaseRepo(t)
+	before := snapshot(t, root)
+	if err := plugingen.WriteRelease(root, "4.0.0", assetsURL, checksums(allTargets...)); err != nil {
+		t.Fatal(err)
+	}
+	var changed []string
+	for path, content := range snapshot(t, root) {
+		if before[path] != content {
+			changed = append(changed, path)
+		}
+	}
+	slices.Sort(changed)
+	want := []string{".claude-plugin/marketplace.json", claudeRelease, claudeManifest, codexRelease, codexManifest}
+	slices.Sort(want)
+	if !slices.Equal(changed, want) {
+		t.Errorf("changed %v, want %v", changed, want)
+	}
+}
+
+// A manifest of either plugin that cannot be read stops the release before any file changes.
+func TestWriteReleaseWithAManifestItCannotReadWritesNothing(t *testing.T) {
+	for _, manifest := range []string{claudeManifest, codexManifest} {
+		for name, damage := range map[string]func(t *testing.T, path string){
+			"missing": func(t *testing.T, path string) {
+				if err := os.Remove(path); err != nil {
+					t.Fatal(err)
+				}
+			},
+			"not JSON": func(t *testing.T, path string) { write(t, path, "{") },
+		} {
+			t.Run(manifest+" "+name, func(t *testing.T) {
+				root := releaseRepo(t)
+				damage(t, filepath.Join(root, filepath.FromSlash(manifest)))
+				before := snapshot(t, root)
+				if err := plugingen.WriteRelease(root, "4.0.0", assetsURL, checksums(allTargets...)); err == nil {
+					t.Fatal("it was published")
+				}
+				if after := snapshot(t, root); !maps.Equal(after, before) {
+					t.Errorf("files changed: %v, want %v", after, before)
+				}
+			})
+		}
+	}
+}
+
 // A release with a binary missing, or with a value the hook would put in a URL or a path as it is, is not
 // published, and nothing of the repository changes.
 func TestWriteReleaseRefusesWhatItCannotPublishAndWritesNothing(t *testing.T) {
@@ -106,16 +208,12 @@ func TestWriteReleaseRefusesWhatItCannotPublishAndWritesNothing(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			root := releaseRepo(t)
-			manifest := filepath.Join(root, filepath.FromSlash(plugingen.Dir), ".claude-plugin", "plugin.json")
-			before, _ := os.ReadFile(manifest)
+			before := snapshot(t, root)
 			if err := plugingen.WriteRelease(root, tc.version, tc.url, tc.checksums); err == nil {
 				t.Fatal("it was published")
 			}
-			if after, _ := os.ReadFile(manifest); string(after) != string(before) {
-				t.Errorf("the manifest changed: %s", after)
-			}
-			if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(plugingen.Dir), filepath.FromSlash(plugingen.ReleaseFile))); !os.IsNotExist(err) {
-				t.Errorf("the release file was written: %v", err)
+			if after := snapshot(t, root); !maps.Equal(after, before) {
+				t.Errorf("files changed: %v, want %v", after, before)
 			}
 		})
 	}

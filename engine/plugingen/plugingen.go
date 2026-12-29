@@ -258,11 +258,6 @@ func folderWithManifest(repoRoot, dir, manual string) (string, error) {
 	return plugin, nil
 }
 
-// pluginFolder is the folder of the Claude Code plugin, which a release writes into.
-func pluginFolder(repoRoot string) (string, error) {
-	return folderWithManifest(repoRoot, Dir, manifestDir)
-}
-
 // generated is a plugin folder as it is to be and as it is: its path under the repository and on disk, the
 // files planned for it and those it holds beside its manifest.
 type generated struct {

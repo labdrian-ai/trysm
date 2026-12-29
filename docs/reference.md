@@ -877,15 +877,19 @@ engine plugin-generate [--check]
     session start also says that `trysm` in a command is the plugin's `bin/trysm`, which Codex does not put on the `PATH`.
     Its `hooks/fetch-engine.sh` reads `.codex-plugin/engine.release`. A download that fails is said in the
     `systemMessage` of the hook, which ends well, since of a hook that fails Codex shows only `hook exited with code N`
-    and drops what the hook wrote. No marketplace file names it yet, so nobody can install it. A release writes nothing in it yet.
+    and drops what the hook wrote. No marketplace file names it yet, so nobody can install
+    it. A release writes in it the version and `.codex-plugin/engine.release`.
 
 engine plugin-release --version <version> --assets-url <https url> --checksums <file>
     Engine verb, for the release workflow, which runs it as `OVERLAY_DIR=<repo-root> go run ./cmd/ plugin-release` on
     the checkout it is about to publish. It writes into plugins/trysm/.claude-plugin/plugin.json the version, which is
     how Claude Code sees an update; into .claude-plugin/marketplace.json a source that takes the plugin from that same
     commit; and plugins/trysm/.claude-plugin/engine.release, with where the binaries are and their sha256, which the
-    download hook reads. --checksums is what sha256sum printed for trysm-<os>-<arch>, each of the two targets, linux-amd64 and linux-arm64, once and
-    nothing else. It writes nothing and exits 1 on anything else, on a version or a URL of another form, or without all
+    download hook reads. It writes the same version into plugins/trysm-codex/.codex-plugin/plugin.json, which keeps its
+    other keys, and the same engine.release beside it. It writes no .agents/plugins/marketplace.json. --checksums is what
+    sha256sum printed for trysm-<os>-<arch>, each of the two targets, linux-amd64 and linux-arm64, once and nothing else.
+    It reads both manifests and the marketplace before it changes the first file, so it writes nothing and exits 1 when
+    one of them cannot be read, on anything else in --checksums, on a version or a URL of another form, or without all
     three flags.
 
 engine manifest routes --overlay-root <dir> --target <name> --skills-root <dir> [--agents-root <dir>] [--manifest <file>] [--managed] [--all-destinations] [--carried]

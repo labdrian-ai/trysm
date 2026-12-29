@@ -14,17 +14,21 @@ import (
 	"github.com/labdrian-ai/labdrian-sdd-overlay/engine/brand"
 )
 
-// A release publishes the plugin in a commit of its own, outside main, which is protected
-// (trysm-launch-37): the commit holds the version, which is how Claude Code sees there is an update, a
-// marketplace that takes the plugin from that same commit, and the file the download of the engine reads.
+// A release publishes the plugins in a commit of its own, outside main, which is protected
+// (trysm-launch-37). The commit holds, in the plugin of Claude Code and in that for Codex, the version and
+// the file the download of the engine reads; and a marketplace of Claude Code that takes its plugin from that
+// same commit. The version is how Claude Code sees there is an update.
 
 // StableBranch is the branch that follows the newest of those commits; the marketplace of main takes the
 // plugin from it.
 const StableBranch = "stable"
 
-// ReleaseFile is the path, under the plugin's root, of what the download of the engine reads: the line
-// "url <where the release's binaries are>", then their sha256 as sha256sum prints them.
-const ReleaseFile = manifestDir + "/engine.release"
+// ReleaseFile is the path, under the root of the Claude Code plugin, of what the download of the engine
+// reads: the line "url <where the release's binaries are>", then their sha256 as sha256sum prints them. The
+// plugin for Codex holds the same file beside its own manifest.
+const ReleaseFile = manifestDir + "/" + releaseFileName
+
+const releaseFileName = "engine.release"
 
 // Targets are the platforms a release builds the engine for, as <GOOS>-<GOARCH>, in order.
 var Targets = []string{"linux-amd64", "linux-arm64"}
@@ -49,16 +53,22 @@ func WriteRelease(repoRoot, version, assetsURL string, checksums []byte) error {
 	if err != nil {
 		return err
 	}
-	plugin, err := pluginFolder(repoRoot)
-	if err != nil {
-		return err
+	// The manifest of each plugin with the version, and the folder it is in.
+	var folders []string
+	var manifests []map[string]any
+	for _, p := range []struct{ dir, manual string }{{Dir, manifestDir}, {CodexDir, codexManifestDir}} {
+		plugin, err := folderWithManifest(repoRoot, p.dir, p.manual)
+		if err != nil {
+			return err
+		}
+		folder := filepath.Join(plugin, p.manual)
+		manifest, err := readObject(filepath.Join(folder, "plugin.json"))
+		if err != nil {
+			return err
+		}
+		manifest["version"] = version
+		folders, manifests = append(folders, folder), append(manifests, manifest)
 	}
-	manifestPath := filepath.Join(plugin, manifestDir, "plugin.json")
-	manifest, err := readObject(manifestPath)
-	if err != nil {
-		return err
-	}
-	manifest["version"] = version
 
 	marketPath := filepath.Join(repoRoot, manifestDir, "marketplace.json")
 	market, err := readObject(marketPath)
@@ -71,16 +81,15 @@ func WriteRelease(repoRoot, version, assetsURL string, checksums []byte) error {
 	}
 	entry["source"] = "./" + Dir
 
-	if err := writeObject(manifestPath, manifest); err != nil {
-		return err
+	for i, folder := range folders {
+		if err := writeObject(filepath.Join(folder, "plugin.json"), manifests[i]); err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(folder, releaseFileName), sums, 0o644); err != nil {
+			return fmt.Errorf("plugin: %w", err)
+		}
 	}
-	if err := writeObject(marketPath, market); err != nil {
-		return err
-	}
-	if err := os.WriteFile(filepath.Join(plugin, filepath.FromSlash(ReleaseFile)), sums, 0o644); err != nil {
-		return fmt.Errorf("plugin: %w", err)
-	}
-	return nil
+	return writeObject(marketPath, market)
 }
 
 // releaseFile is the content of ReleaseFile. checksums must name the binary of every target once and
