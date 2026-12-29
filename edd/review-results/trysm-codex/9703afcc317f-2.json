@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "c622e612a268213abd8ffb5148dfc84ef5ea7463",
+    "head": "9703afcc317ff0abe9b038819e77abd44bfee7dd",
+    "diff_sha256": "67d5c005626426f9b487e7892cd3d6f1bc3c775fff5658324388564c31d4ee31",
+    "paths": [
+      ".github/scripts/codex-checks.sh",
+      ".github/workflows/ci.yml",
+      ".github/workflows/release.yml",
+      "docs/playbook/technology.md",
+      "engine/architecture_retired_targets_test.go",
+      "engine/shelltest/codex_checks_test.go"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability",
+    "hunt"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "c622e612a268213abd8ffb5148dfc84ef5ea7463",
+      "head": "9703afcc317ff0abe9b038819e77abd44bfee7dd",
+      "diff_sha256": "67d5c005626426f9b487e7892cd3d6f1bc3c775fff5658324388564c31d4ee31"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        ".github/scripts/codex-checks.sh",
+        ".github/workflows/ci.yml",
+        ".github/workflows/release.yml",
+        "docs/playbook/technology.md",
+        "engine/architecture_retired_targets_test.go",
+        "engine/shelltest/codex_checks_test.go"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": ".github/scripts/codex-checks.sh:25-61",
+        "severity": "WARNING",
+        "claim": "A check that never started can end in exit 0. The final status counts log files left in $logs, not the results of the checks. If the redirection >\"$logs/$name\" on line 25 cannot create the file (temporary folder full, out of inodes, or removed during the run), python3 is not run, status becomes 1 and 'FAIL <name>' is printed. No log exists, though, so failed=() is empty and line 61 exits 0. The same happens if a background subshell dies before it creates its log: the bare `wait` on line 49 returns 0 whatever the jobs returned, no PASS or FAIL line is printed, and found was already incremented. No realistic trigger on the runner was shown. The fix is to count positive evidence: have run leave a marker for each pass and require the number of passes to equal found, or return the status and collect it with wait <pid>.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/scripts/codex-checks.sh:25",
+          ".github/scripts/codex-checks.sh:49",
+          ".github/scripts/codex-checks.sh:56-61"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": ".github/scripts/codex-checks.sh:43-45",
+        "severity": "SUGGESTION",
+        "claim": "`wait -n` runs under set -e and returns the status of the job that ended. If a run subshell ends non-zero (killed by a signal, or its rm fails), the script exits at once: the remaining checks are not started, no failed output is printed, and the EXIT trap deletes $logs while up to three checks are still writing there. The job does fail, but with none of the output the header promises. An ordinary failing check is not affected, since run ends in echo or rm and returns 0.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/scripts/codex-checks.sh:16",
+          ".github/scripts/codex-checks.sh:18",
+          ".github/scripts/codex-checks.sh:44"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": ".github/scripts/codex-checks.sh:13",
+        "severity": "SUGGESTION",
+        "claim": "Arguments are not validated. An empty folder argument (codex-checks.sh \"$unset\") counts as absent because of ${1:-...}, so the full real checks run instead of being refused. A second argument is silently ignored: codex-checks.sh dirA dirB runs only dirA and can exit 0. No test covers either case. CI passes no argument, so only runs by hand are affected.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/scripts/codex-checks.sh:13"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": ".github/workflows/ci.yml:220-221",
+        "severity": "SUGGESTION",
+        "claim": "Every pull request and every push to main now depends on two unretried downloads by release.py from GitHub (the git-subdir plugin and the engine binary of release-test-3). One transient network error, or deletion of that trial release or its tag trysm--release-test-3, turns the job red for changes unrelated to the plugin. Neither the script nor the workflow says that the trial must be kept. The spec asks for the network check, so the gap is only the missing retry and the missing note where the constant is set.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/scripts/codex-checks.sh:15",
+          "docs/playbook/works/trysm-codex/checks/release.py:77-86"
+        ]
+      },
+      {
+        "id": "F5",
+        "location": "docs/playbook/technology.md:20",
+        "severity": "SUGGESTION",
+        "claim": "Old wording is left elsewhere in the tree. docs/playbook/skills.md:14 and tools/codex-sim/README.md:7 still describe codex-sim as only 'run by hand'. The new CI job now builds and runs it on each pull request, through the six checks that call `go build` in tools/codex-sim. A maintainer who changes the simulator is not told that the job \"Codex Plugin Checks\" depends on it.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "docs/playbook/skills.md:14",
+          "tools/codex-sim/README.md:7",
+          "docs/playbook/works/trysm-codex/checks/session_start.py:131"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff, and ci.yml and release.yml at head; the triggers of ci.yml are not in the diff and nothing under plugins/trysm/ changes.",
+      "Read spec row U6b1, checks/release.py and checks/plugin.py whole, and part of checks/session_start.py; searched all eight checks for their tools, arguments, environment, timeouts and builds. Only release.py takes an argument, and the folder holds only .py files.",
+      "Traced codex-checks.sh by reading: an ordinary non-zero exit or a python killed by a signal leaves its log and gives exit 1; an unknown file sets unknown=1; an empty or missing folder exits 1; the empty args array is safe under set -u in bash 4.4 and later.",
+      "Read the new Go test with the overlaytest helpers it uses (Env, WriteTool, RequireBash, RepoRoot): it covers pass, fail, unknown file and no check, but not a log that cannot be created or a job that dies.",
+      "Read the servesCodex exemption table and the guard that uses it.",
+      "Searched the tree for old wording on the CI job, the release and codex-sim.",
+      "Not run: the script, the Go tests, the checks and the workflow (this review is read-only). The Risk trailer of the commit was not read from git; the prompt states Risk: 5."
+    ]
+  }
+}
