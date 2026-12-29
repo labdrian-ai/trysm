@@ -147,6 +147,13 @@ Of the release of the second plugin, found by the reviews of U6a and not fixed; 
 - No test covers a `marketplace.json` with no entry `trysm`, which `plugin-release` refuses before it writes (000689ff916f-2/F2).
 - For U6b1, which changes the workflows anyway: a comment and the name of a step of `release.yml` say "the plugin" where a release now publishes two (cbeb214b8505-2/F3). Corrected in 000689ff and taken back, since a trial release cannot run from a commit that changes a workflow.
 
+Of the CI job "Codex Plugin Checks", found by the reviews of U6b1 and not fixed; none is a CRITICAL:
+
+- `codex-checks.sh` counts the logs that failed checks leave: when the log of a check cannot be made, as with a full disk, it prints `FAIL` and can still exit 0 (9703afcc317f-2/F1, a warning; no case on a runner was shown). A check killed with its shell ends the run at once, with no output of the others (9703afcc317f-2/F2).
+- `checks/launch.py` can fail by the late notice of a child's end described above, now on a pull request that did not cause it (9703afcc317f-3/F1, a warning; never seen in `launch.py`): run the job again, and give it a spare answer if it happens.
+- A network error of GitHub fails `release.py`, with no second try (9703afcc317f-2/F4). A check that hangs is the one with no result line when the job reaches its 15 minutes, and its output is not shown (9703afcc317f-3/F2).
+- By hand: an empty argument runs the real checks and a second one is ignored (9703afcc317f-2/F3); Ctrl-C leaves the checks running (9703afcc317f-3/F3); it needs bash 4.4 (9703afcc317f-3/F5). Its Go tests fail, and do not skip, with no `python3` (9703afcc317f-3/F4).
+
 For U6: the README says that `reviewer`, `verifier` and `auditor` are kept from editing only by their text, since Codex ignores a sandbox or a list of tools in the file of an agent, and that they get the project's `AGENTS.md`, where in Claude Code they do not get `CLAUDE.md` (trysm-codex-21).
 
 For U6: no real encrypted message has been seen, so its shape, one token with no white space, is an assumption that the live checks of U6 have to confirm (trysm-codex-8).
