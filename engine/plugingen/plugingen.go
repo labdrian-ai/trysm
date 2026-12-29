@@ -4,7 +4,7 @@
 // the committed copy differs.
 //
 // The generator owns every file of the two folders but their manifests, which are written by hand;
-// release.yml writes the version into the one under .claude-plugin/.
+// a release writes the version into both (WriteRelease).
 package plugingen
 
 import (

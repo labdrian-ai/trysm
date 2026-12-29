@@ -162,9 +162,9 @@ func TestWriteReleaseChangesOnlyTheFilesOfTheRelease(t *testing.T) {
 	}
 }
 
-// A manifest of either plugin that cannot be read stops the release before any file changes.
-func TestWriteReleaseWithAManifestItCannotReadWritesNothing(t *testing.T) {
-	for _, manifest := range []string{claudeManifest, codexManifest} {
+// A manifest of either plugin, or a marketplace, that cannot be read stops the release before any file changes.
+func TestWriteReleaseWithAFileItCannotReadWritesNothing(t *testing.T) {
+	for _, file := range []string{claudeManifest, codexManifest, ".claude-plugin/marketplace.json"} {
 		for name, damage := range map[string]func(t *testing.T, path string){
 			"missing": func(t *testing.T, path string) {
 				if err := os.Remove(path); err != nil {
@@ -172,10 +172,11 @@ func TestWriteReleaseWithAManifestItCannotReadWritesNothing(t *testing.T) {
 				}
 			},
 			"not JSON": func(t *testing.T, path string) { write(t, path, "{") },
+			"null":     func(t *testing.T, path string) { write(t, path, "null") },
 		} {
-			t.Run(manifest+" "+name, func(t *testing.T) {
+			t.Run(file+" "+name, func(t *testing.T) {
 				root := releaseRepo(t)
-				damage(t, filepath.Join(root, filepath.FromSlash(manifest)))
+				damage(t, filepath.Join(root, filepath.FromSlash(file)))
 				before := snapshot(t, root)
 				if err := plugingen.WriteRelease(root, "4.0.0", assetsURL, checksums(allTargets...)); err == nil {
 					t.Fatal("it was published")
@@ -235,9 +236,11 @@ func TestTheCommittedMarketplaceTakesThePluginFromTheStableBranch(t *testing.T) 
 	if want := "https://github.com/" + brand.Repository + ".git"; source["url"] != want {
 		t.Errorf("url = %q, want %q", source["url"], want)
 	}
-	manifest := readJSON(t, filepath.Join(overlaytest.RepoRoot(t), filepath.FromSlash(plugingen.Dir), ".claude-plugin", "plugin.json"))
-	if v, ok := manifest["version"]; ok {
-		t.Errorf("the manifest of main has the version %v: only a release writes one", v)
+	for _, path := range []string{claudeManifest, codexManifest} {
+		manifest := readJSON(t, filepath.Join(overlaytest.RepoRoot(t), filepath.FromSlash(path)))
+		if v, ok := manifest["version"]; ok {
+			t.Errorf("%s of main has the version %v: only a release writes one", path, v)
+		}
 	}
 }
 

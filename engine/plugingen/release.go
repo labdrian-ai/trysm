@@ -145,6 +145,9 @@ func readObject(path string) (map[string]any, error) {
 	if err := json.Unmarshal(data, &out); err != nil {
 		return nil, fmt.Errorf("plugin: %s: %w", path, err)
 	}
+	if out == nil { // the JSON value null
+		return nil, fmt.Errorf("plugin: %s holds no JSON object", path)
+	}
 	return out, nil
 }
 

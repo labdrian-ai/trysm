@@ -1,7 +1,7 @@
 package shelltest
 
 // .github/scripts/publish-release.sh, which release.yml runs for a tag that is on origin: it puts the
-// engine's binaries on the GitHub release and publishes the plugin of that version in a commit of its own
+// engine's binaries on the GitHub release and publishes the plugins of that version in a commit of their own
 // (trysm-launch-37). It runs here against an origin that is a directory, with a gh that records what it is
 // asked and a go that fakes the builds and runs the real engine for the rest.
 
