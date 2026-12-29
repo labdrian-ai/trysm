@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "2c88c01d9d43e878aa44f7e5e2a517f640bf9dc1",
+    "head": "cbeb214b85054c18f4e243497335e1d66362fd89",
+    "diff_sha256": "4fd6d774e8b63aa8b56204913b35aa03760204b81226a1f74ae37fc8de12f924",
+    "paths": [
+      ".github/scripts/publish-release.sh",
+      "docs/development.md",
+      "docs/playbook/technology.md",
+      "docs/reference.md",
+      "engine/architecture_retired_targets_test.go",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/cmd/plugin_release_test.go",
+      "engine/cmd/usage.go",
+      "engine/plugingen/plugingen.go",
+      "engine/plugingen/release.go",
+      "engine/plugingen/release_test.go",
+      "engine/shelltest/publish_release_test.go"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability",
+    "hunt"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "2c88c01d9d43e878aa44f7e5e2a517f640bf9dc1",
+      "head": "cbeb214b85054c18f4e243497335e1d66362fd89",
+      "diff_sha256": "4fd6d774e8b63aa8b56204913b35aa03760204b81226a1f74ae37fc8de12f924"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        ".github/scripts/publish-release.sh",
+        "docs/development.md",
+        "docs/playbook/technology.md",
+        "docs/reference.md",
+        "engine/architecture_retired_targets_test.go",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/cmd/plugin_release_test.go",
+        "engine/cmd/usage.go",
+        "engine/plugingen/plugingen.go",
+        "engine/plugingen/release.go",
+        "engine/plugingen/release_test.go",
+        "engine/shelltest/publish_release_test.go"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": ".github/scripts/acceptance.sh:308",
+        "severity": "WARNING",
+        "claim": "The candidate release that acceptance.sh builds no longer matches what publish-release.sh publishes. plugin-release now also changes plugins/trysm-codex/.codex-plugin/plugin.json and creates engine.release there, but add_candidate stages only .claude-plugin/marketplace.json and plugins/trysm/.claude-plugin. With --candidate, the tag trysm--v<candidate> therefore holds a Codex plugin with no version and no engine.release, and both changes stay uncommitted in the temporary tree. The comment at lines 280-285 ('as publish-release.sh makes it', 'Only the place of the binaries differs from a publication') is now false. The run still passes, so an acceptance run says nothing about the Codex half of the release. The sed at line 307 also rewrites the url only in the Claude Code engine.release, so staging the Codex folder alone would leave https://candidate.invalid/dist in it.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/scripts/publish-release.sh:58 stages plugins/trysm-codex/.codex-plugin",
+          ".github/scripts/acceptance.sh:304-308 runs plugin-release, then stages only the marketplace and plugins/trysm/.claude-plugin",
+          "engine/plugingen/release.go:84-91 writes both plugin folders"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "engine/plugingen/plugingen.go:6-7",
+        "severity": "WARNING",
+        "claim": "The package comment still says the manifests are written by hand and 'release.yml writes the version into the one under .claude-plugin/'. After this change a release writes the version into the manifest under .codex-plugin/ too. The comment is in a file this commit edits and describes who owns the manifests, so it misleads a maintainer about the Codex one. This breaks the project rule that a changed text leaves no old wording elsewhere.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/plugingen.go:6-7",
+          "engine/plugingen/release.go:59-70 sets version in both manifests"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": ".github/workflows/release.yml:6-8",
+        "severity": "SUGGESTION",
+        "claim": "Old singular wording is left in the consumer of the script. The header says the workflow publishes 'the plugin of that version on the branch stable', and the step at line 161 is named 'Publish the binaries and the plugin', while the script now publishes two plugins. The header of engine/shelltest/publish_release_test.go (lines 3-5) also still says 'publishes the plugin of that version in a commit of its own'. The commit updated the same sentence in publish-release.sh, development.md and technology.md.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/workflows/release.yml:6-8",
+          ".github/workflows/release.yml:161",
+          "engine/shelltest/publish_release_test.go:3-5"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "engine/plugingen/release.go:65-69",
+        "severity": "SUGGESTION",
+        "claim": "A plugins/trysm-codex/.codex-plugin/plugin.json whose content is the JSON value null crashes the verb. json.Unmarshal of null into a map returns no error and leaves the map nil, so readObject succeeds and manifest[\"version\"] = version panics with 'assignment to entry in nil map'. The process then ends with a Go stack trace and exit status 2, not the 'exits 1' that docs/reference.md now promises. Nothing has been written at that point, so no partial release results. The Claude Code manifest already had this flaw; the change extends it to the second manifest. No realistic path to a null manifest was found. readObject could refuse a nil result.",
+        "evidence_class": "inferential",
+        "causal_disposition": "worsened",
+        "proof_refs": [
+          "engine/plugingen/release.go:139-149 returns a nil map with a nil error for null",
+          "engine/plugingen/release.go:69"
+        ]
+      },
+      {
+        "id": "F5",
+        "location": "engine/plugingen/release_test.go:155-189",
+        "severity": "SUGGESTION",
+        "claim": "docs/reference.md now promises that the verb reads both manifests and the marketplace before it changes the first file, and writes nothing when one of them cannot be read. The new test damages only the two plugin manifests. No case has a missing or malformed .claude-plugin/marketplace.json, or one without the trysm entry. The marketplace is now written last, so a later edit that moves its read next to its write would leave both plugins changed on a bad marketplace, and every test would still pass.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/release_test.go: the loop of TestWriteReleaseWithAManifestItCannotReadWritesNothing covers claudeManifest and codexManifest only",
+          "docs/reference.md:891-893",
+          "engine/plugingen/release.go:73-92"
+        ]
+      },
+      {
+        "id": "F6",
+        "location": "engine/plugingen/release_test.go:238-241",
+        "severity": "SUGGESTION",
+        "claim": "The rule 'the manifest of main has no version: only a release writes one' is tested for the Claude Code manifest only. A release now writes the version of the Codex manifest too, but no test in this file fails if a version, for example from running plugin-release locally, is committed to plugins/trysm-codex/.codex-plugin/plugin.json on main. A release would overwrite it, so the effect is a false version on main and not a wrong release.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/release_test.go:238-241 reads only plugingen.Dir",
+          "engine/plugingen/release.go:69"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff file; no test or command was run.",
+      "Read at head in full: engine/plugingen/release.go, engine/plugingen/plugingen.go, engine/cmd/plugin_release.go, .github/scripts/publish-release.sh, .github/workflows/release.yml, engine/shelltest/publish_release_test.go, plugins/trysm-codex/hooks/fetch-engine.sh and the committed Codex plugin.json.",
+      "Read in part: .github/scripts/acceptance.sh lines 195-329, engine/plugingen/release_test.go from line 185, and rows U4a to U6c of the spec. The other changed files (docs, usage.go, architecture_retired_targets_test.go, the two cmd tests) were read through their diff hunks.",
+      "Checked that the engine.release format written matches what the Codex fetch-engine.sh parses, and that its path .codex-plugin/engine.release is the one written.",
+      "Checked that the removed pluginFolder helper has no remaining caller in engine/.",
+      "Checked the failure order: every input is read before the first write, publish-release.sh runs with set -e, and the plugin tag is pushed last, so a failed run publishes no plugin tag.",
+      "The diff touches no file under plugins/trysm/ and adds no .agents/plugins/marketplace.json.",
+      "Searched for old wording about what a release writes, leaving out docs/playbook/works, odd, edd and tools."
+    ]
+  }
+}

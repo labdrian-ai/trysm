@@ -36,7 +36,10 @@ func TestTheDocsSayWhatPluginGenerateWritesForCodex(t *testing.T) {
 		"It has no `agents/`, since a plugin of Codex cannot carry agents: it holds them as files of Codex under `setup/`.",
 		"Its `hooks/fetch-engine.sh` reads `.codex-plugin/engine.release`.",
 		"No marketplace file names it yet, so nobody can install it.",
-		"A release writes nothing in it yet.",
+		"A release writes in it the version and `.codex-plugin/engine.release`.",
+		"It writes the same version into plugins/trysm-codex/.codex-plugin/plugin.json, which keeps its other keys, and the same engine.release beside it.",
+		"It reads both manifests and the marketplace before it changes the first file, so it writes nothing and exits 1 when one of them cannot be read, on anything else in --checksums, on a version or a URL of another form, or without all three flags.",
+		"It writes no .agents/plugins/marketplace.json.",
 		// The agents and the command rules (trysm-codex-21).
 		"Under `setup/` it writes what a plugin of Codex cannot carry, which the skill `codex-setup` installs: `setup/agents/trysm-<name>.toml` for each of the agents `auditor`, `builder`, `reviewer`, `sweeper` and `verifier`, from `agents/<name>.md` with the same table applied, and `setup/rules/trysm.rules`, one `prompt` rule for each form in `CodexRuleForms`.",
 		"An agent file holds `name`, `description`, `developer_instructions` and, where the source has `effort`, `model_reasoning_effort`; it names no model, so it takes that of the session, and has no `sandbox_mode` and no list of tools.",

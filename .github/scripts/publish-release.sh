@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Publishes the release of a tag that is on origin: the engine's binaries for the two Linux targets and their
-# checksums on its GitHub release, and the plugin of that version in a commit of its own on top of the tag,
-# tagged trysm--<tag>, which the branch stable follows (main is protected, trysm-launch-37). release.yml runs
-# it on a checkout of the tag.
+# checksums on its GitHub release, and the plugins of that version, that of Claude
+# Code and that for Codex, in a commit of their own on top of the tag, tagged trysm--<tag>, which the branch
+# stable follows (main is protected, trysm-launch-37). release.yml runs it on a checkout of the tag.
 #
 # usage: publish-release.sh <tag>
 #   v<x.y.z>          a release
@@ -55,7 +55,7 @@ if [[ -z $published ]]; then
   (cd engine && OVERLAY_DIR=$root go run ./cmd/ plugin-release --version "$version" \
     --assets-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag" \
     --checksums "$dist/checksums.txt")
-  git add .claude-plugin/marketplace.json plugins/trysm/.claude-plugin
+  git add .claude-plugin/marketplace.json plugins/trysm/.claude-plugin plugins/trysm-codex/.codex-plugin
   git "${bot[@]}" commit -q -m "chore(release): publish trysm $tag"
   git "${bot[@]}" tag -a "$plugin_tag" -m "trysm $tag"
   git push -q origin "refs/tags/$plugin_tag"

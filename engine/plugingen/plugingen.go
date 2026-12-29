@@ -4,7 +4,7 @@
 // the committed copy differs.
 //
 // The generator owns every file of the two folders but their manifests, which are written by hand;
-// release.yml writes the version into the one under .claude-plugin/.
+// a release writes the version into both (WriteRelease).
 package plugingen
 
 import (
@@ -256,11 +256,6 @@ func folderWithManifest(repoRoot, dir, manual string) (string, error) {
 		return "", fmt.Errorf("plugin: %s has no manifest: %w", dir, err)
 	}
 	return plugin, nil
-}
-
-// pluginFolder is the folder of the Claude Code plugin, which a release writes into.
-func pluginFolder(repoRoot string) (string, error) {
-	return folderWithManifest(repoRoot, Dir, manifestDir)
 }
 
 // generated is a plugin folder as it is to be and as it is: its path under the repository and on disk, the

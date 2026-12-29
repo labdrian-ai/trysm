@@ -304,8 +304,9 @@ add_candidate() {
     (cd "$tree/engine" && OVERLAY_DIR="$tree" go run ./cmd/ plugin-release --version "$candidate_version" \
         --assets-url "https://candidate.invalid/dist" --checksums "$dist/checksums.txt") ||
         fail "plugin-release failed on this checkout"
-    sed -i "s|^url .*|url file://$dist|" "$tree/plugins/trysm/.claude-plugin/engine.release"
-    git -C "$tree" add .claude-plugin/marketplace.json plugins/trysm/.claude-plugin
+    sed -i "s|^url .*|url file://$dist|" "$tree/plugins/trysm/.claude-plugin/engine.release" \
+        "$tree/plugins/trysm-codex/.codex-plugin/engine.release"
+    git -C "$tree" add .claude-plugin/marketplace.json plugins/trysm/.claude-plugin plugins/trysm-codex/.codex-plugin
     git -C "$tree" "${bot[@]}" commit -q -m "chore(release): publish trysm $candidate_version"
     git -C "$tree" tag "trysm--v$candidate_version"
     git -C "$tree" push -q "$mirror" "refs/tags/v$candidate_version" "refs/tags/trysm--v$candidate_version"

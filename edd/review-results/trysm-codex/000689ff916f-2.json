@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "24fdf866c86cd47cd2a19cd2c0e756783e2e02a8",
+    "head": "000689ff916f5c40567c65237f5afd647ca410b7",
+    "diff_sha256": "640b3caddfadd4c997cf482a9492e53475ee448723227a7fc43d5d5a030e40a4",
+    "paths": [
+      ".github/scripts/acceptance.sh",
+      ".github/workflows/release.yml",
+      "engine/plugingen/plugingen.go",
+      "engine/plugingen/release.go",
+      "engine/plugingen/release_test.go",
+      "engine/shelltest/publish_release_test.go"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "24fdf866c86cd47cd2a19cd2c0e756783e2e02a8",
+      "head": "000689ff916f5c40567c65237f5afd647ca410b7",
+      "diff_sha256": "640b3caddfadd4c997cf482a9492e53475ee448723227a7fc43d5d5a030e40a4"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        ".github/scripts/acceptance.sh",
+        ".github/workflows/release.yml",
+        "engine/plugingen/plugingen.go",
+        "engine/plugingen/release.go",
+        "engine/plugingen/release_test.go",
+        "engine/shelltest/publish_release_test.go"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": ".github/scripts/acceptance.sh:307-313",
+        "severity": "SUGGESTION",
+        "claim": "Correction (a) has no assertion that guards it. add_candidate now stages plugins/trysm-codex/.codex-plugin, but nothing reads the plugin for Codex back from the candidate commit. Failure mode: if that pathspec is dropped again, or publish-release.sh gains a path that this copy of its git add list lacks, git commit still succeeds with the files left unstaged. The candidate tag then lacks the Codex version and engine.release, and acceptance --candidate still passes, which is how the original defect went unseen. A cheap guard after the commit is to fail when `git -C \"$tree\" status --porcelain` is not empty.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/scripts/acceptance.sh:309",
+          ".github/scripts/acceptance.sh:209",
+          ".github/scripts/publish-release.sh:58"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "engine/plugingen/release_test.go:166-190",
+        "severity": "SUGGESTION",
+        "claim": "Correction (c) covers a marketplace.json that is missing, not JSON or null, but not one that is a valid JSON object with no plugin entry named trysm. pluginEntry refuses that case on its own path, and no test in the engine exercises it. Failure mode: if the pluginEntry check moved after the write loop, or its error were dropped, a release with a renamed or empty plugins list would leave both manifests and engine.release files changed, or panic on a nil entry map, and no test would fail. Adding a case such as {\"plugins\":[]} for the marketplace closes it.",
+        "evidence_class": "inferential",
+        "causal_disposition": "pre-existing",
+        "proof_refs": [
+          "engine/plugingen/release.go:78-82",
+          "engine/plugingen/release.go:129-137",
+          "engine/plugingen/release_test.go:168-176"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff and, at head, the six changed files in full, plus publish-release.sh, acceptance.yml, engine/cmd/plugin_release_test.go, the plugin-release section of docs/reference.md and the Codex manifest. Nothing was run: no test, build or script.",
+      "(a) Corrected: the candidate's git add list equals that of publish-release.sh:58, and the sed rewrites the url line of both engine.release files, which WriteRelease has created before sed runs.",
+      "(b) Corrected: readObject returns an error for a nil map before manifest[\"version\"] is assigned. All reads and the pluginEntry check come before the first write, so nothing is written. An empty object {} is still accepted.",
+      "(c) Corrected for a marketplace that is missing, not JSON or null; each case compares snapshots of every file. The remaining gap is F2.",
+      "(d) Corrected: the test on the committed repository checks both manifests for a version key, and plugins/trysm-codex/.codex-plugin/plugin.json has none.",
+      "(e) Corrected: the changed wording in release.yml, plugingen.go and publish_release_test.go matches what WriteRelease and publish-release.sh do. The release.yml change is a comment and a step name, with no change to permissions, secrets or triggers.",
+      "Project rules: docs/reference.md:891-892 already says the verb writes nothing and exits 1 when a manifest or the marketplace cannot be read, which covers null. The diff changes nothing under plugins/trysm/ and adds no marketplace file for Codex.",
+      "Risk line: no new secret, permission, path taken from input, or exec or net import."
+    ]
+  }
+}
