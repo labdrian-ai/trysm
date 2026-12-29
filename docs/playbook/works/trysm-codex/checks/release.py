@@ -13,7 +13,8 @@ It exits 1 unless: Codex sends no warning as it adds and installs; `codex plugin
 version 0.0.0-test.<n> for the installed plugin; the installed .codex-plugin/engine.release names the
 binaries of the trial's GitHub release and a sha256 for each; the command of hooks/shell.json that runs
 hooks/fetch-engine.sh, run with CLAUDE_PLUGIN_ROOT and CLAUDE_PLUGIN_DATA as Codex sets them, says nothing
-and leaves an engine; and that engine answers `version` with exit 0. Each step that passes is printed.
+and leaves an engine; and that engine, asked by `roles builder-guard --plugin`, denies a launch of
+trysm-builder with no `Spec:` line. Each step that passes is printed.
 
 To rehearse with no tag on GitHub: --git-url takes the plugin from another repository, such as a local
 file:// one, and --curl-config is copied to the isolated HOME as .curlrc, with which the download can be
@@ -54,10 +55,10 @@ def arguments(args):
     return args[0], number[1], options
 
 
-def command(codex, args, **extra):
-    """What args printed, run in the isolated environment."""
+def command(codex, args, stdin='', **extra):
+    """What args printed, given stdin and run in the isolated environment."""
     env = {**codex.env, **extra}
-    r = subprocess.run(args, env=env, cwd=codex.t / 'work', stdin=subprocess.DEVNULL, capture_output=True,
+    r = subprocess.run(args, env=env, cwd=codex.t / 'work', input=stdin, capture_output=True,
                        text=True, timeout=P.WAIT)
     if r.returncode:
         fail(f'{" ".join(map(str, args))}: exit {r.returncode}: {(r.stdout + r.stderr).strip()}')
@@ -116,7 +117,15 @@ def main():
         fail(f'the download hook left {"an" if engine.is_file() else "no"} engine and said: {said!r}')
     print('the download hook left the engine')
 
-    print('the engine answers version:', command(codex, [str(engine), 'version']).strip())
+    launch = {'tool_name': 'spawn_agent', 'tool_input': {'agent_type': 'trysm-builder', 'message': 'build it'}}
+    answer = command(codex, [str(engine), 'roles', 'builder-guard', '--plugin'], stdin=json.dumps(launch))
+    try:
+        decision = json.loads(answer)['hookSpecificOutput']['permissionDecision']
+    except (ValueError, KeyError, TypeError):
+        decision = None
+    if decision != 'deny':
+        fail(f'the engine did not deny a launch of the builder with no Spec: line: {answer!r}')
+    print('the engine denies a launch of the builder with no Spec: line')
     return 0
 
 
