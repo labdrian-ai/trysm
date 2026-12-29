@@ -1,0 +1,184 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "c0548bd6b5cf90c7677cbe90c6419aebaca3ee12",
+    "head": "ee128f69020ffb4d4ebd1aef3668f6b28ce0ca17",
+    "diff_sha256": "ec6774b101db9039a14befc55026de86f4443a3961eb9059cfe95534d851094a",
+    "paths": [
+      "docs/reference.md",
+      "engine/architecture_retired_targets_test.go",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/plugingen/codex-setup-skill.md",
+      "engine/plugingen/codex-setup.sh",
+      "engine/plugingen/codex.go",
+      "engine/plugingen/codex_setup_test.go",
+      "engine/plugingen/codex_test.go",
+      "engine/plugingen/codex_texts_test.go",
+      "plugins/trysm-codex/scripts/codex-setup.sh",
+      "plugins/trysm-codex/skills/codex-setup/SKILL.md"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability",
+    "hunt"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "c0548bd6b5cf90c7677cbe90c6419aebaca3ee12",
+      "head": "ee128f69020ffb4d4ebd1aef3668f6b28ce0ca17",
+      "diff_sha256": "ec6774b101db9039a14befc55026de86f4443a3961eb9059cfe95534d851094a"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/reference.md",
+        "engine/architecture_retired_targets_test.go",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/plugingen/codex-setup-skill.md",
+        "engine/plugingen/codex-setup.sh",
+        "engine/plugingen/codex.go",
+        "engine/plugingen/codex_setup_test.go",
+        "engine/plugingen/codex_test.go",
+        "engine/plugingen/codex_texts_test.go",
+        "plugins/trysm-codex/scripts/codex-setup.sh",
+        "plugins/trysm-codex/skills/codex-setup/SKILL.md"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "engine/plugingen/codex-setup.sh:193",
+        "severity": "WARNING",
+        "claim": "A file equal to the plugin's but not in the record is shown by status as 'installed, as the plugin has it', the same line as a recorded one, so nobody learns that install would still record it. The skill says to stop when there is nothing to write, so the file is never adopted. A later remove walks only the record: it prints 'nothing to remove' (or skips the file without naming it) and exits 0, with the agents and the prompt rules still in the Codex home. Input that reaches it: the record was lost or deleted, the files were copied by hand, or a first install was killed between the rename and save_record. This also breaks the documented contract that status says for each file what install would do.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex-setup.sh:189-206 show() prints one text for state same and never consults recorded()",
+          "engine/plugingen/codex-setup.sh:248-262 remove() iterates only over the paths of $record",
+          "engine/plugingen/codex-setup-skill.md:24 'With nothing to write, say so and stop'",
+          "docs/reference.md: '`status` writes nothing and says for each file what `install` would do'"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "engine/plugingen/codex-setup.sh:32",
+        "severity": "WARNING",
+        "claim": "Only sha256sum is checked on the PATH, and failures of awk, sort or sha256sum inside the record helpers are swallowed. With no working awk, remove gets an empty path list, deletes nothing, prints nothing and exits 0. With no working awk, install on an absent file rebuilds the record from the new line alone, so save_record overwrites the record and drops every other file's entry. If sha256sum fails at run time, sum_of returns the empty string with the status of cut, and set_record PATH '' then forgets a file that was just written, with exit 0. The hooks of this plugin already treat a missing awk as a case to handle.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex-setup.sh:80-87 set_record takes the pipeline output with no status check",
+          "engine/plugingen/codex-setup.sh:89-91 sum_of returns the status of cut",
+          "engine/plugingen/codex-setup.sh:248-262 the remove loop takes its list from awk",
+          "docs/reference.md: the delivery hook ends with 2 'when it cannot read its input, such as with no `awk`'"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "engine/plugingen/codex-setup.sh:114",
+        "severity": "SUGGESTION",
+        "claim": "The comment at line 36 says no end of the script leaves the temporary file behind, but the record is written with `printf ... | put \"$record_file\"`, so put runs in a pipeline subshell. There tmp is set only in the subshell, and the traps of the parent are not in force. An INT, TERM or HUP during that write leaves `.trysm-setup.XXXXXX` in the Codex home, since the EXIT trap of the parent sees an empty tmp. No later run cleans it. The agent and rules writes use a redirection and are not affected. No test sends a signal the script can trap.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex-setup.sh:36-39 comment and traps",
+          "engine/plugingen/codex-setup.sh:95-104 put assigns the global tmp",
+          "engine/plugingen/codex-setup.sh:110-116 save_record calls put at the end of a pipe"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "engine/plugingen/codex-setup.sh:33-34",
+        "severity": "SUGGESTION",
+        "claim": "The contract that a symbolic link is left as it is and named does not hold for the record. `[ -f \"$record_file\" ]` follows links, so when trysm-setup.sha256 is a link (for example to a dotfiles folder), install replaces the link with a regular file through mv -f and remove deletes the link, in both cases without a word. A dangling link passes the check as absent and is replaced too.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex-setup.sh:33-34 no -L test on record_file",
+          "engine/plugingen/codex-setup.sh:110-116 rm -f and put on record_file"
+        ]
+      },
+      {
+        "id": "F5",
+        "location": "engine/plugingen/codex-setup.sh:141-154",
+        "severity": "SUGGESTION",
+        "claim": "state_of tests only the last component for a symbolic link. When `$CODEX_HOME/agents` or `$CODEX_HOME/rules` is itself a link to a folder kept elsewhere, such as a dotfiles repository or a folder shared by two Codex homes, install and remove write and delete inside that other folder, and status does not say so: it names only the Codex home. The user's yes is then given for a place that is not the one written.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex-setup.sh:141-143 -L is tested on $home/$1 only",
+          "engine/plugingen/codex-setup.sh:215 mkdir -p accepts a linked folder and put writes through it"
+        ]
+      },
+      {
+        "id": "F6",
+        "location": "engine/plugingen/codex-setup.sh:108-109",
+        "severity": "SUGGESTION",
+        "claim": "The comment says a run cut in the middle leaves at most one file unrecorded, 'which the next run records'. That holds only while the plugin is unchanged. If the plugin is updated between the cut run (or a run whose record write failed) and the next one, the file matches neither the new plugin nor the record. It is then reported as changed by hand or not written by the setup, and every later install leaves it old with exit 1 until the user moves it. For trysm.rules that keeps old command rules in force.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex-setup.sh:147-153 state changed when neither equal to the plugin's nor as recorded",
+          "engine/plugingen/codex_setup_test.go TestCodexSetupARunCutBetweenARenameAndTheRecordIsHealedByTheNext covers only an unchanged plugin"
+        ]
+      },
+      {
+        "id": "F7",
+        "location": "engine/plugingen/codex-setup.sh:236-239",
+        "severity": "SUGGESTION",
+        "claim": "In install, a dropped file sets wrote=yes whatever delete did. When rm fails, for example because agents/ is not writable, and nothing else changed, the script prints 'failed ...: it could not be removed' and then 'Start a new Codex session', which tells the user that something was written when nothing was.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex-setup.sh:176-184 delete reports its failure only through the global status",
+          "engine/plugingen/codex-setup.sh:236-239 wrote=yes is unconditional"
+        ]
+      },
+      {
+        "id": "F8",
+        "location": "engine/plugingen/codex-setup.sh:143-144",
+        "severity": "SUGGESTION",
+        "claim": "`[ ! -e ]` is also true when the folder cannot be searched, so a file in an agents/ or rules/ without search permission counts as absent. remove then forgets it, deletes the record and exits 0 while the installed file is still there, so a later remove no longer knows the file. No realistic way to reach such a folder mode was shown.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex-setup.sh:143-144 absent from ! -e",
+          "engine/plugingen/codex-setup.sh:253 absent forgets the path in remove"
+        ]
+      },
+      {
+        "id": "F9",
+        "location": "engine/plugingen/codex_setup_test.go:463-470",
+        "severity": "SUGGESTION",
+        "claim": "The two cases of TestCodexSetupDoesNothingForAPluginWithoutItsFiles share one plugin folder and run in the random order of a Go map. When 'no setup at all' runs first, the agents are gone for good, so the 'no rules' case stops on the empty agent list and never exercises the `[ ! -s .../trysm.rules ]` guard. A regression that dropped that guard would pass in about half of the runs.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex_setup_test.go:460-478 one setupInstall shared by both map entries, with no reset between them",
+          "engine/plugingen/codex-setup.sh:128 the guard joins both conditions with ||"
+        ]
+      },
+      {
+        "id": "F10",
+        "location": "engine/plugingen/codex-setup-skill.md:29",
+        "severity": "SUGGESTION",
+        "claim": "Step 4 covers both install and removal, but the only command it gives for the user to run by hand ends in `install`. Under the approval policy `never`, a user who asked to remove can be handed the install command, which writes the files instead of deleting them.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/plugingen/codex-setup-skill.md:25-29 step 3 has both verbs, step 4 only install"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff /tmp/claude-1000/s/955164303613/scratchpad/u5b.diff, all 11 paths",
+      "Read docs/playbook/works/trysm-codex/spec.md whole and decisions.md rows trysm-codex-14 to trysm-codex-22",
+      "Searched the worktree at head for the use of the command rules in plugins/trysm-codex/hooks (ask.sh, session-start.sh) and for the wiring of the new files in engine/plugingen",
+      "Compared by eye the generated script and skill with their engine/plugingen sources in the diff: the script has the same blob id 3a9ad45e, and the skill differs only by the added <plugin> paragraph",
+      "The diff touches no path under plugins/trysm/, and docs/reference.md changes together with engine/cmd/plugin_codex_test.go",
+      "Not run: tests, plugin-generate --check, the script itself, and the Risk: trailer of the commit; every finding comes from reading the code"
+    ]
+  }
+}

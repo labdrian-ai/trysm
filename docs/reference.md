@@ -786,7 +786,7 @@ engine plugin-generate [--check]
     hook has no `if` and no `onFailure`, and a script is one entry. It has no `agents/`, since a plugin of Codex cannot
     carry agents: it holds them as files of Codex under `setup/`. `audit` keeps the wiki part and the first run, and
     `audit-learning` the reading of the works.
-    Under `setup/` it writes what a plugin of Codex cannot carry, which nothing installs yet:
+    Under `setup/` it writes what a plugin of Codex cannot carry, which the skill `codex-setup` installs:
     `setup/agents/trysm-<name>.toml` for each of the agents `auditor`, `builder`, `reviewer`, `sweeper` and `verifier`,
     from `agents/<name>.md` with the same table applied, and `setup/rules/trysm.rules`, one `prompt` rule for each form in
     `CodexRuleForms`. An agent file holds `name`, `description`, `developer_instructions` and, where the source has
@@ -798,6 +798,28 @@ engine plugin-generate [--check]
     `omitClaudeMd` are cut), on a value it cannot read as one plain line, on an effort other than `low`, `medium`,
     `high`, `xhigh` or `max`, on a skill of `skills` that the text for Codex does not send the agent to read, and on a
     source that is not UTF-8.
+    It has one skill the other plugin has not, `codex-setup`, from `engine/plugingen/codex-setup-skill.md`, and its
+    script `scripts/codex-setup.sh`, from `engine/plugingen/codex-setup.sh`. The script takes `status`, `install` or
+    `remove`, and any other argument is a usage error, exit 2; its target is `${CODEX_HOME:-$HOME/.codex}`, which has to
+    exist. `status` writes nothing and says for each file what `install` and `remove` do with it, and tells a file as the
+    plugin has it that the record does not name. `install` makes the files equal to those under `setup/` of its plugin,
+    so an update is the same command and no version is compared. It records what it wrote, a SHA-256 and a path for each
+    file, in `trysm-setup.sha256` of the Codex home, which an uninstall of the plugin does not take. A file that is
+    absent or as recorded is written, one equal to the plugin's is only recorded, and anything else, a file changed by
+    hand, one the setup did not write or a symbolic link, is left as it is and named, the others go on and the exit
+    status is 1. A recorded file that the plugin no longer ships is removed when it is as recorded. `remove` deletes what
+    is as recorded, or equal to the plugin's at a recorded path, and the record; the folders stay. It leaves a file as
+    the plugin has it that the record does not name, since the record is what says a file is the setup's: it names it,
+    says to run `install`, which records it, and then `remove`, and exits 1. Of the record it acts only on
+    `agents/trysm-<name>.toml` and `rules/trysm.rules`. It reads and changes the record with the shell alone and compares
+    files by their `sha256sum`; a `sha256sum` that fails ends the run before it acts on its answer. Each file is written
+    to a temporary file in its folder and renamed, so a write that fails leaves the old file whole; it is named, and the
+    record does not claim it. The skill shows the status, waits for the user's yes in text, and runs the script asking
+    Codex to run it outside the sandbox, with `sandbox_permissions: "require_escalated"`, since the Codex home is not
+    writable inside it; where Codex cannot ask, as under the approval policy `never`, it gives the user the command of
+    what was asked, `install` or `remove`. Codex reads agents and command rules only as a session starts, so a new
+    session is needed after an install. `remove` has to run before the plugin is uninstalled, since the script goes with
+    it; with the plugin still installed and no rules, the hook denies each delivery of a session started after it.
     Its `hooks/session-start.sh` is a script of its own, `engine/plugingen/codex-session-start.sh`: it prints the rules,
     the folder of the plugin, which the skills write as `<plugin>`, and the README of the project's wiki, with no language
     question, no option and no driven session. The build mode is the line `Build mode: main` or `Build mode: builder` in
@@ -820,7 +842,7 @@ engine plugin-generate [--check]
     words of the command rules are `git push`, `gh pr create`, `gh pr merge` and `gh release create`, `edit`, `delete`,
     `delete-asset` or `upload`, listed in `CodexRuleForms`; a `gh api` call that delivers is always denied. The reason of
     the denial says the first of these that holds: there is no record `present`, so install the rules with the skill
-    `codex-setup`, which is not shipped yet, or start a new session; the approval policy is `never`, so the person runs
+    `codex-setup` or start a new session; the approval policy is `never`, so the person runs
     the command; or the command is not plain. For a `gh api` call the reason says also that the person runs it when no
     `gh pr` or `gh release` command does the same. A hook of Codex that ends with a status other than 0 or 2 lets the call go
     on, so the command in `hooks/shell.json` ends with 2, which blocks, when the script fails, and the script does so when

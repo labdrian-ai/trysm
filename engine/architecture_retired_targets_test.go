@@ -49,6 +49,7 @@ var servesCodex = map[string]string{
 	"plugingen/codex_export_test.go":        "shows the table of texts to the tests of the plugin for Codex",
 	"plugingen/codex_test.go":               "tests the plugin for Codex",
 	"plugingen/codex_session_start_test.go": "tests the session start of the plugin for Codex",
+	"plugingen/codex_setup_test.go":         "tests the setup of agents and command rules in Codex",
 	"plugingen/codex_texts.go":              "the table of texts of the plugin for Codex",
 	"plugingen/codex_texts_test.go":         "tests the texts of the plugin for Codex",
 	"plugingen/plugingen_test.go":           "its fixture repository holds the manifest of the plugin for Codex",

@@ -245,7 +245,6 @@ var namesAllowed = join(
 const schema = "a description of a schema, which no agent follows"
 
 var referencesAllowed = join(
-	each("hooks/ask.sh", "the skill that installs the command rules, which the unit U5b of trysm-codex ships", "codex-setup"),
 	each("NOTICE", "the attribution says what was copied into the Claude Code plugin; it sends no agent there",
 		"presets.sh", "startup-context.sh", "settings-write.sh", "dialog-table.sh", "import-dialogs.sh", "redact.sed"),
 	each("skills/_shared/actuals-record.schema.json", schema, "inception-pipeline", "sdd-tasks/SKILL.md"),

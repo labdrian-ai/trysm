@@ -54,7 +54,7 @@ func TestTheCodexPluginHoldsTheFilesOfTheClaudePluginButThoseCodexCannotUse(t *t
 	}
 	want = append(want, "hooks/engine.json", "hooks/shell.json",
 		"skills/role-chain/agents/openai.yaml", "skills/sweeper/agents/openai.yaml",
-		"setup/rules/trysm.rules")
+		"setup/rules/trysm.rules", "scripts/codex-setup.sh", "skills/codex-setup/SKILL.md")
 	for _, agent := range plugingen.Agents {
 		want = append(want, agentFile(agent))
 	}
