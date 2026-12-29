@@ -5,7 +5,7 @@ name: Release Tagging
 # tag and push a new annotated vX.Y.Z tag -- unless HEAD is already tagged
 # (a re-run for the same commit must never double-tag). Then publish that tag
 # (.github/scripts/publish-release.sh): the engine's binaries on its GitHub
-# release, and the plugins of that version on the branch stable.
+# release, and the plugin of that version on the branch stable.
 #
 # A tag release-test-<n>, pushed by hand, publishes the commit it names as a
 # prerelease and moves no branch: the way to try the publication.
@@ -158,7 +158,7 @@ jobs:
         with:
           go-version: "1.26.x"
 
-      - name: Publish the binaries and the plugins
+      - name: Publish the binaries and the plugin
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_type == 'tag' && github.ref_name || steps.compute.outputs.tag || steps.check.outputs.tag }}

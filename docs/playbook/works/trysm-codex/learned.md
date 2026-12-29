@@ -43,3 +43,4 @@
 - The engine has no verb `version`: `trysm version` is of the CLI of a clone, so a check that the downloaded engine runs asks it for a decision, such as the denial of `roles builder-guard` (U6a).
 - `plugin-release` takes only an https address with no port, so a release is rehearsed offline with `connect-to` and `cacert` in the `.curlrc` of the isolated HOME, inside a network namespace (U6a).
 - `acceptance.sh` needs `CLAUDE_BIN` set to the executable itself where `claude` on the `PATH` is a wrapper (U6a).
+- The token of a GitHub workflow cannot push a tag on a commit whose `.github/workflows/` differs from `main`, so a trial release from a branch that changes a workflow fails at its last push; the releases from `main` do not (U6a).

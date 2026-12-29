@@ -140,10 +140,11 @@ Of `codex-setup`, found while U5b was built and by its reviews, and not fixed; n
 - The test of a plugin with no files under `setup/` runs its two cases in random order on one folder, so the one with no rules is only tried half of the time (ee128f69020f-2/F9).
 - Not seen: that a model waits for the user's yes before it installs, and the policy `never`, where Codex refuses to run a command outside the sandbox (read in the source).
 
-Of the release of the second plugin, found by the reviews of U6a and not fixed; both are suggestions:
+Of the release of the second plugin, found by the reviews of U6a and not fixed; all are suggestions:
 
 - `acceptance.sh --candidate` keeps its own list of what a release commits, and nothing fails when it lacks a file that `publish-release.sh` commits (000689ff916f-2/F1).
 - No test covers a `marketplace.json` with no entry `trysm`, which `plugin-release` refuses before it writes (000689ff916f-2/F2).
+- For U6b, which changes the workflows anyway: a comment and the name of a step of `release.yml` say "the plugin" where a release now publishes two (cbeb214b8505-2/F3). Corrected in 000689ff and taken back, since a trial release cannot run from a commit that changes a workflow.
 
 For U6: the README says that `reviewer`, `verifier` and `auditor` are kept from editing only by their text, since Codex ignores a sandbox or a list of tools in the file of an agent, and that they get the project's `AGENTS.md`, where in Claude Code they do not get `CLAUDE.md` (trysm-codex-21).
 

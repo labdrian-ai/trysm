@@ -186,7 +186,7 @@ The upstream/main model above is what makes your customizations survive a `gentl
 
 After the tag, the workflow runs `.github/scripts/publish-release.sh`, which publishes what the plugin installs. It attaches to the GitHub release of the tag the engine's binaries, `trysm-linux-amd64` and `trysm-linux-arm64`, and `checksums.txt`. Then it commits, on top of the tag and outside `main`, which is protected, the version into `plugins/trysm/.claude-plugin/plugin.json` and into `plugins/trysm-codex/.codex-plugin/plugin.json`, that of the plugin for Codex CLI; a marketplace source of Claude Code that takes its plugin from that commit; and, beside each of the two manifests, `engine.release` with where the binaries are and their sha256. It tags that commit `trysm--vX.Y.Z` and moves the branch `stable` to it, only for the newest release. The marketplace on `main` takes the plugin from `stable`. A run again for the same tag does what is missing and changes nothing published.
 
-To try the publication without releasing, push a tag `release-test-<n>`: the same steps run on that commit, as a prerelease, and `stable` does not move. `claude plugin marketplace add <repository>#trysm--release-test-<n>` installs it.
+To try the publication without releasing, push a tag `release-test-<n>`: the same steps run on that commit, as a prerelease, and `stable` does not move. The commit must hold the files of `.github/workflows/` as `main` has them: GitHub refuses the workflow's token a tag on a commit that changes one, and the run fails after it created the prerelease. `claude plugin marketplace add <repository>#trysm--release-test-<n>` installs it.
 
 | Command | What it tells you |
 |---------|--------------------|
