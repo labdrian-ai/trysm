@@ -1,0 +1,15 @@
+{
+  "kind": "sweeper",
+  "base": "2c88c01d9d43e878aa44f7e5e2a517f640bf9dc1",
+  "head": "cbeb214b85054c18f4e243497335e1d66362fd89",
+  "diff_sha256": "4fd6d774e8b63aa8b56204913b35aa03760204b81226a1f74ae37fc8de12f924",
+  "sweep": "cbeb214b8505-1.sweep.json",
+  "commit": null,
+  "candidates": [
+    {
+      "candidate": "T1 name: pluginFolder",
+      "disposition": "live",
+      "evidence": "git grep -w pluginFolder at head finds it only in edd/review-results/trysm-codex/642918866009-3.json, a stored review record that is history and is never edited"
+    }
+  ]
+}

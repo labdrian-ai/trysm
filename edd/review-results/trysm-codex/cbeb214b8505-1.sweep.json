@@ -1,0 +1,24 @@
+{
+  "kind": "sweep",
+  "base": "2c88c01d9d43e878aa44f7e5e2a517f640bf9dc1",
+  "head": "cbeb214b85054c18f4e243497335e1d66362fd89",
+  "diff_sha256": "4fd6d774e8b63aa8b56204913b35aa03760204b81226a1f74ae37fc8de12f924",
+  "outcome": "fired",
+  "t1": {
+    "deleted_or_renamed": [],
+    "removed_names": [
+      {
+        "name": "pluginFolder",
+        "hits": [
+          "edd/review-results/trysm-codex/642918866009-3.json"
+        ]
+      }
+    ]
+  },
+  "t2": [],
+  "t3": [],
+  "t4": {
+    "leftovers": [],
+    "orphaned_fixtures": []
+  }
+}
