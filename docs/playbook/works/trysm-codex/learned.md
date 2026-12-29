@@ -40,3 +40,6 @@
 - Codex 0.167.0 refuses `sandbox_permissions: "require_escalated"` before asking when the approval policy is `never`, so a skill that needs it gives the user the command (reading of the source, U5b).
 - In a POSIX script a helper called inside `$(...)` cannot stop the run, and a pipeline gives only its last status: a function that sets a variable avoids both (U5b).
 - A test that puts a failing `cat` or `mv` on the `PATH` does not reach them under busybox `sh`, which runs its own (U5b).
+- The engine has no verb `version`: `trysm version` is of the CLI of a clone, so a check that the downloaded engine runs asks it for a decision, such as the denial of `roles builder-guard` (U6a).
+- `plugin-release` takes only an https address with no port, so a release is rehearsed offline with `connect-to` and `cacert` in the `.curlrc` of the isolated HOME, inside a network namespace (U6a).
+- `acceptance.sh` needs `CLAUDE_BIN` set to the executable itself where `claude` on the `PATH` is a wrapper (U6a).
