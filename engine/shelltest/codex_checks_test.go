@@ -103,6 +103,37 @@ func TestCodexChecksFailsWhenACheckFailsAndRunsTheOthers(t *testing.T) {
 	wantLines(t, out, "FAIL a.py", "what a printed", "what went wrong")
 }
 
+// Only a check that is seen to pass counts as passed, whatever became of its log or of the shell that ran it.
+func TestCodexChecksFailsWhenACheckLeavesNoLogOrItsShellDies(t *testing.T) {
+	for name, broken := range map[string]string{
+		"no log":     "import os, sys\nos.remove(os.readlink('/proc/self/fd/1'))\nsys.exit(1)\n",
+		"shell dies": "import os, signal\nos.kill(os.getppid(), signal.SIGKILL)\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := os.Stat("/proc/self/fd/1"); err != nil {
+				t.Skip("needs /proc")
+			}
+			files := map[string]string{"a.py": broken}
+			others := []string{"b", "c", "d", "e", "f"}
+			for _, other := range others {
+				files[other+".py"] = stubCheck
+			}
+
+			dir, out, exit := codexChecks(t, files)
+
+			if exit != 1 {
+				t.Errorf("exit %d, want 1:\n%s", exit, out)
+			}
+			for _, other := range others {
+				if _, ok := ran(dir, other); !ok {
+					t.Errorf("%s.py did not run:\n%s", other, out)
+				}
+			}
+			wantLines(t, out, "codex-checks: 5 of 6 checks passed")
+		})
+	}
+}
+
 func TestCodexChecksFailsOnAFileItDoesNotKnowHowToRun(t *testing.T) {
 	for _, unknown := range []string{"new.sh", ".hidden", "folder/inside.py"} {
 		t.Run(unknown, func(t *testing.T) {

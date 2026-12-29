@@ -19,13 +19,14 @@ trap 'rm -rf "$logs"' EXIT
 found=0
 unknown=0
 
-# run <file> [argument...] runs one check and says how it ended; a failed one leaves its log.
+# run <file> [argument...] runs one check and says how it ended. The log of one that passed is renamed to
+# <name>.pass, which is what counts it as passed.
 run() {
   local name=${1##*/} start=$SECONDS status=0
   python3 -I "$@" </dev/null >"$logs/$name" 2>&1 || status=$?
   if ((status == 0)); then
     echo "PASS $name ($((SECONDS - start))s)"
-    rm "$logs/$name"
+    mv "$logs/$name" "$logs/$name.pass"
   else
     echo "FAIL $name (exit $status, $((SECONDS - start))s)"
   fi
@@ -41,7 +42,7 @@ for file in "$checks"/*; do
   args=()
   [[ $name != release.py ]] || args=("$trial")
   while (($(jobs -rp | wc -l) >= jobs)); do
-    wait -n
+    wait -n || true # what a check left in $logs says how it ended
   done
   run "$file" "${args[@]}" &
   found=$((found + 1))
@@ -53,9 +54,10 @@ if ((found == 0)); then
   exit 1
 fi
 
-failed=("$logs"/*)
-for log in "${failed[@]}"; do
+for log in "$logs"/*.py; do
   printf '\n--- output of %s\n' "${log##*/}"
   cat "$log"
 done
-((${#failed[@]} == 0 && unknown == 0))
+passed=("$logs"/*.pass)
+echo "codex-checks: ${#passed[@]} of $found checks passed"
+((${#passed[@]} == found && unknown == 0))
