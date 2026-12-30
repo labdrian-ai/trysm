@@ -46,3 +46,10 @@
 - The token of a GitHub workflow cannot push a tag on a commit whose `.github/workflows/` differs from `main`, so a trial release from a branch that changes a workflow fails at its last push; the releases from `main` do not (U6a).
 - `tools/deterministic-check-runner/main_test.go` reads `ci.yml` and its pinned `go run <module>@<version>` lines, so a change to CI runs the tests of that module too (U6b1).
 - `ubuntu-latest` is Ubuntu 26.04, whose AppArmor profile `bwrap-userns-restrict` takes the capabilities from what `/usr/bin/bwrap` runs: one `bwrap` works and one inside another fails, so a probe for Codex in an isolated check nests two (U6b1).
+- `app-server` of Codex 0.167.0 with no login and no network starts a thread and a turn and then waits for the network until it is killed, so a run with an account needs a time limit of its own (U6b2).
+- Codex 0.167.0 runs a second-version child at the same time as its parent: the parent's next tool call can start before the child's `SubagentStop`, so a snapshot at that hook does not say who changed a file (U6b2).
+- The `tool_input` of `exec_command` in a hook of Codex holds only the command; the folder and the shell are in the `commandExecution` item of `messages.jsonl` (U6b2).
+- Codex 0.167.0 sends the model nothing about a skill with `allow_implicit_invocation: false` (seen in the simulator, U6b2).
+- Codex 0.167.0 keeps the output of a command whole up to about 1 MiB, and past it only the start and the end (U6b2).
+- What a model read is told by the text in the output of its commands and not by their form: two reviews found forms of the shell that a parser of commands missed (U6b2).
+- `trysm review sweep` takes one commit, and a review record can cover several (U6b2).
