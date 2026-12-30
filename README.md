@@ -1,8 +1,10 @@
 # trysm
 
-trysm is a Claude Code plugin for one developer. It defines a change before it is built and records your decisions, adds agents that build and review it, a stored review for each commit, and hooks that check some of the steps. The part that defines, closes and audits a change is copied from [andresfrei/playbook](https://github.com/andresfrei/playbook) (MIT); see [NOTICE](NOTICE).
+trysm is a plugin for one developer who works with Claude Code, or, as [experimental](#codex-cli-experimental), with Codex CLI. It defines a change before it is built and records your decisions, adds agents that build and review it, a stored review for each commit, and hooks that check some of the steps. The part that defines, closes and audits a change is copied from [andresfrei/playbook](https://github.com/andresfrei/playbook) (MIT); see [NOTICE](NOTICE).
 
 ## What it does
+
+This page describes the plugin for Claude Code; [Codex CLI](#codex-cli-experimental) says how the one for Codex is installed and where it differs.
 
 Once installed, with nothing else to do:
 
@@ -28,7 +30,7 @@ What it does not do: its hooks catch skipped steps; they are not a security boun
 
 ## Install
 
-You need Claude Code 2.1.337 or later on Linux (amd64 or arm64). trysm is a Claude Code plugin and needs no other plugin.
+You need Claude Code 2.1.337 or later on Linux (amd64 or arm64). The plugin needs no other plugin. trysm has an experimental one for [Codex CLI](#codex-cli-experimental) too.
 
 ```bash
 claude plugin marketplace add labdrian-ai/trysm
@@ -64,6 +66,70 @@ claude plugin install trysm@trysm
 ```
 
 The plugin brings an output style that stays off until you pick it: run `/output-style` and choose `trysm:trysm`.
+
+## Codex CLI (experimental)
+
+trysm also ships a plugin for [Codex CLI](https://github.com/openai/codex). It is experimental: it was tested against a simulated model on codex-cli 0.167.0, some of what this section says of Codex was only read in its source, and no run with a real model has been made. Linux only (amd64 or arm64).
+
+```bash
+codex plugin marketplace add labdrian-ai/trysm
+codex plugin add trysm@trysm
+```
+
+Then, in a Codex session:
+
+1. Trust the plugin's hooks with `/hooks`.
+2. Run the skill `$trysm:codex-setup`. After your yes it writes to your Codex home (`~/.codex`, or `$CODEX_HOME`) the agents and the command rules, which a plugin of Codex cannot carry.
+3. Start a new session.
+
+Where this page writes `/trysm:<name>`, Codex has `$trysm:<name>`; the agent `trysm:builder` is `trysm-builder`; and the line `Build mode:` goes in the project's `AGENTS.md` or in the `AGENTS.md` of your Codex home. Codex does not put the command `trysm` on the `PATH`: it is `bin/trysm` in the folder of the plugin, which the agent is told at the start of each session.
+
+To update:
+
+```bash
+codex plugin marketplace upgrade trysm
+codex plugin add trysm@trysm
+```
+
+The first command alone installs a new version only when the branch `main` of this repository has moved since your last upgrade. Codex also runs it by itself as it starts, so the plugin can change with no command of yours. After each update:
+
+1. Trust the hooks again with `/hooks`.
+2. Run `$trysm:codex-setup` again: nothing tells that the files it wrote are old.
+3. Start a new session.
+
+Until the hooks are trusted none runs, so only the plain forms of a delivery ask, and only once the rules are installed. Codex has no way back to an earlier version: each install takes the newest one published.
+
+To remove it, first run `$trysm:codex-setup` and ask it to remove its files, while the plugin, which holds its script, is still installed. It leaves, and names, a file you changed by hand or that it did not write: delete by hand the ones you do not want, since Codex keeps loading them. Then:
+
+```bash
+codex plugin remove trysm@trysm
+codex plugin marketplace remove trysm
+```
+
+As with Claude Code, the `.atl/` folders and the state of the commands stay; so does `plugins/data/trysm-trysm/` in your Codex home, where the engine is. Delete them by hand.
+
+Not shipped for Codex:
+
+- the skills `permissions`, `presets` and `update`;
+- in `audit`, the parts `setup` and `tools`; in `audit-learning`, the reading of your dialogs;
+- an output style.
+
+Weaker than in Claude Code:
+
+- When Codex encrypts the message that launches the builder, the builder guard cannot read it and lets the launch go on with a warning; only the builder's own text then holds it to a `Spec:` line. The guard tells such a message by its shape, and no real one has been seen.
+- The builder gets one of the two contracts, the minimalism or the anti-generic-design one, and which one can change from one launch to the next; when its message cannot be read, it gets neither.
+- `reviewer`, `verifier` and `auditor` are kept from editing only by their text, and they get the project's `AGENTS.md`.
+
+A hook of Codex cannot ask you, so before a delivery the command rules make Codex ask for the plain form of a push, a pull request, a merge or a release, and the hook denies the other forms it recognises, and every form while the rules are missing as a session starts. Under the approval policy `never` Codex cannot ask, so the hook denies every delivery and you run it yourself. The limits of that question:
+
+- `coproc git push` and `exec git push` are not recognised as a delivery and run unasked.
+- Text written to a shell that is already open reaches no hook.
+- In a shell other than sh, bash or zsh, no rule is compared, so a plain delivery runs unasked.
+- A rules file that does not parse makes Codex drop your rules, while trysm still counts them as present, so a plain delivery runs unasked.
+- A `rules/trysm.rules` that the setup left alone, changed by hand or your own, counts as present too, so a plain delivery it has no rule for runs unasked.
+- A `prompt` rule asks the reviewer you configured in Codex, which may not be you.
+
+[docs/reference.md](docs/reference.md) has the detail, under `engine plugin-generate`.
 
 ## Use it
 

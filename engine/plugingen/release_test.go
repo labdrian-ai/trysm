@@ -141,7 +141,8 @@ func TestWriteReleaseWritesTheSameVersionAndEngineInThePluginForCodex(t *testing
 	}
 }
 
-// A release writes these files and no other: there is no marketplace file for Codex.
+// A release writes these files and no other: the marketplace for Codex names the branch stable itself, so
+// a release has nothing to write there.
 func TestWriteReleaseChangesOnlyTheFilesOfTheRelease(t *testing.T) {
 	root := releaseRepo(t)
 	before := snapshot(t, root)

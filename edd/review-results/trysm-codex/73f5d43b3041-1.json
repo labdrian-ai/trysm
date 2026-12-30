@@ -1,0 +1,172 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "0e14f637c704b586c6a56fd53fe604cba50dde7f",
+    "head": "73f5d43b30417424c2100bf5691278e25a754dca",
+    "diff_sha256": "c4d72ae036edcefa4c7a8f9a68e27e535ee12d01dad85d7485c14d3718dda47a",
+    "paths": [
+      ".agents/plugins/marketplace.json",
+      ".gitignore",
+      "README.md",
+      "docs/development.md",
+      "docs/playbook/README.md",
+      "docs/playbook/product.md",
+      "docs/playbook/technology.md",
+      "docs/reference.md",
+      "engine/architecture_retired_targets_test.go",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/cmd/plugin_standalone_docs_test.go",
+      "engine/plugingen/release_test.go"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "0e14f637c704b586c6a56fd53fe604cba50dde7f",
+      "head": "73f5d43b30417424c2100bf5691278e25a754dca",
+      "diff_sha256": "c4d72ae036edcefa4c7a8f9a68e27e535ee12d01dad85d7485c14d3718dda47a"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        ".agents/plugins/marketplace.json",
+        ".gitignore",
+        "README.md",
+        "docs/development.md",
+        "docs/playbook/README.md",
+        "docs/playbook/product.md",
+        "docs/playbook/technology.md",
+        "docs/reference.md",
+        "engine/architecture_retired_targets_test.go",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/cmd/plugin_standalone_docs_test.go",
+        "engine/plugingen/release_test.go"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "docs/reference.md:880-883",
+        "severity": "WARNING",
+        "claim": "The new sentence says that `codex plugin marketplace add labdrian-ai/trysm` installs the newest version published. That command only adds the marketplace; the install is `codex plugin add trysm@trysm`. A reader who follows the reference ends with no plugin, no hooks and no question before a delivery. It also contradicts the README, which gives both commands, and the docs test pins the false sentence.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "docs/reference.md:882",
+          "README.md:75-76",
+          "docs/playbook/works/trysm-codex/checks/release.py:86",
+          "docs/playbook/works/trysm-codex/baseline.md:8",
+          "engine/cmd/plugin_codex_test.go:97"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "README.md:122-128",
+        "severity": "WARNING",
+        "claim": "The README says that the hook denies every form of a delivery other than the plain one, then gives \"The limits of that question\" as a list. The spec records that `coproc git push` and `exec git push` are not detected: the hook says nothing, no rule matches, and they run unasked. The absolute sentence is therefore false and the list omits a known bypass, which gives a false sense of safety.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "README.md:122",
+          "docs/playbook/works/trysm-codex/spec.md:104",
+          "plugins/trysm-codex/hooks/ask.sh:122-123"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "README.md:117-120",
+        "severity": "WARNING",
+        "claim": "README line 7 says that the Codex section tells where the plugin differs, and line 13 says that the builder gets the minimalism and the anti-generic-design contracts. In Codex the two `gate-task` hooks each rewrite the message and only the one that finishes last is kept, so the builder gets one contract, and which one varies from run to run. With an encrypted message it gets neither. \"Weaker than in Claude Code\" mentions none of this, so a Codex user is told of a guarantee that does not hold.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "README.md:7",
+          "README.md:13",
+          "docs/playbook/works/trysm-codex/spec.md:110",
+          "docs/playbook/works/trysm-codex/learned.md:27",
+          "plugins/trysm-codex/hooks/engine.json:14-32",
+          "docs/reference.md:861-863"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "README.md:125-126",
+        "severity": "SUGGESTION",
+        "claim": "Two limits give the mechanism and not the consequence. \"No rule is compared\" and \"makes Codex drop your rules, while trysm still counts them as present\" do not say that a plain push, merge or release then runs unasked, which the reference says for the rules file and which the next bullet of the README does say for its own case.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "README.md:125-127",
+          "docs/reference.md:849-852"
+        ]
+      },
+      {
+        "id": "F5",
+        "location": "README.md:72",
+        "severity": "SUGGESTION",
+        "claim": "\"Every part was tested against a simulated model\" is stronger than the record. The spec lists parts only read in the source or not seen in a session, among them the limit for a shell other than sh, bash or zsh, the denial of `apply_patch` while a workflow is paused (Go tests only), and `codex-setup` under the approval policy `never`. The README has to say what was not tested, and names only the run with a real model. docs/playbook/product.md repeats the sentence.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "README.md:72",
+          "docs/playbook/product.md:9",
+          "docs/playbook/works/trysm-codex/spec.md:103",
+          "docs/playbook/works/trysm-codex/spec.md:121",
+          "docs/playbook/works/trysm-codex/spec.md:142"
+        ]
+      },
+      {
+        "id": "F6",
+        "location": "README.md:102-109",
+        "severity": "SUGGESTION",
+        "claim": "The removal steps do not say that `codex-setup` leaves files behind. `remove` leaves an agent or a `rules/trysm.rules` that was changed by hand, is a link or is not recorded, and exits 1. The list of what stays names only `.atl/`, the state and the plugin data. A user who tuned an agent and follows the README ends with trysm files still active in the Codex home, and the script that names them is gone after the uninstall.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "README.md:102-109",
+          "plugins/trysm-codex/scripts/codex-setup.sh:308-333"
+        ]
+      },
+      {
+        "id": "F7",
+        "location": "README.md:85",
+        "severity": "SUGGESTION",
+        "claim": "The mapping from this page to Codex covers skills, the builder agent and `Build mode:`, but not the command `trysm`, which the page tells the reader to use (`trysm review bind`, `record`, `exempt`, `check`). Codex does not put the plugin's `bin/` on the PATH, so the command as the README writes it is not found there; it is `<plugin>/bin/trysm`.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "README.md:25",
+          "README.md:85",
+          "docs/reference.md:877",
+          "plugins/trysm-codex/hooks/session-start.sh:72-74"
+        ]
+      },
+      {
+        "id": "F8",
+        "location": "engine/skills/memory_plan_skill_test.go:8-9",
+        "severity": "SUGGESTION",
+        "claim": "The comment \"The overlay targets Claude Code alone\", citing playbook-v5-convergence-6, is now false: Codex is a published experimental target and trysm-codex-2 replaced that decision as to Codex. The file is outside the excluded folders and holds one of the exact phrases the U6c check searches for. The candidate corrected the similar comment in engine/architecture_retired_targets_test.go and left this one.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "behavior-activated",
+        "proof_refs": [
+          "engine/skills/memory_plan_skill_test.go:8",
+          "docs/playbook/works/trysm-codex/spec.md:55",
+          "docs/playbook/works/trysm-codex/decisions.md:6"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff, the spec, decisions.md, baseline.md and learned.md of trysm-codex.",
+      "S1: compared .agents/plugins/marketplace.json with what checks/release.py writes: same keys and values, only `ref` differs (`stable`). The diff adds the file and the .gitignore negations let it through.",
+      "S2 and S3: compared the Codex section of README.md with docs/reference.md, and with ask.sh, session-start.sh, fetch-engine.sh, shell.json, engine.json, codex-setup.sh and the skill codex-setup of plugins/trysm-codex.",
+      "S4: searched the tree for `Claude Code only`, `Claude Code alone`, `only Claude Code`, `Codex` and `nobody can install`, and read the matches in docs, scripts and engine comments that could be stale; the matches inside the Go sources of engine/plugingen were only counted.",
+      "A search showed that docs/playbook/README.md has at least 1,400 and fewer than 1,496 characters.",
+      "No path under plugins/trysm/ is in the diff. The README names no decision id.",
+      "Not run: tests, gofmt, staticcheck, any codex command, and git; so the Risk: trailers of the commits were not checked."
+    ]
+  }
+}

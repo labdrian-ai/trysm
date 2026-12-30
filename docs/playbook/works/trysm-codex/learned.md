@@ -53,3 +53,7 @@
 - Codex 0.167.0 keeps the output of a command whole up to about 1 MiB, and past it only the start and the end (U6b2).
 - What a model read is told by the text in the output of its commands and not by their form: two reviews found forms of the shell that a parser of commands missed (U6b2).
 - `trysm review sweep` takes one commit, and a review record can cover several (U6b2).
+- In Codex 0.167.0 `plugin marketplace upgrade` reinstalls a plugin only when the repository of the marketplace moved; when only the branch of its `ref` did, `plugin add` is what takes the new version (U6c).
+- Codex 0.167.0 upgrades the git marketplaces by itself as `codex app-server` starts, so a plugin can change version with no command of the user (U6c).
+- `codex plugin marketplace add` refuses a `file://` address: to rehearse an update, serve the repository with `git http-backend` on the loopback (U6c).
+- `.gitignore` leaves out `.agents/`, where installers of skills write, so a file of the repository there needs its own exception (U6c).
