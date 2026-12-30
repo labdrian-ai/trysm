@@ -108,23 +108,28 @@ func TestRunWithARealAccountNeedsTheSandboxAndTheApprovalPolicy(t *testing.T) {
 	}
 }
 
+// The link counts also when it is dangling: Codex would write through it.
 func TestRunWithARealAccountRefusesALoginThatLeadsToTheUsers(t *testing.T) {
-	s := realSandbox(t, "")
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	if err := os.Mkdir(filepath.Join(home, ".codex"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	write(t, filepath.Join(home, ".codex", "auth.json"), "{}", 0o600)
-	if err := os.Symlink(filepath.Join(home, ".codex", "auth.json"), filepath.Join(s.options.CodexHome, "auth.json")); err != nil {
-		t.Fatal(err)
-	}
-	_, err := run(context.Background(), s.options)
-	if err == nil || !strings.Contains(err.Error(), "of the user") {
-		t.Errorf("error = %v", err)
-	}
-	if _, err := os.Stat(s.started); !os.IsNotExist(err) {
-		t.Error("codex was started")
+	for name, present := range map[string]bool{"to a login": true, "dangling": false} {
+		s := realSandbox(t, "")
+		home := t.TempDir()
+		t.Setenv("HOME", home)
+		if err := os.Mkdir(filepath.Join(home, ".codex"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if present {
+			write(t, filepath.Join(home, ".codex", "auth.json"), "{}", 0o600)
+		}
+		if err := os.Symlink(filepath.Join(home, ".codex", "auth.json"), filepath.Join(s.options.CodexHome, "auth.json")); err != nil {
+			t.Fatal(err)
+		}
+		_, err := run(context.Background(), s.options)
+		if err == nil || !strings.Contains(err.Error(), "of the user") {
+			t.Errorf("%s: error = %v", name, err)
+		}
+		if _, err := os.Stat(s.started); !os.IsNotExist(err) {
+			t.Errorf("%s: codex was started", name)
+		}
 	}
 }
 

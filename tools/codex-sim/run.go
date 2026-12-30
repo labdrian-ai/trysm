@@ -90,8 +90,20 @@ func run(ctx context.Context, o options) (*record, error) {
 	// Before anything is read or made in them.
 	folders := []string{o.Out, o.Home, o.CodexHome, o.Work}
 	if o.Real {
-		// Codex reads and renews the login, so where it leads counts too.
-		folders = append(folders, filepath.Join(o.CodexHome, "auth.json"))
+		// Codex reads and renews the login, so where it leads counts too, also
+		// through a link to a file that is not there, which Codex would make.
+		login := filepath.Join(o.CodexHome, "auth.json")
+		for range [40]struct{}{} { // as many links as the kernel follows
+			target, err := os.Readlink(login)
+			if err != nil {
+				break
+			}
+			if !filepath.IsAbs(target) {
+				target = filepath.Join(filepath.Dir(login), target)
+			}
+			login = target
+		}
+		folders = append(folders, login)
 	}
 	if cwd, ok := script.Thread["cwd"].(string); ok && cwd != "" {
 		if !filepath.IsAbs(cwd) {
