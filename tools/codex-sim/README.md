@@ -4,7 +4,7 @@ Drives a real session of the installed Codex CLI with no account. A local server
 
 It shows what Codex does with a given answer of a model: hooks, command rules, approvals, agent launches. It does not show what a real model would answer.
 
-Run by hand from this folder; it is not deployed and not in the plugin. Linux only. Built against codex-cli 0.167.0.
+Run by hand from this folder, and by the checks of the CI job "Codex Plugin Checks"; it is not deployed and not in the plugin. Linux only. Built against codex-cli 0.167.0.
 
 ## Run
 

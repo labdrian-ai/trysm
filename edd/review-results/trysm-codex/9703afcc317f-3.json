@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "c622e612a268213abd8ffb5148dfc84ef5ea7463",
+    "head": "9703afcc317ff0abe9b038819e77abd44bfee7dd",
+    "diff_sha256": "67d5c005626426f9b487e7892cd3d6f1bc3c775fff5658324388564c31d4ee31",
+    "paths": [
+      ".github/scripts/codex-checks.sh",
+      ".github/workflows/ci.yml",
+      ".github/workflows/release.yml",
+      "docs/playbook/technology.md",
+      "engine/architecture_retired_targets_test.go",
+      "engine/shelltest/codex_checks_test.go"
+    ]
+  },
+  "rows": [
+    "recall",
+    "risk-line"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "c622e612a268213abd8ffb5148dfc84ef5ea7463",
+      "head": "9703afcc317ff0abe9b038819e77abd44bfee7dd",
+      "diff_sha256": "67d5c005626426f9b487e7892cd3d6f1bc3c775fff5658324388564c31d4ee31"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        ".github/scripts/codex-checks.sh",
+        ".github/workflows/ci.yml",
+        ".github/workflows/release.yml",
+        "docs/playbook/technology.md",
+        "engine/architecture_retired_targets_test.go",
+        "engine/shelltest/codex_checks_test.go"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": ".github/scripts/codex-checks.sh:34-49",
+        "severity": "WARNING",
+        "claim": "The new pull request gate runs checks/launch.py, which has a recorded ordering race, at the same time as three other checks that start Codex sessions and Go builds. In the v1 'cited' session the notice of the child's end can arrive after the parent's single post-launch answer and ask for one more. The session then fails and the job goes red on a change that did not cause it.",
+        "evidence_class": "inferential",
+        "causal_disposition": "behavior-activated",
+        "proof_refs": [
+          "docs/playbook/works/trysm-codex/spec.md:132 says launch.py gives one answer after the launch and a late notice fails the session (seen once in the U5a check, never in launch.py)",
+          "docs/playbook/works/trysm-codex/checks/launch.py:111-113 gives the parent exactly one message after the spawn",
+          "The candidate makes launch.py run on each pull request with jobs=4"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": ".github/scripts/codex-checks.sh:23-60",
+        "severity": "SUGGESTION",
+        "claim": "A check that hangs leaves no diagnostic. The script has no per-check time limit, keeps each log in a temporary folder and prints logs only after 'wait' returns for every check. When the 15 minute job limit cancels the step, the log shows the PASS and FAIL lines of the finished checks only, with no name and no output for the one that hung. Check plugin.py is already recorded as able to wait without end on a server that never stops sending.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/scripts/codex-checks.sh:23-32 and :49-60",
+          "docs/playbook/works/trysm-codex/spec.md:83 (the time limit of plugin.py is per message, not for the whole wait)",
+          ".github/workflows/ci.yml:180 (timeout-minutes: 15)"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": ".github/scripts/codex-checks.sh:46",
+        "severity": "SUGGESTION",
+        "claim": "When the script is run by hand and interrupted, the checks keep running. Bash starts background jobs of a non-interactive shell with SIGINT ignored, and the only trap removes the log folder without killing them. After Ctrl-C the script ends while up to four checks, with their Codex and simulator processes and the download of release.py, go on and write to deleted logs.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/scripts/codex-checks.sh:18 (trap only removes $logs)",
+          ".github/scripts/codex-checks.sh:46 (checks started with &)"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "engine/shelltest/codex_checks_test.go:24-38",
+        "severity": "SUGGESTION",
+        "claim": "The new tests need python3, since the script runs each stub with 'python3 -I', but they only call overlaytest.RequireBash. On a developer machine with bash and no python3 they fail with 'FAIL <name>.py (exit 127)'. They do not skip locally and fail on CI with a named missing tool, as the Require helpers do for other tools.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/shelltest/codex_checks_test.go:26 (RequireBash only)",
+          ".github/scripts/codex-checks.sh:25 (python3 -I)",
+          "engine/overlaytest/overlaytest.go:56-75 (skip-or-fail convention for a missing program)"
+        ]
+      },
+      {
+        "id": "F5",
+        "location": ".github/scripts/codex-checks.sh:43-46",
+        "severity": "SUGGESTION",
+        "claim": "On a bash older than 4.4, such as the 3.2 that macOS ships, the script cannot run its checks. Expanding the empty \"${args[@]}\" under 'set -u' is an unbound variable error, and 'wait -n' needs bash 4.3. The new Go tests of the script would fail on such a developer machine, because RequireBash accepts any bash.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/scripts/codex-checks.sh:10 (set -euo pipefail), :44 (wait -n), :46 (\"${args[@]}\" of an array that is empty for every check but release.py)"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff at /tmp/claude-1000/s/803851497916/scratchpad/u6b1.diff",
+      "Read the checks plugin.py, release.py, delivery.py and launch.py at head, and searched the other checks for their subprocess calls, time limits, go builds and dont_write_bytecode (all set it before loading plugin.py)",
+      "Read .github/workflows/ci.yml lines 1-225: the triggers are not in the diff's hunks; the existing Plugin Package job runs plugin-generate --check for both folders",
+      "Read spec.md rows U6b1 to U6c and the 'Left open' section; checked decisions trysm-codex-3 and trysm-codex-25",
+      "Checked go.mod versions: tools/codex-sim and engine both declare go 1.21",
+      "Checked the retired-targets guard map and the overlaytest helpers WriteTool, Env and RequireBash",
+      "The diff changes nothing under plugins/trysm/",
+      "Not run: the script, the Go tests, the checks, CI, and the check of the commit's Risk trailer"
+    ]
+  }
+}

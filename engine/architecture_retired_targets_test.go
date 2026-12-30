@@ -49,6 +49,7 @@ var servesCodex = map[string]string{
 	"plugingen/release.go":                  "a release publishes the plugin for Codex too",
 	"plugingen/release_test.go":             "tests what a release writes into the plugin for Codex",
 	"shelltest/publish_release_test.go":     "tests that the published commit holds the plugin for Codex",
+	"shelltest/codex_checks_test.go":        "tests the script that CI runs over the checks of the plugin for Codex",
 	"plugingen/codex.go":                    "writes the plugin for Codex",
 	"plugingen/codex_export_test.go":        "shows the table of texts to the tests of the plugin for Codex",
 	"plugingen/codex_test.go":               "tests the plugin for Codex",

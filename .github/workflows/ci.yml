@@ -171,6 +171,62 @@ jobs:
           claude plugin validate plugins/trysm
           claude plugin validate .
 
+  # The checks of the plugin for Codex (trysm-codex), which install it in an isolated Codex and drive it
+  # with a simulated model: no account and no secret. release.py takes the plugin and the engine of the
+  # trial release it names from GitHub.
+  codex-plugin:
+    name: Codex Plugin Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: engine/go.mod
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # codex --version writes under CODEX_HOME.
+      - name: Install Codex
+        run: |
+          npm install -g @openai/codex@0.167.0
+          got=$(CODEX_HOME=$(mktemp -d) codex --version)
+          if [ "$got" != "codex-cli 0.167.0" ]; then
+            echo "::error::want codex-cli 0.167.0, got: $got"
+            exit 1
+          fi
+
+      # The checks run Codex inside a bwrap, and Codex runs its commands inside another one. AppArmor stops
+      # both on Ubuntu: a sysctl refuses namespaces to a user without privileges, and the profile
+      # bwrap-userns-restrict takes the capabilities from what /usr/bin/bwrap runs, so the inner one fails.
+      # The runner is thrown away after the job.
+      - name: Set up bubblewrap
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          profile=/etc/apparmor.d/bwrap-userns-restrict
+          if [ -e "$profile" ]; then
+            sudo apparmor_parser -R "$profile"
+          fi
+          box=(bwrap --unshare-user --unshare-net --unshare-pid --die-with-parent --dev-bind / / --proc /proc --)
+          if ! "${box[@]}" "${box[@]}" true; then
+            echo "::error::a bwrap inside another does not work on this runner, and the checks of the plugin for Codex need it."
+            exit 1
+          fi
+
+      - name: Run the checks of the plugin for Codex
+        run: .github/scripts/codex-checks.sh
+
   test-entry-contract-validator:
     name: Entry Contract Validator
     runs-on: ubuntu-latest

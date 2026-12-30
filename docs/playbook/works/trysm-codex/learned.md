@@ -44,3 +44,5 @@
 - `plugin-release` takes only an https address with no port, so a release is rehearsed offline with `connect-to` and `cacert` in the `.curlrc` of the isolated HOME, inside a network namespace (U6a).
 - `acceptance.sh` needs `CLAUDE_BIN` set to the executable itself where `claude` on the `PATH` is a wrapper (U6a).
 - The token of a GitHub workflow cannot push a tag on a commit whose `.github/workflows/` differs from `main`, so a trial release from a branch that changes a workflow fails at its last push; the releases from `main` do not (U6a).
+- `tools/deterministic-check-runner/main_test.go` reads `ci.yml` and its pinned `go run <module>@<version>` lines, so a change to CI runs the tests of that module too (U6b1).
+- `ubuntu-latest` is Ubuntu 26.04, whose AppArmor profile `bwrap-userns-restrict` takes the capabilities from what `/usr/bin/bwrap` runs: one `bwrap` works and one inside another fails, so a probe for Codex in an isolated check nests two (U6b1).

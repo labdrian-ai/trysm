@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "2dd15b53ffd4af54ebf30e11a83ab27efea24c48",
+    "head": "93f84d0663b98110dc5ec0ec34796d10772f876a",
+    "diff_sha256": "c68dca557b2726d59d696becf14aa422a08d0b90aa26d005b8630322fdf76061",
+    "paths": [
+      ".github/scripts/codex-checks.sh",
+      ".github/workflows/ci.yml",
+      "engine/shelltest/codex_checks_test.go"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "2dd15b53ffd4af54ebf30e11a83ab27efea24c48",
+      "head": "93f84d0663b98110dc5ec0ec34796d10772f876a",
+      "diff_sha256": "c68dca557b2726d59d696becf14aa422a08d0b90aa26d005b8630322fdf76061"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        ".github/scripts/codex-checks.sh",
+        ".github/workflows/ci.yml",
+        "engine/shelltest/codex_checks_test.go"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": ".github/workflows/ci.yml:217-220",
+        "severity": "SUGGESTION",
+        "claim": "The step unloads the profile whenever its file exists, but the file existing does not mean the profile is loaded. If it is present but not loaded (AppArmor off, or the profile disabled on a later runner image), apparmor_parser -R should exit non-zero. The step's default `bash -e` then ends the job before the nested-bwrap probe, although bwrap would work there, and the step's own ::error:: line is not printed. Letting the removal fail (`|| true`) would leave the decision to the probe that follows. No current runner is shown to be in this state.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/workflows/ci.yml:217-226"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "engine/shelltest/codex_checks_test.go:110",
+        "severity": "SUGGESTION",
+        "claim": "The 'shell dies' case does not reliably protect the `wait -n || true` correction. With 6 checks and 4 slots, the script calls `wait -n` only about twice, and only when 4 jobs are still running. The killed shell of a.py must be the job one of those calls reports. If a.py is reaped outside `wait -n`, or two other stubs finish first, the final bare `wait` hides its status. The test then passes even with `|| true` removed, so a regression could go unseen on some runs. Making the other stubs outlast a.py (a short sleep) would make the case deterministic.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/shelltest/codex_checks_test.go:107-134",
+          ".github/scripts/codex-checks.sh:44-50"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": ".github/scripts/codex-checks.sh:57-62",
+        "severity": "SUGGESTION",
+        "claim": "A check whose shell dies gets no PASS or FAIL line, because run() never reaches its echo. The run now goes on and exits 1, but the check is named only by an '--- output of' heading, with no reason. If its log is gone too, only the count 'N of M checks passed' shows the failure and the check is not named. The header of the script promises that it 'names each with its result'. Comparing the names started with the .pass files would name the missing ones.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "behavior-activated",
+        "proof_refs": [
+          ".github/scripts/codex-checks.sh:2-4",
+          ".github/scripts/codex-checks.sh:24-33",
+          ".github/scripts/codex-checks.sh:57-63"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff, and codex-checks.sh and codex_checks_test.go in full at head in the main checkout. Read the codex-plugin job of ci.yml and the bwrap call in docs/playbook/works/trysm-codex/checks/plugin.py. This was static reading only: no test, script or CI job was run.",
+      "(a) Corrected by reading, not confirmed by a run: the step sets the userns sysctl to 0, unloads bwrap-userns-restrict when its file exists, and then probes a bwrap inside a bwrap. The probe uses the same options as plugin.py:55-56 plus --unshare-user. No CI result on ubuntu-latest was seen.",
+      "(b) Corrected: the exit status now requires the number of .pass files to equal the number of checks started, so a failed check that leaves no log gives exit 1. The 'no log' test case covers it with an exit status and a '5 of 6' assertion.",
+      "(c) Corrected: `wait -n || true` keeps the loop going under set -e, and the dead check has no .pass file, so the run still exits 1. The test for it depends on timing (F2).",
+      "Risk line: no secret is added. The sudo use is limited to the hosted runner of this one job. The weaker AppArmor confinement lasts as long as that runner and is explained in the comment of the step.",
+      "Project rules: the diff touches nothing under plugins/trysm/, does not change the triggers of ci.yml, and brings tests for the script change. The Risk trailer was given in the prompt; the commit message itself was not read."
+    ]
+  }
+}
