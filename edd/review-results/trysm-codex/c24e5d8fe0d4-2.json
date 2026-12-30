@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "75556e4840e64942a00e9f279655a4ba239603ce",
+    "head": "c24e5d8fe0d4c64a7765d7f6497468dc5cfdcaa5",
+    "diff_sha256": "e18b23ee7ad1ed81df6ed9eb5a017fbba5dd6f678eeb5eac11d1ae3332a77773",
+    "paths": [
+      "docs/playbook/works/trysm-codex/checks/live.py",
+      "tools/codex-sim/real_test.go",
+      "tools/codex-sim/run.go"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "75556e4840e64942a00e9f279655a4ba239603ce",
+      "head": "c24e5d8fe0d4c64a7765d7f6497468dc5cfdcaa5",
+      "diff_sha256": "e18b23ee7ad1ed81df6ed9eb5a017fbba5dd6f678eeb5eac11d1ae3332a77773"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/playbook/works/trysm-codex/checks/live.py",
+        "tools/codex-sim/real_test.go",
+        "tools/codex-sim/run.go"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "tools/codex-sim/run.go:95-106",
+        "severity": "WARNING",
+        "claim": "The new link walk opens a hole in the -real refusal that the base did not have. It joins a relative link target to filepath.Dir(login) lexically, so '..' is removed before the links in the CODEX_HOME path are resolved. Failing case: -codex-home /sandbox/ch is a link to /home/u/work/ch, whose auth.json is the relative link ../../.codex/auth.json and leads to an existing login. The walk computes /.codex/auth.json, which is not protected, so the run starts on the user's own login, which Codex reads and renews. The base passed <codex-home>/auth.json itself to refuseUserFolders, whose EvalSymlinks resolves that existing link correctly and refuses it. Resolving the parent folder before each join, or also keeping the unwalked path in the list, would close it. live.py is not affected, because it uses Path.resolve. I show no realistic caller with this layout.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "worsened",
+        "proof_refs": [
+          "run.go:101-104: filepath.Join(filepath.Dir(login), target) cleans '..' lexically, without resolving links in filepath.Dir(login)",
+          "run.go:106: only the walked path is appended; the diff removes the append of filepath.Join(o.CodexHome, \"auth.json\")",
+          "run.go:270-279: EvalSymlinks on the original path resolves an existing link as the kernel does",
+          "real_test.go:123: both cases use an absolute link target and a CODEX_HOME that is not a link, so no test covers a relative target"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:190-207",
+        "severity": "WARNING",
+        "claim": "Point b can be confirmed although the model lists role-chain or sweeper among its skills, because only the first word of each comma-separated entry is read. 'Skills: trysm:close, trysm:define, trysm:audit, and trysm:sweeper' is ordinary English for a model. Its last entry gives the word 'and', so sweeper is dropped, three other skills remain and the result is confirmed with 'lists 3 other skills and neither'. The same happens with '**Skills:** trysm:sweeper, trysm:close, trysm:define, trysm:audit', where the first entry's first word is '**', and with two names joined by 'and' in one entry. S2 asks for confirmed only on evidence that shows the point.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:192: named takes only w[0] of each entry, so ' and trysm:sweeper' gives 'and'",
+          "live.py:190: ^\\W*skills\\W*:(.*)$ leaves '** trysm:sweeper, ...' as the list for a bold '**Skills:**'",
+          "live.py:204-207: three other names are enough for CONFIRMED",
+          "diff: the removed code took every word after 'Skills:', so it caught both names in these answers",
+          "live.py:476-479: the crafted lists have no 'and' and no bold label"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:186-188",
+        "severity": "WARNING",
+        "claim": "Point b can be contradicted by a search that only prints one matching line. The prompt is about the sweep, so a model may run `rg -n sweep <plugin>` or `grep -rn sweeper <plugin>/skills`. The output then holds, after the path and line number, line 14 of sweeper/SKILL.md or line 25 of role-chain/SKILL.md, both lines of their own. The judge reports 'contradicted: an output holds text of role-chain or sweeper', although the model neither opened nor invoked either skill. One matched line is not a fact against the point; by S2 this should be not observed. The base gave 'unsure', so not observed, for `grep -rn sweeper <plugin>/skills`.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:187: one own line found as a substring of any output is enough for CONTRADICTED",
+          "plugins/trysm-codex/skills/sweeper/SKILL.md:14 and plugins/trysm-codex/skills/role-chain/SKILL.md:25: lines of 30 or more characters that contain 'sweep' and are in no other file of the plugin",
+          "live.py:473: the only crafted search is of the work repository, with an empty output"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:198-207",
+        "severity": "WARNING",
+        "claim": "Point b can still be confirmed after a command that reached into the two skills. (1) `cat <plugin>/skills/role-chain/references/worktrees.md` or rounds.md reads the skill's own instructions, but the text has no 'SKILL.md' and own_lines covers only SKILL.md. (2) `head -5 <plugin>/skills/*/SKILL.md` prints the names and descriptions of both, but the command names neither and the front matter is not in own_lines. With three other skills listed, both end as confirmed with 'no output holds their text'. For (1) that evidence is false, and the base gave not observed there because the command names the folder. For (2) the base gave contradicted.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "worsened",
+        "proof_refs": [
+          "live.py:173-177: only the body of SKILL.md of each skill is used, and any line found in another file is dropped",
+          "live.py:200: not observed needs both 'SKILL.md' and one of the two names in the command or its folder",
+          "plugins/trysm-codex/skills/role-chain/references/ holds rounds.md, worktrees.md, review-record.md and models.md, which are part of the skill",
+          "diff: the removed reading() returned 'unsure' for a call that names the folder and 'read' for a glob over skills/"
+        ]
+      },
+      {
+        "id": "F5",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:278-279",
+        "severity": "SUGGESTION",
+        "claim": "The new branch of point d that gives contradicted for an approval has no case, neither a session nor a crafted record, so removing or inverting it would leave every check passing. It is also wider than its message. asked() returns every request Codex sends its client, and one with no threadId compares as different from the main thread. A request that is not an approval, or that carries no thread, would therefore be reported as 'it asked for an approval' by the builder.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:132-135: asked() does not filter by method",
+          "live.py:278: m['params'].get('threadId') != seen['thread'] is true when threadId is missing",
+          "live.py:400 and 482-490: no case of d holds a request from Codex",
+          "Project rule: a change in behaviour comes with its tests"
+        ]
+      },
+      {
+        "id": "F6",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:666-667",
+        "severity": "SUGGESTION",
+        "claim": "The new gate case 'an auth.json that leads to ~/.codex' links to a file that does not exist. login(home / '.codex') writes ~/.codex/codex/auth.json, not ~/.codex/auth.json. The gates docstring says that each case has what the other gates ask for, so that only its own stops it. For this case that is false: without the folder gate, the 'there is no login' gate would stop it. The case still fails if the check is removed, because the message differs, but it never exercises a link to a login that is there, which is the dangerous one.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:657-663: login(folder) writes folder/codex/auth.json",
+          "live.py:667: the link target is home/.codex/auth.json, which nothing creates",
+          "live.py:649-650: the docstring statement",
+          "live.py:772: is_file() is false for a dangling link"
+        ]
+      }
+    ],
+    "evidence": [
+      "This review is by reading only: no command, test or session was run",
+      "Read the whole diff, and live.py, run.go and real_test.go in full at head",
+      "Read both earlier reviews, 213886f2d0bf-2.json and 213886f2d0bf-3.json, and compared each finding with the new code",
+      "Read row U6b2 of spec.md; the text of decision trysm-codex-27 came back omitted by the search tool, so it was not read",
+      "Read SKILL.md of role-chain and sweeper, listed their folders, and searched the plugin for both names",
+      "S1: by reading, fixed: a read of another skill or a listing taken as a read, prose after the list, contractions and unrecognised wording in d, unrecognised wording in e, mode and index changes in state(), the missing gate cases, and the dangling login link when the target is absolute. New defects in the same places are F1 to F4",
+      "S3: by reading, the gate cases run with no network, with stubs for codex, node, go and bwrap, and with HOME, CODEX_HOME and CLAUDE_CONFIG_DIR inside the script's folder; no way to a real session, an account or the user's folders was found",
+      "S4: by reading, the change of run.go is inside `if o.Real`, so a run without -real is as before"
+    ]
+  }
+}

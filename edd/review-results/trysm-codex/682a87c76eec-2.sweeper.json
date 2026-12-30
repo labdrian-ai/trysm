@@ -1,0 +1,15 @@
+{
+  "kind": "sweeper",
+  "base": "8cc71b7da4433edab1089725738caf9ef75aecd4",
+  "head": "682a87c76eecbc1b872dc7c485ed5974dffc8ffd",
+  "diff_sha256": "9493cf147380215665ffac1bf072013eb05dca07921484dc611568e3a23f293b",
+  "sweep": "682a87c76eec-1.sweep.json",
+  "commit": null,
+  "candidates": [
+    {
+      "candidate": "T2 errcheck tools/codex-sim: real_test.go: unchecked error: defer file.Close()",
+      "disposition": "live",
+      "evidence": "tools/codex-sim/real_test.go:161-169, read at head 682a87c7: this is neither dead code nor a stale leftover. The commit adds TestAKilledRealRunLeavesNoCodex, which opens the lock file at line 161 and passes file.Fd() to syscall.Flock at line 167, so the handle is in use. The deferred Close at line 165 releases that descriptor, and with it any lock the test took. The unchecked error is from closing a file opened with os.Open (read-only) after the assertion, so there is no written data to lose and it cannot change the test's verdict. Removing the line would leak the descriptor. Read only: no tests, deadcode or staticcheck were run, and nothing was edited or committed."
+    }
+  ]
+}

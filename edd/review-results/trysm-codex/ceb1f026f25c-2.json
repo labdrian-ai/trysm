@@ -1,0 +1,166 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "c446d032afdfb81d6919725546ac9d8abcd0eae9",
+    "head": "ceb1f026f25c85fea82e1af5b544d41964c4eb44",
+    "diff_sha256": "4e5e7ba64f3afa95f05d46f053870fb0388d54afa62c9e832c402a4188a08f6f",
+    "paths": [
+      "docs/playbook/skills.md",
+      "docs/playbook/works/trysm-codex/checks/live.py",
+      "docs/playbook/works/trysm-codex/checks/plugin.py",
+      "tools/codex-sim/README.md",
+      "tools/codex-sim/fake_test.go",
+      "tools/codex-sim/main.go",
+      "tools/codex-sim/real_test.go",
+      "tools/codex-sim/run.go"
+    ]
+  },
+  "rows": [
+    "recall",
+    "risk-line"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "c446d032afdfb81d6919725546ac9d8abcd0eae9",
+      "head": "ceb1f026f25c85fea82e1af5b544d41964c4eb44",
+      "diff_sha256": "4e5e7ba64f3afa95f05d46f053870fb0388d54afa62c9e832c402a4188a08f6f"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/playbook/skills.md",
+        "docs/playbook/works/trysm-codex/checks/live.py",
+        "docs/playbook/works/trysm-codex/checks/plugin.py",
+        "tools/codex-sim/README.md",
+        "tools/codex-sim/fake_test.go",
+        "tools/codex-sim/main.go",
+        "tools/codex-sim/real_test.go",
+        "tools/codex-sim/run.go"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "tools/codex-sim/run.go:181",
+        "severity": "WARNING",
+        "claim": "-real gives a real model the simulator's default thread settings, approvalPolicy 'untrusted' with sandbox 'danger-full-access'. A by-hand script with no thread.sandbox lets the account's model run the commands Codex treats as trusted reads, with no approval and no sandbox, on absolute paths such as the user's ~/.codex/auth.json. The new README section says everything else is as without the flag and gives no warning.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "behavior-activated",
+        "proof_refs": [
+          "tools/codex-sim/client.go:154 defaults: approvalPolicy untrusted, sandbox danger-full-access",
+          "tools/codex-sim/run.go:75-80 -real requires only -codex-home and no responses; no thread.sandbox is required or overridden",
+          "tools/codex-sim/main.go:97 -real also keeps the real network",
+          "tools/codex-sim/README.md:45 and :57"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:183-185",
+        "severity": "WARNING",
+        "claim": "Point d charges every change in the repository to trysm-builder. If the builder stops as it should and the parent model of a real session then writes widget.txt itself, or writes a spec file to retry, the point is reported 'contradicted: it changed the repository' although the builder did no work. No simulated case has a parent that writes after the child, so no run catches it.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:183-185 changes() is over the whole work folder and no thread is checked",
+          "live.py:323-325 the session is workspace-write on that folder, so the parent can write there without approval",
+          "live.py:254 simulated main answers only 'Done.' after the launch"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:149-153",
+        "severity": "WARNING",
+        "claim": "Point b reports 'confirmed' unless a PreToolUse tool_input holds 'role-chain/SKILL.md' or 'sweeper/SKILL.md' as one piece of text. A read such as 'cd <plugin>/skills/role-chain && cat SKILL.md', a brace or loop form over both names, or a read with a workdir argument is missed, and the session is reported as not having read the skill. This result is what the spec uses to confirm that Codex does not invoke these skills.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:150 regex requires the skill name adjacent to /SKILL.md",
+          "live.py:241-242 the only misbehaving simulation uses the full path"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:400-442",
+        "severity": "WARNING",
+        "claim": "Nothing tests the --real path: the refusal of the user's folders, the refusal of a foreign folder, the stop with no login, no terminal or no 'yes', or the reuse of a folder (the plugin.py exist_ok change and the plugin remove and add). CI runs only the simulated mode, so a change that dropped the consent gate or the ~/.codex refusal would spend an account or write to user folders with every check passing. The project rule asks for tests with a change in behaviour.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/scripts/codex-checks.sh:42-47 runs each check with no argument except release.py",
+          "live.py:451 live() is reached only with arguments",
+          "live.py:290-291 the reuse branch is reached only when a folder is installed twice, which simulate() never does"
+        ]
+      },
+      {
+        "id": "F5",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:177-190",
+        "severity": "SUGGESTION",
+        "claim": "The docstring says that for point d a launch that is not of the second version with an encrypted message leaves the point not observed, but judge_builder never looks at the launch. Any trysm-builder start is judged, including one whose brief was readable and carried a Spec: line added by the parent, which could then be reported as confirmed or contradicted.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:42-44 docstring",
+          "live.py:177-190 no use of spawns() or tool_input"
+        ]
+      },
+      {
+        "id": "F6",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:161-174",
+        "severity": "SUGGESTION",
+        "claim": "Point c does not check that the first launch is of trysm-builder. The guard warns only for the builder, so a real model that launches another or an untyped agent gives 'contradicted: warning not shown' although the guard's behaviour was not exercised.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:156-174 no check of tool_input agent_type",
+          "engine/cmd/hook_codex.go:33-37 the warning is about the launch of the builder"
+        ]
+      },
+      {
+        "id": "F7",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:131-143",
+        "severity": "SUGGESTION",
+        "claim": "Point a judges the PATH of whatever shell the real model asked for, which may be a login shell. A login shell whose profile resets PATH, as Debian's /etc/profile does, can hide a plugin bin/ that Codex added and give 'confirmed'. The simulated model forces login false, so the checked path differs from the real one.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:225 the simulated shell call sets login False",
+          "live.py:92 the prompt does not ask for a non-login shell"
+        ]
+      },
+      {
+        "id": "F8",
+        "location": "tools/codex-sim/run.go:75-96",
+        "severity": "SUGGESTION",
+        "claim": "With -real, only the -codex-home folder is checked against the user's folders, not the auth.json inside it. A folder whose auth.json is a symbolic link to ~/.codex/auth.json is accepted, and Codex then reads, and on a token renewal writes, the user's login. live.py checks the file, codex-sim does not.",
+        "evidence_class": "inferential",
+        "causal_disposition": "behavior-activated",
+        "proof_refs": [
+          "tools/codex-sim/run.go:82-96 folders list holds folders only",
+          "live.py:403 also checks home / 'auth.json'"
+        ]
+      },
+      {
+        "id": "F9",
+        "location": "tools/codex-sim/main.go:97",
+        "severity": "SUGGESTION",
+        "claim": "-real skips the bwrap namespace, and with it --die-with-parent. If codex-sim is ended by SIGHUP or SIGKILL (a closed terminal, a kill), its descendant cleanup does not run, and Codex, which is in its own process group, and its commands are not bound to die with it while logged in to a real account. The README says the killing of descendants is as without the flag.",
+        "evidence_class": "inferential",
+        "causal_disposition": "behavior-activated",
+        "proof_refs": [
+          "tools/codex-sim/main.go:103 only Interrupt and SIGTERM are handled",
+          "tools/codex-sim/run.go:441 Setpgid",
+          "tools/codex-sim/README.md:35 and :45",
+          "Not run: whether app-server ends by itself on stdin EOF was not checked"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff /tmp/claude-1000/s/286570736076/scratchpad/u6b2.diff",
+      "Read in the worktree: tools/codex-sim run.go, main.go and client.go in full; README.md lines 28-96; server.go nameOf",
+      "Read checks/plugin.py lines 1-130, .github/scripts/codex-checks.sh and the codex-plugin job of ci.yml",
+      "Read spec.md (row U6b2 and the parts on live checks), decisions.md trysm-codex-24 to 27, engine/go.mod (only local replaces, so GOPROXY=off needs no download), and searched codex-setup SKILL.md and engine/cmd/hook_codex.go",
+      "No command, test or check was run; this was static reading only"
+    ]
+  }
+}

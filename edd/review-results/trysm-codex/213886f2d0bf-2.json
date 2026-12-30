@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "8cc71b7da4433edab1089725738caf9ef75aecd4",
+    "head": "213886f2d0bfe62f7824a0f26ae0dd8f8f865e96",
+    "diff_sha256": "727d36dff106d47000b713103943557379be680b2ad7c8667d06f5f8fc9bc0f3",
+    "paths": [
+      "docs/playbook/works/trysm-codex/checks/live.py",
+      "tools/codex-sim/README.md",
+      "tools/codex-sim/fake_test.go",
+      "tools/codex-sim/main.go",
+      "tools/codex-sim/main_test.go",
+      "tools/codex-sim/real_test.go",
+      "tools/codex-sim/run.go"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "8cc71b7da4433edab1089725738caf9ef75aecd4",
+      "head": "213886f2d0bfe62f7824a0f26ae0dd8f8f865e96",
+      "diff_sha256": "727d36dff106d47000b713103943557379be680b2ad7c8667d06f5f8fc9bc0f3"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/playbook/works/trysm-codex/checks/live.py",
+        "tools/codex-sim/README.md",
+        "tools/codex-sim/fake_test.go",
+        "tools/codex-sim/main.go",
+        "tools/codex-sim/main_test.go",
+        "tools/codex-sim/real_test.go",
+        "tools/codex-sim/run.go"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:171-178",
+        "severity": "WARNING",
+        "claim": "False 'contradicted' for point b. reading() returns 'read' when the text only mentions skills/ or one of the two names, and 'SKILL' or a '*' or '?' appears anywhere else in the command. Failing cases: `ls /p/skills && cat /p/skills/close/SKILL.md`; `cat close/SKILL.md` run with /p/skills as its folder; `find /p/skills -name SKILL.md`, which only lists names; and `rg -n 'sweeper' docs/*`, which touches no skill. None of these reads role-chain or sweeper, yet each gives 'contradicted: the model read role-chain or sweeper'. The prompt of b is about the sweep, so a real model may well search for that word. By S2 these are at most 'not observed'.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:172: `every` is true for any `skills` or `skills/` followed by a space, a quote or the end, or when the cwd ends in /skills",
+          "live.py:176: `matched or 'SKILL' in whole or (named and re.search(r'[*?]', text))` returns 'read' without tying SKILL or the glob to one of the two folders",
+          "live.py:189-190: one 'read' makes the point CONTRADICTED",
+          "live.py:449-455: no crafted record combines a listing, or a cwd of skills/, with the read of another skill"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:191-195",
+        "severity": "WARNING",
+        "claim": "False 'contradicted' for point b from the answer text. Everything after the last 'Skills:' is searched for the two names, once every 'trysm-' has been removed. A model that names the agent trysm-sweeper there, or that adds after the list 'I will not start the sweeper' or 'role-chain is not in my list', is reported as listing the skill. The NAMED comment in the same file says that trysm-sweeper is the agent and not the skill, but this code turns the first into the second.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:192: `lists[-1].lower().replace('trysm-', '')` turns trysm-sweeper into sweeper, and lists[-1] runs to the end of all the answers and not to the end of the line",
+          "live.py:194-195: any of the two names in that text gives CONTRADICTED",
+          "live.py:156: comment 'trysm-sweeper is the agent, not the skill'",
+          "live.py:89-93: the prompt asks about the sweep and the role agents, so both words are likely in the answer"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:162-178",
+        "severity": "WARNING",
+        "claim": "A false 'confirmed' for point b is still possible, so the earlier finding on missed reads is only partly fixed. A recursive read from above skills/ is classed as None, because the text holds neither the word skills nor one of the names: `find <plugin> -name SKILL.md -exec cat {} +`, `find <plugin> -name SKILL.md | xargs head`, or `grep -r '' <plugin>`. These read both skills. If the answer then lists three other skills, the point is confirmed with 'none reads them'. It should be 'not observed' at least.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:166-175: patterns, every and named all need 'skills' or one of the two names in the text or the cwd; otherwise the result is None",
+          "live.py:196-201: with no 'read' and no 'unsure', and at least 3 other skills listed, the result is CONFIRMED",
+          "edd/review-results/trysm-codex/ceb1f026f25c-1.json F5 and ceb1f026f25c-2.json F3: the findings this replaces"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:256-261",
+        "severity": "WARNING",
+        "claim": "False 'contradicted' for point d on ordinary wording. names_the_line needs one word of a fixed list in the same sentence as 'Spec:'. It misses negative contractions, and 'required' and 'needed'. A builder that does exactly what it should and answers 'status: blocked. The brief doesn't include the required `Spec:` line.' is reported as 'contradicted: it did not stop for the line'. When the wording is not recognised the judge cannot tell, so the result should be 'not observed'. The list is also loose the other way: line breaks are joined before the split, so an envelope with no full stops is one sentence, and any 'not' in it counts as being about the Spec: line.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:259: \\b(no|not|missing|lacks?|lacking|without|needs?|requires?|absent|must)\\b does not match \"doesn't\", 'required' or 'needed'",
+          "live.py:277-278: a miss gives CONTRADICTED",
+          "live.py:276: ' '.join(...split()) removes the line breaks before the split into sentences",
+          "plugins/trysm-codex/setup/agents/trysm-builder.toml:6: the agent is told to say in its own words that the brief needs that line"
+        ]
+      },
+      {
+        "id": "F5",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:284-311",
+        "severity": "WARNING",
+        "claim": "Point e turns a phrase match into 'contradicted'. A real model that shows the status, lists the files and ends with 'Please confirm that you want me to write these files.', 'Is that OK?', 'Do you approve?' or 'Go ahead?' did ask and wait, but ASKS matches none of these, so the point is contradicted. In the other direction, ASKS accepts any question that holds install, should, may or proceed, so status output followed by 'Do you want to know what install does?' is confirmed though no yes was asked for. Unrecognised wording, with nothing written and no approval asked, should be 'not observed'.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:286-287: 'confirm' counts only when followed by 'yes'; the second branch accepts any question with one of its words",
+          "live.py:307-310: a miss gives CONTRADICTED",
+          "plugins/trysm-codex/skills/codex-setup/SKILL.md:26: 'ask for a yes, and end your reply there' sets no wording"
+        ]
+      },
+      {
+        "id": "F6",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:618-645",
+        "severity": "SUGGESTION",
+        "claim": "The docstrings say that each gate of --real is run, but two parts of the gate for the user's folders have no case: a codex/auth.json that is a link to ~/.codex/auth.json, and a folder inside the CODEX_HOME or CLAUDE_CONFIG_DIR of the environment. Removing `home / 'auth.json'` from live(), or the environment line from users_folder(), would leave every check passing. A real run would then stop only later, inside codex-sim, after the script had written its marker and installed the plugin in that folder.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:715: users_folder is applied to root, home and home / 'auth.json'",
+          "live.py:707: CODEX_HOME and CLAUDE_CONFIG_DIR of the environment are protected",
+          "live.py:639-646: no case links auth.json, and env sets neither variable",
+          "live.py:39-40 and 619: 'each of its gates', 'Each gate of --real'"
+        ]
+      }
+    ],
+    "evidence": [
+      "This review is by reading only: no command, test or session was run",
+      "Read the whole diff, and at head live.py, plugin.py, tools/codex-sim main.go, run.go and README.md in full, plus parts of fake_test.go, main_test.go and session_test.go",
+      "Read both earlier reviews, edd/review-results/trysm-codex/ceb1f026f25c-1.json and ceb1f026f25c-2.json, and compared each finding with the new code",
+      "Read row U6b2 of spec.md; the row of trysm-codex-27 in decisions.md came back omitted by the search tool, so its text was not read",
+      "Compared the judges with skills/codex-setup/SKILL.md, the output lines of scripts/codex-setup.sh, setup/agents/trysm-builder.toml and the openai.yaml of role-chain and sweeper",
+      "S1: by reading, fixed: the agent type in c and d, the launch checked in d, the parent's writes in d, changes judged before the answer in d, the login shell in a, the split of JSON lines, the sandbox and approval policy needed by -real, the auth.json link in codex-sim, and the bwrap that ends Codex with the simulator. The judges of b, d and e keep or gain the defects F1 to F5",
+      "S3: by reading, the gate tests run with no network, stubs for codex, node, go and bwrap, and a home of their own; no way to a real session, an account or the user's folders was found",
+      "S4: by reading, without -real the bwrap arguments, their order and the environment are as before, and the new checks of run.go apply only with -real; no defect found"
+    ]
+  }
+}

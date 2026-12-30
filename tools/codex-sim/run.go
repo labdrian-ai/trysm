@@ -27,6 +27,7 @@ type options struct {
 	Script, Out, Codex    string
 	Home, CodexHome, Work string // folders prepared by the caller
 	Keep                  bool   // keep the temporary folders of the session
+	Real                  bool   // leave the model to the account of CodexHome
 	Timeout, Settle       time.Duration
 }
 
@@ -71,8 +72,39 @@ func run(ctx context.Context, o options) (*record, error) {
 	if err != nil {
 		return nil, err
 	}
+	if o.Real && o.CodexHome == "" {
+		return nil, errors.New("-real needs -codex-home, the folder with the login of the account")
+	}
+	if o.Real && script.Responses != nil {
+		return nil, errors.New("script: \"responses\" cannot be used with -real, where the account's model answers")
+	}
+	if o.Real {
+		// The defaults of the simulator are for a model that only does what
+		// the script says: no sandbox at all.
+		for _, key := range []string{"sandbox", "approvalPolicy"} {
+			if v := script.Thread[key]; v == nil || v == "" {
+				return nil, fmt.Errorf("script: -real needs thread.%s, so that the account's model never gets the default", key)
+			}
+		}
+	}
 	// Before anything is read or made in them.
 	folders := []string{o.Out, o.Home, o.CodexHome, o.Work}
+	if o.Real {
+		// Codex reads and renews the login, so where it leads counts too, also
+		// through a link to a file that is not there, which Codex would make.
+		login := filepath.Join(o.CodexHome, "auth.json")
+		for range [40]struct{}{} { // as many links as the kernel follows
+			target, err := os.Readlink(login)
+			if err != nil {
+				break
+			}
+			if !filepath.IsAbs(target) {
+				target = filepath.Join(filepath.Dir(login), target)
+			}
+			login = target
+		}
+		folders = append(folders, login)
+	}
 	if cwd, ok := script.Thread["cwd"].(string); ok && cwd != "" {
 		if !filepath.IsAbs(cwd) {
 			// It starts at the working folder; the one a run makes is as deep as this.
@@ -159,15 +191,19 @@ func run(ctx context.Context, o options) (*record, error) {
 		fail(reason)
 		signal(abort)
 	})
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		return nil, err
+	// With -real nothing is served and m only names the main thread.
+	server, baseURL := &http.Server{Handler: m}, ""
+	if !o.Real {
+		listener, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			return nil, err
+		}
+		go func() { _ = server.Serve(listener) }()
+		defer server.Close()
+		baseURL = "http://" + listener.Addr().String() + "/v1"
 	}
-	server := &http.Server{Handler: m}
-	go func() { _ = server.Serve(listener) }()
-	defer server.Close()
 
-	rec.Codex.Args = codexArgs(script, "http://"+listener.Addr().String()+"/v1")
+	rec.Codex.Args = codexArgs(script, baseURL)
 	rec.NetworkInterfaces = interfaceNames()
 
 	c := &client{script: script, cwd: rec.Work, settle: o.Settle, setMain: m.setMain, nameOf: m.nameOf, record: rec, fail: fail,
@@ -389,23 +425,28 @@ func prepare(ctx context.Context, o options, script *Script, rec *record) (s *se
 	return s, nil
 }
 
-// codexArgs points Codex at the server with overrides, which leave a
-// config.toml of the caller untouched, and turns off what calls home.
+// codexArgs points Codex at the server, when there is one, with overrides,
+// which leave a config.toml of the caller untouched, and turns off what calls
+// home.
 func codexArgs(script *Script, baseURL string) []string {
 	quote := strconv.Quote
 	settings := []string{
-		"model_provider=" + quote("sim"),
-		"model_providers.sim.name=" + quote("sim"),
-		"model_providers.sim.base_url=" + quote(baseURL),
-		"model_providers.sim.wire_api=" + quote("responses"),
-		"model_providers.sim.requires_openai_auth=false",
-		"model_providers.sim.supports_websockets=false",
-		"model_providers.sim.request_max_retries=0",
-		"model_providers.sim.stream_max_retries=0",
 		"check_for_update_on_startup=false",
 		"web_search=" + quote("disabled"),
 		"analytics.enabled=false",
 		"feedback.enabled=false",
+	}
+	if baseURL != "" {
+		settings = append(settings,
+			"model_provider="+quote("sim"),
+			"model_providers.sim.name="+quote("sim"),
+			"model_providers.sim.base_url="+quote(baseURL),
+			"model_providers.sim.wire_api="+quote("responses"),
+			"model_providers.sim.requires_openai_auth=false",
+			"model_providers.sim.supports_websockets=false",
+			"model_providers.sim.request_max_retries=0",
+			"model_providers.sim.stream_max_retries=0",
+		)
 	}
 	if script.Model != "" {
 		settings = append(settings, "model="+quote(script.Model))

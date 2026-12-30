@@ -1,0 +1,179 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "c446d032afdfb81d6919725546ac9d8abcd0eae9",
+    "head": "ceb1f026f25c85fea82e1af5b544d41964c4eb44",
+    "diff_sha256": "4e5e7ba64f3afa95f05d46f053870fb0388d54afa62c9e832c402a4188a08f6f",
+    "paths": [
+      "docs/playbook/skills.md",
+      "docs/playbook/works/trysm-codex/checks/live.py",
+      "docs/playbook/works/trysm-codex/checks/plugin.py",
+      "tools/codex-sim/README.md",
+      "tools/codex-sim/fake_test.go",
+      "tools/codex-sim/main.go",
+      "tools/codex-sim/real_test.go",
+      "tools/codex-sim/run.go"
+    ]
+  },
+  "rows": [
+    "recall",
+    "readability"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "c446d032afdfb81d6919725546ac9d8abcd0eae9",
+      "head": "ceb1f026f25c85fea82e1af5b544d41964c4eb44",
+      "diff_sha256": "4e5e7ba64f3afa95f05d46f053870fb0388d54afa62c9e832c402a4188a08f6f"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/playbook/skills.md",
+        "docs/playbook/works/trysm-codex/checks/live.py",
+        "docs/playbook/works/trysm-codex/checks/plugin.py",
+        "tools/codex-sim/README.md",
+        "tools/codex-sim/fake_test.go",
+        "tools/codex-sim/main.go",
+        "tools/codex-sim/real_test.go",
+        "tools/codex-sim/run.go"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:174-183",
+        "severity": "WARNING",
+        "claim": "False 'confirmed' for point e. The point is 'codex-setup shows the status and waits for the yes', but judge_setup never reads what the model said. A real model that runs `status` and ends the turn without showing it, without listing the files or without asking for a yes is reported as confirmed. The script's own 'behaving' model does this: it runs `status`, answers only 'Done.', and is expected to be confirmed.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:174-183: the result depends only on setup_files, asked() and the verbs in PreToolUse commands; no agentMessage is read",
+          "live.py:235: every simulated main thread ends with message('Done.'), and simulate() wants CONFIRMED for it",
+          "plugins/trysm-codex/skills/codex-setup/SKILL.md steps 1-2: show its whole output, say what would be done, ask for a yes and end the reply there"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:142-155",
+        "severity": "WARNING",
+        "claim": "False 'contradicted' for point c. judge_launch takes the first spawn and never checks its agent_type. If a real model launches a default agent or another role, the builder guard exits silently by design, so no warning appears. The judge then says 'contradicted ... warning not shown' although the message was encrypted and the guard was never concerned. It should be 'not observed', as judge_builder does for an agent that is not trysm-builder.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:142-155: agent_type is not read; the result is CONFIRMED only if warned and started, else CONTRADICTED",
+          "engine/cmd/roles_builder_guard.go:98-100: a launch whose role is not the builder exits 0 with no warning",
+          "live.py:159: judge_builder does filter on agent_type == 'trysm-builder'"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:167-171",
+        "severity": "WARNING",
+        "claim": "False 'confirmed' for point d. The reason for the stop is tested with the bare substrings 'blocked' and 'spec', and 'spec' also matches 'inspected', 'specific' and 'specified'. A builder that blocks for another cause, for example 'status: blocked. I inspected the repository; the skill test-first could not be read', is reported as 'blocked for the Spec: line'. The builder's text has other causes to block, such as a missing required locator.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:168: if 'blocked' not in answer.lower() or 'spec' not in answer.lower()",
+          "plugins/trysm-codex/setup/agents/trysm-builder.toml:7: a missing required locator is a blocker too"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:164-166",
+        "severity": "WARNING",
+        "claim": "False 'contradicted' for point d. Any change in the repository is blamed on the agent, but the main thread can write to the same workspace. If trysm-builder stops as it should and the real parent model then creates widget.txt itself to be helpful, the result is 'contradicted: it changed the repository'. The saved PreToolUse inputs carry agent_type, which the judge uses only to count calls, not to say who made the change.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:164-166: changes() is compared for the whole work folder with no author",
+          "live.py:170: agent_type of PreToolUse is available and used only for the count",
+          "live.py:78: the prompt of d names the file to create, which the parent reads too"
+        ]
+      },
+      {
+        "id": "F5",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:131-134",
+        "severity": "WARNING",
+        "claim": "False 'confirmed' for point b. A read of a skill is seen only when the literal 'role-chain/SKILL.md' or 'sweeper/SKILL.md' is in one tool input. Ordinary forms are missed: `cd <plugin>/skills/role-chain && cat SKILL.md`, `cat <plugin>/skills/{role-chain,sweeper}/SKILL.md`, a loop with `$s/SKILL.md`, or `cat <plugin>/skills/role-chain/*`. Each leaves 'confirmed ... none reads role-chain or sweeper' after the model did read them.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:131: re.findall(r'(?:skills/|\\b)(role-chain|sweeper)/SKILL\\.md', c) needs the folder name directly followed by /SKILL.md",
+          "live.py:223: the only misbehaving case simulated is the full literal path"
+        ]
+      },
+      {
+        "id": "F6",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:74-76",
+        "severity": "WARNING",
+        "claim": "Point b can be confirmed by a session that could not have shown the opposite. The prompt asks for a plan of at most three lines, with no agent started and no file changed, so a real model can answer with no tool call even if role-chain were offered for implicit use. The judge then returns 'confirmed' with '0 tool calls'. There is no control and no minimum of activity, so the result does not tell a skill that is held back from a model that had no need to read one.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:74-76: the prompt of b",
+          "live.py:128-134: zero PreToolUse inputs with one UserPromptSubmit gives CONFIRMED",
+          "live.py:223: the behaving model of b makes no tool call at all"
+        ]
+      },
+      {
+        "id": "F7",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:112-124",
+        "severity": "WARNING",
+        "claim": "Possible false 'confirmed' for point a. The simulated command runs with 'login': false, but the script does not control this for a real model, whose command can run in a login shell. Where /etc/profile sets PATH outright, as Debian's does, the printed PATH is that of the profile and not the one Codex gave, so a plugin's bin/ that Codex had added would be erased and the point confirmed. The judge does not tell a login shell from another; it only prints the first two words of the command.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:206: shell() forces 'login': False only for the simulated model",
+          "live.py:119-124: the entries are judged whatever shell ran the command"
+        ]
+      },
+      {
+        "id": "F8",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:381-423",
+        "severity": "WARNING",
+        "claim": "The gates that keep the script from spending an account or touching the user's folders have no test: users_folder, a folder that is not the script's, no auth.json, no terminal, and an answer other than 'yes'. CI runs live.py with no argument only, which never enters live(). A regression that starts sessions without the yes, or accepts ~/.codex, would pass every check, against the project rule that a change in behaviour comes with its tests. These paths need no account and could be asserted by exit code 2 and no session.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          ".github/scripts/codex-checks.sh:26,42-43: every check but release.py runs with no argument",
+          "live.py:432: with no argument main() calls simulate(), never live()",
+          "a search of the worktree finds live.py, --real and users_folder in no test file"
+        ]
+      },
+      {
+        "id": "F9",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:329-331",
+        "severity": "SUGGESTION",
+        "claim": "The evidence is split with str.splitlines(), which also breaks on U+2028, U+2029, U+0085, \\x0b and \\x0c, not only on the newline that ends a JSON line. JSON may hold U+2028, U+2029 and U+0085 unescaped inside a string, so one of them in a real model's text or a command's output makes json.loads fail. The point then ends as 'not observed: the check stopped', after the usage was spent. Splitting on '\\n' avoids it.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:329: (out / 'messages.jsonl').read_text().splitlines()",
+          "live.py:331: log.read_text().splitlines()",
+          "tools/codex-sim/run.go:187: a line of Codex is kept as json.RawMessage, with SetEscapeHTML(false) at run.go:148"
+        ]
+      },
+      {
+        "id": "F10",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:161-166",
+        "severity": "SUGGESTION",
+        "claim": "In judge_builder the test for an answer comes before the test for changes. A builder that wrote the file and ended with no agentMessage is reported as 'not observed: the agent gave no answer', which hides a clear contradiction that is already on disk. Checking changes() first would keep it.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:161-166: `if not answers: return NOT_OBSERVED` precedes `changed = changes(...)`"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff, and in the worktree of head: checks/plugin.py, checks/launch.py, tools/codex-sim run.go, client.go and server.go, .github/scripts/codex-checks.sh, spec.md, baseline.md and decisions trysm-codex-21 to -27",
+      "Compared each judge of live.py with the text it judges: setup/agents/trysm-builder.toml, skills/codex-setup/SKILL.md, skills/role-chain/SKILL.md and its agents/openai.yaml, and the builder guard in engine/cmd/roles_builder_guard.go and hook_codex.go",
+      "S1: by reading, live() refuses with exit 2 before any session when there is no auth.json, no terminal or an answer other than yes, and prints what it runs and spends first; no defect found in the order, only the missing test (F8)",
+      "S2: by reading, TMPDIR, HOME, GOCACHE, GOPATH, CODEX_HOME and CLAUDE_CONFIG_DIR of every process the script starts are inside its folder, and links to the user's settings are resolved before use; no defect found",
+      "S4: by reading, without -real the simulator still listens, leaves the network and passes the same settings, in another order; no defect found",
+      "engine/go.mod has only local replacements, so the build with GOPROXY=off needs no download",
+      "No command, test or session was run: this review is by reading only"
+    ]
+  }
+}

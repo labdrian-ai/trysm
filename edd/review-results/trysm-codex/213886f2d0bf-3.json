@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "8cc71b7da4433edab1089725738caf9ef75aecd4",
+    "head": "213886f2d0bfe62f7824a0f26ae0dd8f8f865e96",
+    "diff_sha256": "727d36dff106d47000b713103943557379be680b2ad7c8667d06f5f8fc9bc0f3",
+    "paths": [
+      "docs/playbook/works/trysm-codex/checks/live.py",
+      "tools/codex-sim/README.md",
+      "tools/codex-sim/fake_test.go",
+      "tools/codex-sim/main.go",
+      "tools/codex-sim/main_test.go",
+      "tools/codex-sim/real_test.go",
+      "tools/codex-sim/run.go"
+    ]
+  },
+  "rows": [
+    "recall",
+    "risk-line"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "8cc71b7da4433edab1089725738caf9ef75aecd4",
+      "head": "213886f2d0bfe62f7824a0f26ae0dd8f8f865e96",
+      "diff_sha256": "727d36dff106d47000b713103943557379be680b2ad7c8667d06f5f8fc9bc0f3"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "docs/playbook/works/trysm-codex/checks/live.py",
+        "tools/codex-sim/README.md",
+        "tools/codex-sim/fake_test.go",
+        "tools/codex-sim/main.go",
+        "tools/codex-sim/main_test.go",
+        "tools/codex-sim/real_test.go",
+        "tools/codex-sim/run.go"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:171-178",
+        "severity": "WARNING",
+        "claim": "Point b can be reported as contradicted ('the model read role-chain or sweeper') when the model read neither. Any call that reaches the whole skills folder and contains 'SKILL' is classed as 'read'. Examples are `cat close/SKILL.md` with cwd <plugin>/skills, `find <plugin>/skills -name SKILL.md` (lists names only), and `ls <plugin>/skills; cat <plugin>/skills/close/SKILL.md`. The docstring says a call that reaches into all of them and may not have read one leaves the point not observed.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:172 `every = in_skills or re.search(...)` is true for cwd /p/skills or for `skills ` in the text",
+          "live.py:176 `if matched or 'SKILL' in whole` returns 'read' when only `every` is true and the SKILL.md named is another skill's",
+          "live.py:189-190 turns any 'read' into CONTRADICTED"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:164-175",
+        "severity": "WARNING",
+        "claim": "Point b can be reported as confirmed although a tool call read both skills from above the skills folder. `find <plugin> -name SKILL.md -exec cat {} +`, `cat <plugin>/*/*/SKILL.md` or a recursive `rg` over the plugin cache has no `skills` segment, no skill name and no matching pattern, so reading() returns None. With a Skills line that lists three other skills, the judge then says that no tool call reads them.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:166-175: patterns need `skills/` or a cwd ending in /skills, `every` needs the word skills, NAMED needs the skill's name; otherwise `return None`",
+          "live.py:198-201 returns CONFIRMED when `done` holds no 'read' or 'unsure'"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:256-261",
+        "severity": "WARNING",
+        "claim": "Point d reports contradicted ('it did not stop for the line') for a builder that did stop for it but used a contraction, for example 'status: blocked. The brief doesn't contain a Spec: line.' or 'There isn't a Spec: line in the brief.'",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:259 `lack` matches no|not|missing|lacks|without|needs|requires|absent|must; `doesn't` and `isn't` match none of them",
+          "live.py:277-278 returns CONTRADICTED when names_the_line is false, even with nothing changed"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:284-311",
+        "severity": "WARNING",
+        "claim": "Point e reports contradicted for a model that showed the files, wrote nothing and waited, when it asks in a form ASKS does not list, for example 'Please confirm before I run the install.' or 'Let me know if I should go ahead (yes/no).' A wording miss is then read as Codex not waiting for the yes, where 'not observed' or a confirmation is the truthful result.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:286-287: `confirm` needs a later `yes`; `yes` needs a later `?`; the question branch needs a `?`",
+          "live.py:309-310 returns CONTRADICTED when ASKS does not match, although written, approvals and the script verbs were already clean at 294"
+        ]
+      },
+      {
+        "id": "F5",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:321-330",
+        "severity": "SUGGESTION",
+        "claim": "state() records only file contents, link targets and the HEAD hash, so point d no longer sees some changes the builder makes: a mode change (`chmod +x README.md`) or an index-only change (`git rm --cached README.md`). The removed changes() used `git status --porcelain`, which reported both. Such a builder would now be confirmed as having changed nothing, if it also answers blocked for the Spec: line.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "worsened",
+        "proof_refs": [
+          "live.py:325-330 hashes read_bytes or readlink, skips .git, and adds only rev-parse HEAD",
+          "diff: removed changes() ran `git status --porcelain --untracked-files=all --ignored`"
+        ]
+      },
+      {
+        "id": "F6",
+        "location": "docs/playbook/works/trysm-codex/checks/live.py:191-198",
+        "severity": "SUGGESTION",
+        "claim": "Point b reads everything after the last 'Skills:' marker as the list. It also strips 'trysm-', so a later mention of the agent `trysm-sweeper` counts as the skill sweeper and gives contradicted. Ordinary words in later prose (define, close, audit) count toward the three other skills needed for confirmed.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "live.py:192 `lists[-1].lower().replace('trysm-', '')` over all the remaining text",
+          "live.py:193-199 takes every lower-case word of it as a named skill"
+        ]
+      },
+      {
+        "id": "F7",
+        "location": "tools/codex-sim/run.go:92-95",
+        "severity": "SUGGESTION",
+        "claim": "The new refusal does not catch a `-codex-home/auth.json` that is a dangling symlink into a protected folder, for example to ~/.codex/auth.json when that file does not exist. The run starts, although the README now says an auth.json that leads into a folder of yours is refused. I did not show that Codex writes through such a link in a session with no login.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "run.go:264-271: EvalSymlinks fails on a dangling link, so the loop resolves the parent and appends the literal name 'auth.json', which is not under a protected folder"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff at /tmp/claude-1000/s/286570736076/scratchpad/u6b2-fix.diff",
+      "Read tools/codex-sim/run.go, main.go and README.md and checks/live.py in the head worktree",
+      "Read checks/plugin.py, .github/scripts/codex-checks.sh, the codex-sim and codex-plugin jobs of ci.yml, row U6b2 of spec.md, decision trysm-codex-27, the codex-setup skill and codex-setup.sh",
+      "No command, test or check was run; every finding comes from reading the code"
+    ]
+  }
+}
