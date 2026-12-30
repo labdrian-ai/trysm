@@ -1,6 +1,6 @@
 # trysm-codex
 
-Status: Accepted on 2026-12-24 (trysm-codex-6).
+Status: Accepted on 2026-12-24 (trysm-codex-6); closed on 2026-12-30, released as experimental in 7.17.0.
 
 Type: feature that adds a technology, Codex CLI; no new skill to build this repository, and one new skill of the product, `codex-setup`.
 
