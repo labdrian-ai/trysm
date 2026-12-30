@@ -1,8 +1,8 @@
 # codex-sim
 
-Drives a real session of the installed Codex CLI with no account. A local server plays the model and answers from a script; a client of `codex app-server` sends the user's turns, accepts or refuses each approval as the script says, and records the session. `codex exec` would not serve, since it never asks.
+Drives a real session of the installed Codex CLI, with no account by default: a local server plays the model and answers from a script. With `-real` the model is that of an account. A client of `codex app-server` sends the user's turns, accepts or refuses each approval as the script says, and records the session. `codex exec` would not serve, since it never asks.
 
-It shows what Codex does with a given answer of a model: hooks, command rules, approvals, agent launches. It does not show what a real model would answer.
+With the local server it shows what Codex does with a given answer of a model: hooks, command rules, approvals, agent launches. It does not show what a real model would answer; only `-real` does.
 
 Run by hand from this folder, and by the checks of the CI job "Codex Plugin Checks"; it is not deployed and not in the plugin. Linux only. Built against codex-cli 0.167.0.
 
@@ -12,7 +12,7 @@ Run by hand from this folder, and by the checks of the CI job "Codex Plugin Chec
 go run . run -script testdata/approvals.json -out /tmp/codex-sim-record
 ```
 
-It needs `codex`, `git` and `node` on your `PATH`, and `bwrap` when the machine has a network. Exit code: 0 the session went as the script says, 1 it did not, 2 no session started (bad usage, bad script, `-out` already holds a record, a folder of the user, no way to leave the network, `codex --version` failing or too slow).
+It needs `codex`, `git` and `node` on your `PATH`, and `bwrap` when the machine has a network and `-real` is not set. Exit code: 0 the session went as the script says, 1 it did not, 2 no session started (bad usage, bad script, `-out` already holds a record, a folder of the user, no way to leave the network, `codex --version` failing or too slow).
 
 | Flag | Meaning |
 |---|---|
@@ -24,6 +24,7 @@ It needs `codex`, `git` and `node` on your `PATH`, and `bwrap` when the machine 
 | `-timeout` | Limit of the whole session, 2m by default; the run returns within a few seconds of it. |
 | `-settle` | Quiet time that ends a turn once no thread is working, 1s by default. |
 | `-allow-network` | Do not leave the network. |
+| `-real` | Leave the model to the account of `-codex-home`, which it needs: see "A real account". |
 
 ## Isolation
 
@@ -31,9 +32,17 @@ The environment of Codex is built from nothing: `PATH` (the script's `path` fold
 
 `-out`, `-home`, `-codex-home`, `-work` and the script's `thread.cwd` may not be your home, nor be in your `~/.codex`, `~/.claude`, `CODEX_HOME` or `CLAUDE_CONFIG_DIR`, also through a symbolic link.
 
-Codex 0.167.0 looks up `github.com` as it starts when its `plugins` feature is on, to fetch OpenAI's list of plugins. So on a machine with a network the command restarts itself under `bwrap --unshare-net`, where only loopback is left, and the record lists the interfaces it saw. That `bwrap` also gives the run a namespace of processes of its own and dies with its parent: ending the process you started ends the simulator and all of Codex at once, and **no `record.json` is written**, on Ctrl-C too. The temporary folders then stay. The settings it passes also turn off analytics, feedback, web search and the update check.
+Without `-real`: Codex 0.167.0 looks up `github.com` as it starts when its `plugins` feature is on, to fetch OpenAI's list of plugins. So on a machine with a network the command restarts itself under `bwrap --unshare-net`, where only loopback is left, and the record lists the interfaces it saw. That `bwrap` also gives the run a namespace of processes of its own and dies with its parent: ending the process you started ends the simulator and all of Codex at once, and **no `record.json` is written**, on Ctrl-C too. The temporary folders then stay. The settings it passes also turn off analytics, feedback, web search and the update check.
 
 On a machine where the first `bwrap` of the `PATH` cannot bring loopback up (`Failed RTM_NEWADDR`), the command says so and exits 2; put a `bwrap` that can first on the `PATH`.
+
+## A real account
+
+```
+go run . run -real -codex-home <folder with a login> -script <file.json> -out <dir>
+```
+
+No model server starts and no model provider is overridden, so Codex asks the model of the account it is logged in to in `-codex-home`, **over the network, and spends the usage of that account**. A script with `responses` is an error, and so is `-real` with no `-codex-home`. Log in inside a folder of its own, with `CODEX_HOME=<folder> codex login`; do not copy the login of your `~/.codex`, which is refused. Everything else is as without the flag: the refused folders, the environment built from nothing, the approvals of the script, the time limit, the killing of descendants and the record, where `requests.jsonl` stays empty and `requests` is 0. A thread of an agent has no name of the script, so `turns` names it by its id.
 
 ## Script
 

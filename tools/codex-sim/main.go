@@ -1,5 +1,5 @@
 // Command codex-sim drives a session of the installed Codex with a scripted
-// model and records it. See README.md.
+// model, or with that of an account, and records it. See README.md.
 package main
 
 import (
@@ -78,6 +78,7 @@ func command(args []string, stdout, stderr io.Writer, sys system) int {
 	flags.StringVar(&o.CodexHome, "codex-home", "", "a CODEX_HOME you prepared (default: an empty temporary one)")
 	flags.StringVar(&o.Work, "work", "", "the working folder of the session (default: a new git repository)")
 	flags.BoolVar(&o.Keep, "keep", false, "keep the temporary folders of the session")
+	flags.BoolVar(&o.Real, "real", false, "leave the model to the account of -codex-home, over the network")
 	flags.DurationVar(&o.Timeout, "timeout", 2*time.Minute, "limit of the whole session")
 	flags.DurationVar(&o.Settle, "settle", time.Second, "quiet time that ends a turn once no thread is working")
 	allowNetwork := flags.Bool("allow-network", false, "run where there is a network besides loopback")
@@ -91,9 +92,9 @@ func command(args []string, stdout, stderr io.Writer, sys system) int {
 	}
 
 	// Codex looks up hosts of its own at startup, so the whole command moves to
-	// a network namespace that only has loopback.
+	// a network namespace that only has loopback. A real account needs it.
 	outside := func(name string) bool { return name != "lo" }
-	if !*allowNetwork && slices.ContainsFunc(sys.interfaces(), outside) {
+	if !o.Real && !*allowNetwork && slices.ContainsFunc(sys.interfaces(), outside) {
 		err := leaveNetwork(args, sys)
 		fmt.Fprintf(stderr, "codex-sim: this machine has a network and it could not be left (bwrap: %v); -allow-network runs with it\n", err)
 		return 2

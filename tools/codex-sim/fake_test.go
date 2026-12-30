@@ -142,8 +142,20 @@ func fakeCodex(args []string) {
 	}
 }
 
+// realEnv holds, as JSON, what the fake does on a turn when it was given no
+// model server, as Codex with the account of its CODEX_HOME.
+const realEnv = "FAKE_REAL_ITEMS"
+
 // agent asks the model and does what it says until it asks for nothing more.
 func (f *fake) agent(thread, name string) string {
+	if f.baseURL == "" {
+		var items []map[string]any
+		_ = json.Unmarshal([]byte(os.Getenv(realEnv)), &items)
+		for _, item := range items {
+			f.do(thread, item)
+		}
+		return "completed"
+	}
 	for {
 		body := fmt.Sprintf(`{"thread":%q}`, thread)
 		req, err := http.NewRequest("POST", f.baseURL+"/responses", strings.NewReader(body))
