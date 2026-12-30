@@ -47,9 +47,10 @@ class Codex:
     def __init__(self, t):
         self.t = t
         for d in ('bin', 'home', 'codex', 'claude', 'work'):
-            (t / d).mkdir()
-        (t / 'bin/node').symlink_to(NODE)
-        (t / 'bin/codex').symlink_to(CODEX)
+            (t / d).mkdir(exist_ok=True)  # live.py uses its folder again
+        for link, target in (('bin/node', NODE), ('bin/codex', CODEX)):
+            (t / link).unlink(missing_ok=True)
+            (t / link).symlink_to(target)
         self.env = {'PATH': f'{t}/bin:/usr/bin:/bin', 'HOME': str(t / 'home'), 'CODEX_HOME': str(t / 'codex'),
                     'CLAUDE_CONFIG_DIR': str(t / 'claude'), 'GIT_SSH_COMMAND': 'false'}
         self.bwrap = [BWRAP, '--unshare-net', '--die-with-parent', '--unshare-pid', '--dev-bind', '/', '/',
