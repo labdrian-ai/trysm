@@ -14,6 +14,7 @@ Use when a change touches how trysm ships as a Claude Code plugin: the plugin la
 ## Hard Rules
 
 - Read `references/plugin-facts.md` before writing a manifest, a hook, or a marketplace entry; check a fact it marks with a date older than the Claude Code in use against the docs it links.
+- Read `references/codex-facts.md` before changing the plugin for Codex, `plugins/trysm-codex/`, its sources or its checks.
 - Keep every component path relative to the plugin root, starting with `./`, with forward slashes and no `..`; files outside the plugin root are not copied at install.
 - Write state only under `${CLAUDE_PLUGIN_DATA}`; `${CLAUDE_PLUGIN_ROOT}` changes on every update.
 - Do not set `version` by hand: `release.yml` writes it into the `plugin.json` of the release's own commit, never on `main` (trysm-launch-13, -37).
@@ -47,3 +48,4 @@ Return the files changed, the `claude plugin validate` result for the plugin and
 ## References
 
 - `references/plugin-facts.md`: layout, manifest and marketplace fields, variables, hooks, dependencies, and commands, each with its source.
+- `references/codex-facts.md`: how Codex starts, asks, runs hooks and agents and updates a plugin, and how to check it with `tools/codex-sim`.

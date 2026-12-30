@@ -91,6 +91,10 @@ Read on 2026-12-07 (https://code.claude.com/docs/en/plugins/loading, https://cod
 
 `main` is protected, so a release is a commit on top of its tag, tagged `trysm--vX.Y.Z`, that the branch `stable` follows (trysm-launch-37): `.github/scripts/publish-release.sh` makes it with `engine plugin-release`. The marketplace on `main` takes the plugin from `stable`; do not make its source relative. A tag `release-test-<n>` tries the whole publication and moves no branch.
 
+- `plugin-release` takes only an https address with no port: rehearse a release offline with `connect-to` and `cacert` in the `.curlrc` of the isolated `HOME`, inside a network namespace (trysm-codex, U6a).
+- `acceptance.sh` needs `CLAUDE_BIN` set to the executable itself where `claude` on the `PATH` is a wrapper (trysm-codex, U6a).
+- The token of a GitHub workflow cannot push a tag on a commit whose `.github/workflows/` differs from `main`: a trial release from a branch that changes a workflow fails at its last push, and one from `main` does not (trysm-codex, U6a).
+
 ## Gotchas
 
 - Marketplace plugins are copied into the cache; a script that reads `../` outside the plugin root finds nothing.

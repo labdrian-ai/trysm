@@ -130,4 +130,5 @@ security-audit/VALIDATION-AND-REPORTING.md custom
 security-audit/WEB-PROTOCOL-AND-AUTH.md custom
 security-audit/WORKFLOW.md custom
 trysm-plugin/SKILL.md custom
+trysm-plugin/references/codex-facts.md custom
 trysm-plugin/references/plugin-facts.md custom
