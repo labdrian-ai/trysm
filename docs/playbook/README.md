@@ -1,6 +1,6 @@
 # trysm
 
-A harness for one developer who works with Claude Code: it defines a change and records its decisions, adds agents that build and review it, a stored review for each commit, and hooks that check some steps (audit-2026-12-13-1, audit-2026-12-10-2). It installs as the Claude Code plugin `trysm@trysm`, alone (trysm-standalone-1); from a clone, `trysm apply` deploys what the plugin does not carry (trysm-launch-39). Codex, opencode, Pi and Hermes are retired (playbook-v5-convergence-6, -7). Owner: labdrian-ai (audit-2026-12-13-1, trysm-launch-26).
+A harness for one developer who works with Claude Code: it defines a change and records its decisions, adds agents that build and review it, a stored review for each commit, and hooks that check some steps (audit-2026-12-13-1, audit-2026-12-10-2). It installs as the Claude Code plugin `trysm@trysm`, alone (trysm-standalone-1); from a clone, `trysm apply` deploys what the plugin does not carry (trysm-launch-39). Codex is experimental (trysm-codex-4); opencode, Pi, Hermes are retired (playbook-v5-convergence-7). Owner: labdrian-ai (audit-2026-12-13-1, trysm-launch-26).
 
 ## Open work
 

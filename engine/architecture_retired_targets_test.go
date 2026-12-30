@@ -14,8 +14,9 @@ import (
 // The overlay targets Claude Code, and Codex CLI with the plugin of its own that plugin-generate writes
 // (trysm-codex-2). OpenCode, Pi and Hermes (playbook-v5-convergence-7) are retired targets: no Go file of the
 // engine names one, so no code of the engine can still deploy to it, read its files or say it supports it.
-// Codex, retired by the same decision, may be named only by the files that serve its plugin. This guard reads every .go file under engine/ and fails on a line that
-// names a retired target as a word: codex, opencode, pi, gentle-pi, hermes, the variable CODEX_HOME, and
+// Codex, which playbook-v5-convergence-6 retired too, is supported again as experimental (trysm-codex-2, -4) and
+// may be named only by the files that serve its plugin. This guard reads every .go file under engine/ and fails on a
+// line that names a retired target as a word: codex, opencode, pi, gentle-pi, hermes, the variable CODEX_HOME, and
 // the two packages that served Pi, pipkg and piguard.
 //
 // "labdrian-orchestrator-opencode" is not a mention: it is the name of an earlier work of this
