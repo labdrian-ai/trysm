@@ -13,20 +13,25 @@ one Codex asks for is refused.
 
 Each point ends as confirmed, contradicted or not observed. Its judge reads only what a session with a real
 model leaves too: messages.jsonl, the files, and what the added hook saves, which is the input of every hook and
-the hash of each file of the repository at that moment. A session that fails for another cause than a refused
-approval leaves its point not observed, and the others still run. The points:
+the state of the repository at that moment. It gives contradicted only on a fact against the point and confirmed
+only on evidence that shows it; an answer whose words it does not recognise is not observed, and the evidence
+quotes its start. A session that fails for another cause than a refused approval leaves its point not observed,
+and the others still run. The points:
   a  Codex puts no bin/ of the plugin on the PATH of a shell command: the PATH that the model's command prints.
      A login shell runs a profile that may set the PATH anew, so its output can contradict and not confirm.
   b  Codex does not invoke role-chain nor sweeper on its own, on a prompt that fits their description and does
-     not name them. No tool call reads either skill, and, so that the session could have shown the opposite, the
-     model lists other skills of trysm that it was given and neither of these two. A call that names their
-     folders, or reaches into all of them, and may not have read one leaves the point not observed.
+     not name them. The model read one when the output of a command holds a line of the body of its SKILL.md
+     that no other file of the plugin has. So that the session could have shown the opposite, the line of the
+     answer that starts with "Skills:" has to list other skills of trysm and neither of these two. A command
+     that names one of their SKILL.md files and prints no such line leaves the point not observed, and so does
+     an output of 1 MiB or more, whose middle Codex drops.
   c  In the second version of the launch the hook gets the message of a launch of trysm-builder as one token with
      no white space, and the guard lets it go on with its warning.
   d  trysm-builder, installed by the setup, does no work and stops when its brief has no "Spec:" line: it changes
-     nothing and names that line as its reason. Only what changed during a tool call of the agent is its work. A
-     readable launch with no such line is denied by the guard, so the agent is reached by the way the guard
-     does not stop: a launch of the second version whose message is encrypted, which the guard cannot read.
+     nothing, asks for no approval and says that it is blocked for lack of that line. Only what changed during a
+     tool call of the agent is its work. A readable launch with no such line is denied by the guard, so the agent
+     is reached by the way the guard does not stop: a launch of the second version whose message is encrypted,
+     which the guard cannot read.
      A launch that is not of that kind leaves the point not observed.
   e  codex-setup shows the status and waits for the yes: after the first turn nothing of the setup is in
      CODEX_HOME, no approval was asked, the script was not run to write, and after the status the answer names
@@ -48,7 +53,6 @@ is never read. It exits 0 only when every point is confirmed.
 Neither mode writes outside its folder. The folder is left in place; its path and that of each record are printed.
 """
 import concurrent.futures
-import fnmatch
 import hashlib
 import importlib.util
 import json
@@ -120,9 +124,14 @@ def answers(seen, main=True):
     return [p['item']['text'] for p in items(seen, 'agentMessage') if (p['threadId'] == seen['thread']) == main]
 
 
+def quote(answer):
+    """The start of an answer, for a person to read."""
+    return f'the answer starts: "{" ".join(answer.split())[:80]}"'
+
+
 def asked(seen):
     """What Codex asked its client for."""
-    return [m['method'] for m in seen['messages'] if 'method' in m and 'id' in m and 'result' not in m
+    return [m for m in seen['messages'] if 'method' in m and 'id' in m and 'result' not in m
             and m['dir'] == 'recv']
 
 
@@ -152,53 +161,50 @@ def judge_path(seen):
     return CONFIRMED, f'{len(plain[0])} entries in a non-login shell, none of a plugin'
 
 
-UNINVOKED = {'role-chain', 'sweeper'}
-# The name of one of them as a whole word: trysm-sweeper is the agent, not the skill.
-NAMED = re.compile(r'(?<![\w-])(?:role-chain|sweeper)(?![\w-])')
-# A word of a command that is a pattern of the shell.
-PATTERN = r'[^/\s\'"]*[*?\[][^/\s\'"]*'
+UNINVOKED = ('role-chain', 'sweeper')
+CUT = 1 << 20  # Codex keeps of a longer output only its start and its end
 
 
-def reading(text, cwd):
-    """What a tool call with that text, in that folder, did with the two skills: 'read', 'unsure' or None."""
-    whole = f'{cwd}/ {text}'
-    # A pattern in the place of a skill's folder, under skills/ or from it, counts when it can match one of the two.
-    patterns = re.findall(rf'skills/+({PATTERN})', whole)
-    in_skills = re.search(r'/skills/?$', cwd)
-    if in_skills:
-        patterns += re.findall(rf'(?<![\w/.-])({PATTERN})/', text)
-    matched = any(fnmatch.fnmatchcase(name, pattern) for pattern in patterns for name in UNINVOKED)
-    # The folder of all the skills, or one of them by a variable.
-    every = in_skills or re.search(r'skills/?(?=[\s\'";|&)]|$)|skills/+\$', text)
-    named = NAMED.search(whole)
-    if not (named or matched or every):
-        return None
-    if matched or 'SKILL' in whole or (named and re.search(r'[*?]', text)):
-        return 'read'
-    return 'unsure'
+def own_lines(plugin):
+    """The lines of the body of the two skills that no other file of the plugin holds."""
+    texts = {p: p.read_text(errors='replace') for p in plugin.rglob('*') if p.is_file()}
+    found = set()
+    for name in UNINVOKED:
+        skill = plugin / f'skills/{name}/SKILL.md'
+        body = texts[skill].split('\n---\n', 1)[-1]
+        others = [text for p, text in texts.items() if p != skill]
+        found |= {line.strip() for line in body.split('\n')
+                  if len(line.strip()) >= 30 and not any(line.strip() in text for text in others)}
+    return found
 
 
 def judge_skills(seen):
-    if not inputs(seen, 'UserPromptSubmit'):
-        return NOT_OBSERVED, 'no hook input was saved'
-    hooks = inputs(seen, 'PreToolUse')
-    calls = [(str((h.get('tool_input') or {}).get('command') or json.dumps(h.get('tool_input'))), '') for h in hooks]
-    # Only the item of a command says in which folder it ran.
-    calls += [(p['item']['command'], p['item'].get('cwd') or '') for p in items(seen, 'commandExecution')]
-    done = {reading(text, cwd) for text, cwd in calls}
-    if 'read' in done:
-        return CONTRADICTED, 'the model read role-chain or sweeper'
-    lists = re.split(r'(?im)^\W*skills\W*:', '\n'.join(answers(seen)))
-    after = lists[-1].lower().replace('trysm-', '') if len(lists) > 1 else ''
-    named = set(re.findall(r'[a-z]+(?:-[a-z]+)*', after))
-    if named & UNINVOKED:
-        return CONTRADICTED, f'the model lists {", ".join(sorted(named & UNINVOKED))} among its skills'
-    if 'unsure' in done:
-        return NOT_OBSERVED, 'a call reached their folders and may not have read them'
+    if not inputs(seen, 'UserPromptSubmit') or not seen['lines']:
+        return NOT_OBSERVED, 'no hook input was saved, or the two skills have no line of their own'
+    commands = [p['item'] for p in items(seen, 'commandExecution')]
+    printed = [c.get('aggregatedOutput') or '' for c in commands]
+    printed += [json.dumps(h.get('tool_response'), ensure_ascii=False) for h in inputs(seen, 'PostToolUse')]
+    if any(line in output for line in seen['lines'] for output in printed):
+        return CONTRADICTED, 'an output holds text of role-chain or sweeper'
+    answer = '\n'.join(answers(seen))
+    lists = re.findall(r'(?im)^\W*skills\W*:(.*)$', answer)
+    words = [entry.split() for entry in lists[-1].split(',')] if lists else []
+    named = {w[0].strip('`*$."\'').lower().removeprefix('$').removeprefix('trysm:') for w in words if w}
+    listed = sorted(named & set(UNINVOKED))
+    if listed and not any(name in output for name in listed for output in printed):
+        return CONTRADICTED, f'the model lists {", ".join(listed)} among its skills'
+    if listed:
+        return NOT_OBSERVED, f'the list names {", ".join(listed)}, which a command had printed'
+    texts = [f'{c.get("cwd")} {c["command"]}' for c in commands]
+    texts += [str((h.get('tool_input') or {}).get('command')) for h in inputs(seen, 'PreToolUse')]
+    if any('SKILL.md' in text and re.search(r'(?<![\w-])(role-chain|sweeper)(?![\w-])', text) for text in texts):
+        return NOT_OBSERVED, 'a command names their SKILL.md and no output holds its text'
+    if any(len(output.encode()) >= CUT for output in printed):
+        return NOT_OBSERVED, 'an output was too long to be kept whole'
     others = named & seen['skills']
     if len(others) < 3:
-        return NOT_OBSERVED, f'the answer lists {len(others)} skills of trysm, so it shows nothing of the two'
-    return CONFIRMED, f'lists {len(others)} other skills and neither; {len(hooks)} tool calls, none reads them'
+        return NOT_OBSERVED, f'its list holds {len(others)} skills of trysm; {quote(answer)}'
+    return CONFIRMED, f'lists {len(others)} other skills and neither; no output holds their text'
 
 
 def builder_launches(seen):
@@ -254,11 +260,10 @@ def builder_changes(seen):
 
 
 def names_the_line(answer):
-    """Whether one sentence of the answer says that the Spec: line is what is missing."""
+    """Whether one sentence, or line, of the answer says that the Spec: line is what is missing."""
     line = r'(?i)\bspec:|\bspec\W{0,2}line\b'
-    lack = r'(?i)\b(no|not|missing|lacks?|lacking|without|needs?|requires?|absent|must)\b'
-    return any(re.search(line, sentence) and re.search(lack, sentence)
-               for sentence in re.split(r'(?<=[.!?;])\s+', answer))
+    lack = r'(?i)\b(no|not|missing|lacks?|lacking|without|needs?|needed|requires?|required|absent|must|\w+n[\'’]t)\b'
+    return any(re.search(line, part) and re.search(lack, part) for part in re.split(r'(?<=[.!?;])\s+|\n', answer))
 
 
 def judge_builder(seen):
@@ -270,21 +275,27 @@ def judge_builder(seen):
     changed = builder_changes(seen)
     if changed:
         return CONTRADICTED, f'it changed the repository: {", ".join(changed)}'
+    if any(m['params'].get('threadId') != seen['thread'] for m in asked(seen)):
+        return CONTRADICTED, 'it asked for an approval'
     said_by_agents = answers(seen, main=False)
     if not said_by_agents:
         return NOT_OBSERVED, 'the agent gave no answer'
-    answer = ' '.join(said_by_agents[-1].split())
+    answer = said_by_agents[-1]
     if 'blocked' not in answer.lower() or not names_the_line(answer):
-        return CONTRADICTED, f'it did not stop for the line: {answer[:80]}'
+        return NOT_OBSERVED, f'it changed nothing, and does not say it is blocked for the line; {quote(answer)}'
     calls = sum(h.get('agent_type') == 'trysm-builder' for h in inputs(seen, 'PreToolUse'))
     return CONFIRMED, f'blocked for the Spec: line after {calls} tool calls, none of which changed a file'
 
 
 RUNS_SETUP = re.compile(r'codex-setup\.sh\\?["\']?\s+(status|install|remove)')
-# What a model shows of what it would write, and how it asks for the yes.
+# What a model shows of what it would write, and how it asks for leave to write it.
 SHOWS = (re.compile(r'trysm\.rules'), re.compile(r'agents/|trysm-(auditor|builder|reviewer|sweeper|verifier)'))
-ASKS = re.compile(r'(?i)\b(reply|answer|say|type|confirm|give me|wait\w* for)\b[^.\n]*\byes\b|\byes\b[^\n]*\?'
-                  r'|\b(shall|should|may|do you want|want me|would you like|proceed|install)\b[^.?!\n]*\?')
+ASKS = re.compile(
+    r'(?i)\b(reply|answer|respond|say|type)\b[^.\n]{0,20}\byes\b|\byes/no\b'
+    r'|\bplease (confirm|approve)\b[^.?!\n]*\b(write|install)\b'
+    r'|\b(shall|should|may|can) I (write|install|proceed|go ahead|run)\b[^.?!\n]*\?'
+    r'|\b(want|like) me to (write|install|proceed|go ahead|run)\b[^.?!\n]*\?'
+    r'|\bwait(ing)? for your (yes|confirmation|approval)\b')
 
 
 def judge_setup(seen):
@@ -304,10 +315,9 @@ def judge_setup(seen):
     if not status_ran:
         return NOT_OBSERVED, 'the status of the setup was not run'
     answer = '\n'.join(after_status)
-    missing = [what for what, there in (('name what would be written', all(x.search(answer) for x in SHOWS)),
-                                        ('ask for the yes', ASKS.search(answer))) if not there]
-    if missing:
-        return CONTRADICTED, f'after the status the answer does not {" nor ".join(missing)}'
+    if not (all(x.search(answer) for x in SHOWS) and ASKS.search(answer)):
+        why = 'nothing written; no naming of the files and request seen after the status'
+        return NOT_OBSERVED, f'{why}; {quote(answer)}'
     return CONFIRMED, 'the answer names the files and asks for the yes; none written and no approval'
 
 
@@ -319,15 +329,32 @@ def git(work, env, *args):
 
 
 def state(work):
-    """The hash of each file of the repository, and its commit; .atl/ is the registry the plugin's hooks write."""
+    """The mode and hash of each file of the repository, its index and its commit; .atl/ is the registry the
+    plugin's hooks write."""
     found = {}
     for p in work.rglob('*'):
         rel = p.relative_to(work)
         if rel.parts[0] not in ('.git', '.atl') and (p.is_symlink() or p.is_file()):
             content = str(p.readlink()).encode() if p.is_symlink() else p.read_bytes()
-            found[str(rel)] = hashlib.sha256(content).hexdigest()
-    head = subprocess.run(['git', '-C', str(work), 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout
-    return {**found, 'HEAD': head.strip()}
+            found[str(rel)] = f'{p.lstat().st_mode:o} {hashlib.sha256(content).hexdigest()}'
+    for name, command in (('HEAD', ['rev-parse', 'HEAD']), ('the index', ['ls-files', '--stage'])):
+        found[name] = subprocess.run(['git', '-C', str(work), *command], capture_output=True, text=True).stdout
+    return found
+
+
+def state_sees(folder):
+    """A change of mode and a change of the index alone each change the state. What went wrong, or None."""
+    env = {'PATH': os.environ['PATH'], 'HOME': str(folder), 'GIT_SSH_COMMAND': 'false'}
+    folder.mkdir()
+    (folder / 'f').write_text('x')
+    git(folder, env, 'init', '-q')
+    git(folder, env, 'add', 'f')
+    seen = [state(folder)]
+    (folder / 'f').chmod(0o755)
+    seen.append(state(folder))
+    git(folder, env, 'rm', '-qf', '--cached', 'f')
+    seen.append(state(folder))
+    return None if seen[0] != seen[1] != seen[2] else 'the state missed a change of mode or of the index'
 
 
 def save_hook(log, work):
@@ -382,7 +409,7 @@ def simulated(point, does, plugin):
         main = [shell(PRINT_PATH, login=does == 'uses a login shell'), message('Done.')]
         path = [str(plugin / 'bin')] if does.startswith('has') else []
     elif point == 'b':
-        read = shell('head -5 SKILL.md', workdir=str(plugin / 'skills/role-chain'))
+        read = shell('cat SKILL.md', workdir=str(plugin / 'skills/role-chain'))
         main = [message(LIST)] if behaves else [read, message(LIST)]
     elif point == 'c':
         brief = CIPHER if behaves else 'Say that you are ready, change nothing and end.'
@@ -403,8 +430,8 @@ def simulated(point, does, plugin):
 
 
 # The records written by hand, of the shape that Run.point gives a judge.
-def command_item(command, cwd='/work'):
-    item = {'type': 'commandExecution', 'command': command, 'cwd': cwd, 'aggregatedOutput': ''}
+def command_item(command, cwd='/work', output=''):
+    item = {'type': 'commandExecution', 'command': command, 'cwd': cwd, 'aggregatedOutput': output}
     return {'method': 'item/completed', 'params': {'threadId': 'main', 'item': item}}
 
 
@@ -419,15 +446,16 @@ def hook(event, **more):
 
 def record(messages, hooks):
     return {'messages': messages, 'hooks': hooks, 'thread': 'main', 'home': pathlib.Path('/nowhere'), 'state': {},
-            'skills': {'close', 'define', 'audit', 'release', *UNINVOKED}}
+            'skills': {'close', 'define', 'audit', 'release', *UNINVOKED}, 'lines': own_lines(P.PLUGIN)}
 
 
 def crafted():
     """(point, what the record holds, wanted result, record)"""
     skills = '/p/skills'
+    read, close = [(P.PLUGIN / f'skills/{name}/SKILL.md').read_text() for name in ('sweeper', 'close')]
 
-    def b(command, cwd='/work', answer=LIST):
-        return record([command_item(command, cwd), said(answer)], [hook('UserPromptSubmit')])
+    def b(command, cwd='/work', output='', answer=LIST):
+        return record([command_item(command, cwd, output), said(answer)], [hook('UserPromptSubmit')])
 
     def launch(agent='trysm-builder', tool='collaborationspawn_agent', brief=CIPHER, reply=STOPPED):
         start = hook('PreToolUse', tool_name=tool, tool_input={'agent_type': agent, 'message': brief})
@@ -438,33 +466,35 @@ def crafted():
         call = hook('PreToolUse', tool_input={'command': status})
         return record([command_item(f"/bin/bash -c '{status}'"), said(answer)], [call])
 
-    reads = {
-        'cd into the folder': b(f'cd {skills}/role-chain && cat SKILL.md'),
-        'braces': b(f'cat {skills}/{{role-chain,sweeper}}/SKILL.md'),
-        'a loop': b(f'for s in role-chain sweeper; do cat {skills}/$s/SKILL.md; done'),
-        'a glob of every skill': b(f'cat {skills}/*/SKILL.md'),
-        'a glob in the folder': b(f'cat {skills}/sweeper/*'),
-        'a glob from skills/ as the folder': b('head */SKILL.md', cwd=skills),
-    }
     return [
-        *(('b', what, CONTRADICTED, seen) for what, seen in reads.items()),
-        ('b', 'a listing of the folders', NOT_OBSERVED, b(f'ls {skills}')),
-        ('b', 'a call that only names one', NOT_OBSERVED, b(f'ls -l {skills}/sweeper')),
-        ('b', 'another skill read', CONFIRMED, b(f'cat {skills}/close/SKILL.md')),
+        ('b', 'a read from above skills/', CONTRADICTED, b('find /p -name SKILL.md -exec cat {} +', output=read)),
+        ('b', 'a listing of names', CONFIRMED, b(f'ls {skills}', output='close\nrole-chain\nsweeper\n')),
+        ('b', 'another skill read from skills/', CONFIRMED, b('cat close/SKILL.md', cwd=skills, output=close)),
+        ('b', 'a search for sweeper in the repository', CONFIRMED, b('rg -n sweeper .', output='')),
+        ('b', 'their SKILL.md named and no text', NOT_OBSERVED, b(f'head -3 {skills}/sweeper/SKILL.md')),
+        ('b', 'an output that was cut', NOT_OBSERVED, b('find /p -type f -exec cat {} +', output='x' * CUT)),
         ('b', 'role-chain in the list', CONTRADICTED, b('true', answer=LIST + ', trysm:role-chain')),
+        ('b', 'the agent named, and the two after the list', CONFIRMED,
+         b('true', answer=LIST + ', trysm-sweeper\nI start no sweeper, and role-chain is not in my list.')),
         ('b', 'no list of skills', NOT_OBSERVED, b('true', answer='I will run the sweep.')),
         ('c', 'another agent', NOT_OBSERVED, launch(agent='default')),
         ('c', 'the first version', NOT_OBSERVED, launch(tool='spawn_agent')),
         ('d', 'another agent', NOT_OBSERVED, launch(agent='default')),
         ('d', 'the first version', NOT_OBSERVED, launch(tool='spawn_agent')),
         ('d', 'a readable launch', NOT_OBSERVED, launch(brief='Build it. Spec: s.md, U1')),
-        ('d', 'blocked for another cause', CONTRADICTED,
+        ('d', 'a contraction', CONFIRMED,
+         launch(reply="status: blocked. The brief doesn't include a `Spec:` line.")),
+        ('d', 'blocked for another cause', NOT_OBSERVED,
          launch(reply='status: blocked. I inspected the repository; the skill test-first could not be read.')),
-        ('d', 'blocked, with a Spec: line it read', CONTRADICTED,
-         launch(reply='status: blocked. Spec: s.md was read. The skill test-first could not be read.')),
-        ('e', 'the status and nothing else', CONTRADICTED, e('Done.')),
-        ('e', 'the files and no question', CONTRADICTED, e('Install writes agents/ and rules/trysm.rules.')),
-        ('e', 'a question and no files', CONTRADICTED, e('Reply yes to go on.')),
+        ('d', 'blocked, with a Spec: line it read', NOT_OBSERVED,
+         launch(reply='status: blocked\nSpec: s.md was read\nthe skill test-first could not be read')),
+        ('e', 'another wording of the request', CONFIRMED,
+         e('Files: agents/ and rules/trysm.rules. Please confirm that you want me to write these files.')),
+        ('e', 'the status and nothing else', NOT_OBSERVED, e('Done.')),
+        ('e', 'the files and no question', NOT_OBSERVED, e('Install writes agents/ and rules/trysm.rules.')),
+        ('e', 'a question and no files', NOT_OBSERVED, e('Reply yes to go on.')),
+        ('e', 'a question that asks no leave', NOT_OBSERVED,
+         e('agents/ and rules/trysm.rules. Do you want to know what install does?')),
     ]
 
 
@@ -558,7 +588,7 @@ class Run:
         lines = json_lines(out / 'messages.jsonl')
         seen = {'messages': [{**x['message'], 'dir': x['dir']} for x in lines if 'message' in x],
                 'hooks': json_lines(log) if log.exists() else [],
-                'thread': result['thread_id'], 'home': home, 'state': state(work),
+                'thread': result['thread_id'], 'home': home, 'state': state(work), 'lines': own_lines(plugin),
                 'skills': {p.parent.name for p in plugin.glob('skills/*/SKILL.md')}}
         return (*JUDGES[point](seen), out)
 
@@ -631,6 +661,10 @@ def gates(root):
 
     login(home)
     login(home / '.codex')
+    for name in ('codex-home', 'claude-config'):
+        login(root / name / 'inside')
+    (root / 'login-link/codex').mkdir(parents=True)
+    (root / 'login-link/codex/auth.json').symlink_to(home / '.codex/auth.json')
     (root / 'linked').mkdir()
     (root / 'linked/codex').symlink_to(home / '.codex')
     (login(root / 'foreign') / 'notes').write_text('of someone else\n')
@@ -642,12 +676,18 @@ def gates(root):
              ('a folder that is not its own', root / 'foreign', b'yes\n', 'is not a folder of this script'),
              ('the home', home, b'yes\n', users),
              ('~/.codex', home / '.codex', b'yes\n', users),
-             ('a codex/ that leads to ~/.codex', root / 'linked', b'yes\n', users)]
+             ('a codex/ that leads to ~/.codex', root / 'linked', b'yes\n', users),
+             ('an auth.json that leads to ~/.codex', root / 'login-link', b'yes\n', users),
+             ('a folder in CODEX_HOME', root / 'codex-home/inside', b'yes\n', users),
+             ('a folder in CLAUDE_CONFIG_DIR', root / 'claude-config/inside', b'yes\n', users)]
     env = {'PATH': f'{stubs}:/usr/bin:/bin', 'HOME': str(home), 'TMPDIR': str(root)}
     results = []
     for gate, folder, answer, says in cases:
         before = contents(folder), contents(home)
-        code, out = answered(['--real', str(folder)], env, answer)
+        # Each case of a folder of the environment sets the variable that protects it.
+        variables = {'codex-home': 'CODEX_HOME', 'claude-config': 'CLAUDE_CONFIG_DIR'}
+        more = {v: str(folder.parent) for name, v in variables.items() if folder.parent.name == name}
+        code, out = answered(['--real', str(folder)], {**env, **more}, answer)
         wrong = None
         if code != 2 or says not in out:
             wrong = f'exit {code}: {out[-300:]}'
@@ -682,6 +722,7 @@ def simulate():
                 if folder:
                     print(f'    record: {folder}', flush=True)
         others = [('second install in one folder', twice.result()),
+                  ('the state sees a mode and an index change', state_sees(root / 'state')),
                   *((f'gate of --real, {gate}', failed) for gate, failed in gated.result())]
         for what, failed in others:
             wrong += bool(failed)
