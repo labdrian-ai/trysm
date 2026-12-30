@@ -167,5 +167,5 @@ Each with `agent_type` `trysm-builder` (a file in `CODEX_HOME/agents/`) and a me
 - U5: a role of a plugin is not an `agent_type`; a file of `CODEX_HOME/agents/` is, and only then does the spawn tool offer `agent_type`.
 - U6: after an update that touches any file of the plugin, each hook that matches shows as failed until it is trusted again; none runs.
 - Spec, "Out of scope": "Questions with buttons in the default mode, which Codex does not offer" is not so for a `gpt-6` model, which is offered `request_user_input_async` (row 13).
-- `learned.md`: a v2 message reaches the child as `encrypted_content` when the call has no `encrypted_function_args`; with `[]` it arrives as plain text.
+- `skills/trysm-plugin/references/codex-facts.md`, then `learned.md`: a v2 message reaches the child as `encrypted_content` when the call has no `encrypted_function_args`; with `[]` it arrives as plain text.
 - On a prompt the plugin's hooks write under `.atl/` in the project. They run at once, so whether `.atl/skill-registry.md` is there after a session varies: it was absent after one of the runs of the first case, where `propagate` had answered `registry not found`. The runner does not compare `.atl/`.

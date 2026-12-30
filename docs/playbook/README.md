@@ -4,8 +4,8 @@ A harness for one developer who works with Claude Code: it defines a change and 
 
 ## Open work
 
-- [trysm-codex](works/trysm-codex/spec.md): public support of Codex, experimental (trysm-codex-2, -4); next, U6c's install.
-- [trysm-productivity](works/trysm-productivity/spec.md): next, U4, after 3 runs of `audit` (2 done, both typed) and 3 of `close` (1).
+- Next: run `trysm:audit`, then `trysm:audit-learning`, each in a clean session (owner, 2026-12-30).
+- [trysm-productivity](works/trysm-productivity/spec.md): next, U4, after 3 runs of `audit` (2 done, both typed) and 3 of `close` (2).
 - [trysm-announce](works/trysm-announce/spec.md): LinkedIn post (trysm-announce-8), posted 2026-12-15; next, ask the owner if a comment reports a failure (U4).
 
 ## Closed works
