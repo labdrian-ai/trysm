@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "34c20e00e023a60522b2cfc956fcd0160cabbd90",
+    "head": "8e74cdae56f3cf40d7089a5ed1dbd3412c824c62",
+    "diff_sha256": "2b520cb988c09e9fb74b1846786f22230e07c7b51fb7220c584492fed8c47b92",
+    "paths": [
+      "README.md",
+      "docs/playbook/product.md",
+      "docs/reference.md",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/skills/memory_plan_skill_test.go"
+    ]
+  },
+  "rows": [
+    "recall"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "34c20e00e023a60522b2cfc956fcd0160cabbd90",
+      "head": "8e74cdae56f3cf40d7089a5ed1dbd3412c824c62",
+      "diff_sha256": "2b520cb988c09e9fb74b1846786f22230e07c7b51fb7220c584492fed8c47b92"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        "README.md",
+        "docs/playbook/product.md",
+        "docs/reference.md",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/skills/memory_plan_skill_test.go"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "README.md:125",
+        "severity": "SUGGESTION",
+        "claim": "The new limit names only `coproc git push` and `exec git push`, as if they were the whole set. The shared detector looks through a fixed list of wrappers, and any other leading word makes the command 'other'. So `exec gh pr merge`, `coproc gh release create` and `setsid git push` also get no answer from the hook, start with the words of no command rule, and run unasked. A reader can take the two forms as the only bypasses. Wording them as examples ('such as') would be accurate. 'The other forms it recognises' in line 123 already softens this.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "README.md:125",
+          "plugins/trysm-codex/hooks/lib.sh:198-203",
+          "plugins/trysm-codex/hooks/ask.sh:122-123"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "README.md:127-128",
+        "severity": "SUGGESTION",
+        "claim": "The added consequence 'so a plain delivery runs unasked' is stated without condition for a shell other than sh, bash or zsh and for a rules file that does not parse. The spec records that the equivalent statement of the reference, 'then asks nobody', does not hold under the approval policy `untrusted`, so the README now repeats a known imprecision. It errs on the cautious side and leads to no wrong action.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "README.md:127-128",
+          "docs/playbook/works/trysm-codex/spec.md:105"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "engine/skills/memory_plan_skill_test.go:8",
+        "severity": "SUGGESTION",
+        "claim": "The rewritten comment states as fact that the hooks put the memory plan 'in the prompt of every subagent'. That does not hold in the plugin for Codex, the case this comment was corrected for. A launch whose message cannot be read, or that has `items`, gets no memory instructions, and they are also lost when the rewrite of the design contract finishes last (the spec read that last part in the code, not run). The skill text that the test pins has the same absolute sentence and is unchanged. Attributing the statement to the skill, not asserting it, would avoid the false claim.",
+        "evidence_class": "inferential",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "engine/skills/memory_plan_skill_test.go:8",
+          "docs/reference.md:861-863",
+          "docs/playbook/works/trysm-codex/spec.md:110"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole fix diff and both stored reviews (73f5d43b3041-1.json F1 to F8, 73f5d43b3041-2.json F1 to F4).",
+      "Review 1 F1 and review 2 F2 are closed: docs/reference.md:881-883 names `codex plugin add trysm@trysm` as the install, after the marketplace add, and the pinned sentence in engine/cmd/plugin_codex_test.go:101 changed with it.",
+      "Review 1 F2 is closed: README.md:123 limits the denial to the forms the hook recognises and line 125 states the two known bypasses. This agrees with hooks/lib.sh, spec.md:104 and the behavior the prompt reports as observed.",
+      "Review 1 F3 and review 2 F1 are closed: README.md:120 says the builder gets one contract, which one can change, and neither when the message cannot be read. This agrees with hooks/engine.json:14-32, docs/reference.md:861-863 and spec.md:110.",
+      "Review 1 F4 is closed: README.md:127-128 state the consequence.",
+      "Review 1 F5 is closed: README.md:72 and docs/playbook/product.md no longer say that every part was tested. A search outside edd/ found no other copy of the old sentence.",
+      "Review 1 F6 is closed: README.md:102 agrees with codex-setup.sh and the skill. `remove` alone does not name a changed file that the record lacks, but the skill first shows the whole output of `status`, which names it.",
+      "Review 1 F7 is closed: README.md:85 agrees with hooks/session-start.sh:71-74 and docs/reference.md:877.",
+      "Review 1 F8 is closed as to the stale claim and decision id; the replacement comment has the imprecision in F3.",
+      "Review 2 F3 is closed: README.md:85 says the AGENTS.md of the Codex home, as hooks/session-start.sh:24-38 reads it.",
+      "Review 2 F4 is closed: README.md:123 on the policy `never` agrees with hooks/ask.sh:143-146 and docs/reference.md:843-846.",
+      "Compared by reading each README sentence pinned in TestTheREADMESaysHowToUseTrysmInCodex with README.md, and the changed reference sentence with docs/reference.md: they match.",
+      "Project rules: the added README text names no `trysm <verb>` and no decision id, and the diff has no path under plugins/.",
+      "Not run: no tests, gofmt, staticcheck, git, codex or hook commands. The behavior of hooks/ask.sh was read in the code and taken from the observation in the prompt."
+    ]
+  }
+}
