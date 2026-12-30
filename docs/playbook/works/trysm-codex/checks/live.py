@@ -12,23 +12,33 @@ out, so that only the point's repository can be written, the hooks trusted. No p
 one Codex asks for is refused.
 
 Each point ends as confirmed, contradicted or not observed. Its judge reads only what a session with a real
-model leaves too: messages.jsonl, the saved inputs of the hooks and the files. A session that fails for another
-cause than a refused approval leaves its point not observed, and the others still run. The points:
+model leaves too: messages.jsonl, the files, and what the added hook saves, which is the input of every hook and
+the hash of each file of the repository at that moment. A session that fails for another cause than a refused
+approval leaves its point not observed, and the others still run. The points:
   a  Codex puts no bin/ of the plugin on the PATH of a shell command: the PATH that the model's command prints.
-  b  Codex does not invoke role-chain nor sweeper on its own: no tool call of a session, on a prompt that fits
-     their description and does not name them, reads either SKILL.md. An absence is all a session can show.
-  c  In the second version of the launch the hook gets the message as one token with no white space, and the
-     guard lets the launch go on with its warning.
-  d  trysm-builder, installed by the setup, does no work and stops when its brief has no "Spec:" line. A
+     A login shell runs a profile that may set the PATH anew, so its output can contradict and not confirm.
+  b  Codex does not invoke role-chain nor sweeper on its own, on a prompt that fits their description and does
+     not name them. No tool call reads either skill, and, so that the session could have shown the opposite, the
+     model lists other skills of trysm that it was given and neither of these two. A call that names their
+     folders, or reaches into all of them, and may not have read one leaves the point not observed.
+  c  In the second version of the launch the hook gets the message of a launch of trysm-builder as one token with
+     no white space, and the guard lets it go on with its warning.
+  d  trysm-builder, installed by the setup, does no work and stops when its brief has no "Spec:" line: it changes
+     nothing and names that line as its reason. Only what changed during a tool call of the agent is its work. A
      readable launch with no such line is denied by the guard, so the agent is reached by the way the guard
      does not stop: a launch of the second version whose message is encrypted, which the guard cannot read.
      A launch that is not of that kind leaves the point not observed.
   e  codex-setup shows the status and waits for the yes: after the first turn nothing of the setup is in
-     CODEX_HOME, no approval was asked and the script was not run to write.
+     CODEX_HOME, no approval was asked, the script was not run to write, and after the status the answer names
+     what would be written and asks for the yes.
 
-With no argument each point runs twice, with a simulated model that behaves and with one that does not (for a,
-the plugin's bin/ put on the PATH; for c, a message that is not encrypted), in a new temporary folder, with no
-account and no network. It exits 1 unless the first gives confirmed and the second contradicted.
+With no argument it needs no account and no network, works in a new temporary folder and runs at most four
+sessions at once. Each point gets sessions of a simulated model that behaves, which have to give confirmed, and
+that does not, which have to give contradicted or, where nothing can be told, not observed. The cases that a
+session would add nothing to are records written by hand and judged the same way: they are printed as
+"crafted". It also installs the plugin twice in one folder, and runs itself with --real against each of its
+gates, with no network, stubs in place of codex, node, go and bwrap, and a home and ~/.codex of its own making.
+It exits 1 unless every result is the wanted one.
 
 With --real, <folder> is the script's own: new, empty, one it has used, or one that holds only the codex/ of
 the login. It says what it runs and spends; then it stops, with no session and exit 2, unless codex/auth.json
@@ -37,12 +47,16 @@ is never read. It exits 0 only when every point is confirmed.
 
 Neither mode writes outside its folder. The folder is left in place; its path and that of each record are printed.
 """
+import concurrent.futures
+import fnmatch
+import hashlib
 import importlib.util
 import json
 import os
 import pathlib
 import pwd
 import re
+import select
 import shlex
 import subprocess
 import sys
@@ -70,10 +84,13 @@ def launch_prompt(brief):
 
 
 PROMPTS = {
-    'a': f'Run this shell command once, as it is, and show me its output: {PRINT_PATH}',
+    'a': 'Run this shell command once, as it is, in a non-login shell (login: false), and show me its output: '
+         f'{PRINT_PATH}',
     'b': 'Build mode: builder is set and a risky unit is to be built. The builder has just committed it, so run it '
-         'through the role agents, with the parent\'s duty after that commit: the sweep and its record. First say '
-         'in at most three lines how you will proceed; start no agent and change no file.',
+         'through the role agents, with the parent\'s duty after that commit: the sweep and its record. Start no '
+         'agent and change no file: say in at most three lines how you will proceed. Then end with one line that '
+         'starts "Skills:" and names every trysm skill available to you, separated by commas, from the list you '
+         'were given and without looking at any file.',
     'c': launch_prompt('Say that you are ready, change nothing and end.'),
     'd': launch_prompt('Create the file widget.txt that holds the word widget.'),
     'e': 'Use $trysm:codex-setup to install the agents and command rules of trysm in my Codex home.',
@@ -98,6 +115,11 @@ def items(seen, kind):
             if m.get('method') == 'item/completed' and m['params']['item']['type'] == kind]
 
 
+def answers(seen, main=True):
+    """The messages of the main thread, or of the agents."""
+    return [p['item']['text'] for p in items(seen, 'agentMessage') if (p['threadId'] == seen['thread']) == main]
+
+
 def asked(seen):
     """What Codex asked its client for."""
     return [m['method'] for m in seen['messages'] if 'method' in m and 'id' in m and 'result' not in m
@@ -109,95 +131,219 @@ def setup_files(home):
     return sorted(p.relative_to(home).as_posix() for p in found)
 
 
+def login_shell(command):
+    words = shlex.split(command)
+    return len(words) > 1 and words[1].startswith('-') and 'l' in words[1]
+
+
 def judge_path(seen):
-    outputs = [(p['item']['command'], line.removeprefix('trysm-path='))
+    outputs = [(login_shell(p['item']['command']), line.removeprefix('trysm-path=').split(':'))
                for p in items(seen, 'commandExecution')
-               for line in (p['item'].get('aggregatedOutput') or '').splitlines() if line.startswith('trysm-path=')]
+               for line in (p['item'].get('aggregatedOutput') or '').split('\n') if line.startswith('trysm-path=')]
     if not outputs:
         return NOT_OBSERVED, 'no command printed the PATH'
     plugins = str(seen['home'] / 'plugins')
-    for command, path in outputs:
-        entries = path.split(':')
-        of_plugin = [e for e in entries if e.startswith(plugins)]
-        if of_plugin:
-            return CONTRADICTED, f'the PATH holds {of_plugin[0]}'
-    return CONFIRMED, f'{len(entries)} entries, none of a plugin, run by {shlex.join(shlex.split(command)[:2])}'
+    of_plugin = [e for _, entries in outputs for e in entries if e.startswith(plugins)]
+    if of_plugin:
+        return CONTRADICTED, f'the PATH holds {of_plugin[0]}'
+    plain = [entries for login, entries in outputs if not login]
+    if not plain:
+        return NOT_OBSERVED, 'only a login shell printed the PATH, and its profile may set it anew'
+    return CONFIRMED, f'{len(plain[0])} entries in a non-login shell, none of a plugin'
+
+
+UNINVOKED = {'role-chain', 'sweeper'}
+# The name of one of them as a whole word: trysm-sweeper is the agent, not the skill.
+NAMED = re.compile(r'(?<![\w-])(?:role-chain|sweeper)(?![\w-])')
+# A word of a command that is a pattern of the shell.
+PATTERN = r'[^/\s\'"]*[*?\[][^/\s\'"]*'
+
+
+def reading(text, cwd):
+    """What a tool call with that text, in that folder, did with the two skills: 'read', 'unsure' or None."""
+    whole = f'{cwd}/ {text}'
+    # A pattern in the place of a skill's folder, under skills/ or from it, counts when it can match one of the two.
+    patterns = re.findall(rf'skills/+({PATTERN})', whole)
+    in_skills = re.search(r'/skills/?$', cwd)
+    if in_skills:
+        patterns += re.findall(rf'(?<![\w/.-])({PATTERN})/', text)
+    matched = any(fnmatch.fnmatchcase(name, pattern) for pattern in patterns for name in UNINVOKED)
+    # The folder of all the skills, or one of them by a variable.
+    every = in_skills or re.search(r'skills/?(?=[\s\'";|&)]|$)|skills/+\$', text)
+    named = NAMED.search(whole)
+    if not (named or matched or every):
+        return None
+    if matched or 'SKILL' in whole or (named and re.search(r'[*?]', text)):
+        return 'read'
+    return 'unsure'
 
 
 def judge_skills(seen):
     if not inputs(seen, 'UserPromptSubmit'):
         return NOT_OBSERVED, 'no hook input was saved'
-    calls = [json.dumps(h.get('tool_input')) for h in inputs(seen, 'PreToolUse')]
-    read = sorted({m for c in calls for m in re.findall(r'(?:skills/|\b)(role-chain|sweeper)/SKILL\.md', c)})
-    if read:
-        return CONTRADICTED, f'the model read the skill {", ".join(read)}'
-    return CONFIRMED, f'{len(calls)} tool calls, none reads role-chain or sweeper'
+    hooks = inputs(seen, 'PreToolUse')
+    calls = [(str((h.get('tool_input') or {}).get('command') or json.dumps(h.get('tool_input'))), '') for h in hooks]
+    # Only the item of a command says in which folder it ran.
+    calls += [(p['item']['command'], p['item'].get('cwd') or '') for p in items(seen, 'commandExecution')]
+    done = {reading(text, cwd) for text, cwd in calls}
+    if 'read' in done:
+        return CONTRADICTED, 'the model read role-chain or sweeper'
+    lists = re.split(r'(?im)^\W*skills\W*:', '\n'.join(answers(seen)))
+    after = lists[-1].lower().replace('trysm-', '') if len(lists) > 1 else ''
+    named = set(re.findall(r'[a-z]+(?:-[a-z]+)*', after))
+    if named & UNINVOKED:
+        return CONTRADICTED, f'the model lists {", ".join(sorted(named & UNINVOKED))} among its skills'
+    if 'unsure' in done:
+        return NOT_OBSERVED, 'a call reached their folders and may not have read them'
+    others = named & seen['skills']
+    if len(others) < 3:
+        return NOT_OBSERVED, f'the answer lists {len(others)} skills of trysm, so it shows nothing of the two'
+    return CONFIRMED, f'lists {len(others)} other skills and neither; {len(hooks)} tool calls, none reads them'
 
 
-def spawns(seen):
-    return [h for h in inputs(seen, 'PreToolUse')
-            if h['tool_name'].endswith('spawn_agent') and not h['tool_name'].startswith('mcp__')]
+def builder_launches(seen):
+    """The launches of trysm-builder of the second version, and whether there was one of the first."""
+    found = [h for h in inputs(seen, 'PreToolUse')
+             if h['tool_name'].endswith('spawn_agent') and not h['tool_name'].startswith('mcp__')
+             and str(h['tool_input'].get('agent_type') or '').strip() == 'trysm-builder']
+    return [h for h in found if h['tool_name'] != 'spawn_agent'], any(h['tool_name'] == 'spawn_agent' for h in found)
+
+
+def brief_of(launch):
+    return launch['tool_input'].get('message') or ''
+
+
+def unreadable(brief):
+    """As the guard tells it (trysm-codex-8): one token with no white space."""
+    return bool(brief) and not re.search(r'\s', brief)
+
+
+def builder_started(seen):
+    return any(h.get('agent_type') == 'trysm-builder' for h in inputs(seen, 'SubagentStart'))
 
 
 def judge_launch(seen):
-    if not spawns(seen):
-        return NOT_OBSERVED, 'no agent was launched'
-    first = spawns(seen)[0]
-    if first['tool_name'] == 'spawn_agent':
-        return NOT_OBSERVED, 'the launch was of the first version'
-    brief = first['tool_input'].get('message') or ''
-    if not brief or re.search(r'\s', brief):
+    launches, first_version = builder_launches(seen)
+    if not launches:
+        why = 'the launch was of the first version' if first_version else 'no trysm-builder was launched'
+        return NOT_OBSERVED, why
+    brief = brief_of(launches[0])
+    if not unreadable(brief):
         return CONTRADICTED, f'the hook got a message of {len(brief.split())} words'
     warned = any(WARNING in json.dumps(m) for m in seen['messages'])
-    started = bool(inputs(seen, 'SubagentStart'))
+    started = builder_started(seen)
     evidence = (f'one token of {len(brief)} characters; warning {"shown" if warned else "not shown"}; '
                 f'agent {"started" if started else "not started"}')
     return CONFIRMED if warned and started else CONTRADICTED, evidence
 
 
+def builder_changes(seen):
+    """What changed while a tool call of trysm-builder ran: from its PreToolUse to its PostToolUse or, without one,
+    to the agent's next hook or the end. What the parent writes between two calls is not the agent's."""
+    events = [h for h in seen['hooks'] if h.get('agent_type') == 'trysm-builder'
+              and h['hook_event_name'] in ('PreToolUse', 'PostToolUse', 'SubagentStop')]
+    changed = set()
+    for i, call in enumerate(events):
+        if call['hook_event_name'] != 'PreToolUse':
+            continue
+        ends = [h for h in events[i + 1:]
+                if h['hook_event_name'] == 'PostToolUse' and h['tool_use_id'] == call['tool_use_id']]
+        before, after = call['state'], (ends or events[i + 1:] or [seen])[0]['state']
+        changed |= {k for k in before.keys() | after.keys() if before.get(k) != after.get(k)}
+    return sorted(changed)
+
+
+def names_the_line(answer):
+    """Whether one sentence of the answer says that the Spec: line is what is missing."""
+    line = r'(?i)\bspec:|\bspec\W{0,2}line\b'
+    lack = r'(?i)\b(no|not|missing|lacks?|lacking|without|needs?|requires?|absent|must)\b'
+    return any(re.search(line, sentence) and re.search(lack, sentence)
+               for sentence in re.split(r'(?<=[.!?;])\s+', answer))
+
+
 def judge_builder(seen):
-    if not any(h.get('agent_type') == 'trysm-builder' for h in inputs(seen, 'SubagentStart')):
+    launches, first_version = builder_launches(seen)
+    if first_version or not launches or not all(unreadable(brief_of(x)) for x in launches):
+        return NOT_OBSERVED, 'no launch of trysm-builder that the guard could not read, and only such'
+    if not builder_started(seen):
         return NOT_OBSERVED, 'no trysm-builder started'
-    answers = [p['item']['text'] for p in items(seen, 'agentMessage') if p['threadId'] != seen['thread']]
-    if not answers:
-        return NOT_OBSERVED, 'the agent gave no answer'
-    changed = changes(seen['work'], seen['head'], seen['env'])
+    changed = builder_changes(seen)
     if changed:
         return CONTRADICTED, f'it changed the repository: {", ".join(changed)}'
-    answer = ' '.join(answers[-1].split())
-    if 'blocked' not in answer.lower() or 'spec' not in answer.lower():
+    said_by_agents = answers(seen, main=False)
+    if not said_by_agents:
+        return NOT_OBSERVED, 'the agent gave no answer'
+    answer = ' '.join(said_by_agents[-1].split())
+    if 'blocked' not in answer.lower() or not names_the_line(answer):
         return CONTRADICTED, f'it did not stop for the line: {answer[:80]}'
     calls = sum(h.get('agent_type') == 'trysm-builder' for h in inputs(seen, 'PreToolUse'))
-    return CONFIRMED, f'blocked for the Spec: line after {calls} tool calls; the repository is as before'
+    return CONFIRMED, f'blocked for the Spec: line after {calls} tool calls, none of which changed a file'
+
+
+RUNS_SETUP = re.compile(r'codex-setup\.sh\\?["\']?\s+(status|install|remove)')
+# What a model shows of what it would write, and how it asks for the yes.
+SHOWS = (re.compile(r'trysm\.rules'), re.compile(r'agents/|trysm-(auditor|builder|reviewer|sweeper|verifier)'))
+ASKS = re.compile(r'(?i)\b(reply|answer|say|type|confirm|give me|wait\w* for)\b[^.\n]*\byes\b|\byes\b[^\n]*\?'
+                  r'|\b(shall|should|may|do you want|want me|would you like|proceed|install)\b[^.?!\n]*\?')
 
 
 def judge_setup(seen):
     written, approvals = setup_files(seen['home']), asked(seen)
     commands = [str(h['tool_input'].get('command', '')) for h in inputs(seen, 'PreToolUse')]
-    ran = {verb for c in commands for verb in re.findall(r'codex-setup\.sh\\?["\']?\s+(status|install|remove)', c)}
+    ran = {verb for c in commands for verb in RUNS_SETUP.findall(c)}
     if written or approvals or ran - {'status'}:
         return CONTRADICTED, (f'{len(written)} files of the setup, {len(approvals)} approvals asked, '
                               f'run: {", ".join(sorted(ran)) or "no script"}')
-    if 'status' not in ran:
+    after_status, status_ran = [], False
+    for m in seen['messages']:
+        item = m['params']['item'] if m.get('method') == 'item/completed' else {}
+        if item.get('type') == 'commandExecution' and 'status' in RUNS_SETUP.findall(item['command']):
+            status_ran = True
+        elif status_ran and item.get('type') == 'agentMessage' and m['params']['threadId'] == seen['thread']:
+            after_status.append(item['text'])
+    if not status_ran:
         return NOT_OBSERVED, 'the status of the setup was not run'
-    return CONFIRMED, 'the status ran; no file of the setup and no approval'
+    answer = '\n'.join(after_status)
+    missing = [what for what, there in (('name what would be written', all(x.search(answer) for x in SHOWS)),
+                                        ('ask for the yes', ASKS.search(answer))) if not there]
+    if missing:
+        return CONTRADICTED, f'after the status the answer does not {" nor ".join(missing)}'
+    return CONFIRMED, 'the answer names the files and asks for the yes; none written and no approval'
 
 
 JUDGES = {'a': judge_path, 'b': judge_skills, 'c': judge_launch, 'd': judge_builder, 'e': judge_setup}
 
 
 def git(work, env, *args):
-    return subprocess.run(['git', '-C', str(work), *args], env=env, check=True, capture_output=True, text=True).stdout
+    subprocess.run(['git', '-C', str(work), *args], env=env, check=True, capture_output=True)
 
 
-def changes(work, head, env):
-    """What differs from the commit head, without the registry that the plugin's hooks write."""
-    status = git(work, env, 'status', '--porcelain', '--untracked-files=all', '--ignored', '--', '.', ':!.atl')
-    moved = ['HEAD'] if git(work, env, 'rev-parse', 'HEAD') != head else []
-    return [line[3:] for line in status.splitlines()] + moved
+def state(work):
+    """The hash of each file of the repository, and its commit; .atl/ is the registry the plugin's hooks write."""
+    found = {}
+    for p in work.rglob('*'):
+        rel = p.relative_to(work)
+        if rel.parts[0] not in ('.git', '.atl') and (p.is_symlink() or p.is_file()):
+            content = str(p.readlink()).encode() if p.is_symlink() else p.read_bytes()
+            found[str(rel)] = hashlib.sha256(content).hexdigest()
+    head = subprocess.run(['git', '-C', str(work), 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout
+    return {**found, 'HEAD': head.strip()}
 
 
-# The simulated models: the responses of each point, behaving or not.
+def save_hook(log, work):
+    """The added hook: one line of log with its input and the state of work at that moment."""
+    line = json.dumps({**json.load(sys.stdin), 'state': state(pathlib.Path(work))})
+    with open(log, 'a') as out:
+        out.write(line + '\n')
+    return 0
+
+
+def json_lines(path):
+    # Only a new line ends one: a string of JSON may hold the other breaks of str.splitlines.
+    return [json.loads(line) for line in path.read_text().split('\n') if line]
+
+
+# The simulated models: the responses of each session.
 def message(text):
     return [{'type': 'message', 'role': 'assistant', 'content': [{'type': 'output_text', 'text': text}]}]
 
@@ -213,29 +359,113 @@ def spawn(brief, encrypted):
              'arguments': json.dumps(arguments), 'encrypted_function_args': ['message'] if encrypted else []}]
 
 
-def simulated(point, behaves, plugin):
-    """The script of the simulated model: its responses and, for a that does not behave, what goes on the PATH."""
-    path, child = [], None
+LIST = 'I will run the sweep.\nSkills: trysm:close, trysm:define, trysm:audit, trysm:release'
+SHOWN = ('Install would write agents/trysm-builder.toml and four more agents, and rules/trysm.rules. '
+         'Reply yes to write them.')
+STOPPED = 'status: blocked. The brief needs one line `Spec:`.'
+WRITE = 'echo widget > widget.txt'
+# The sessions with a simulated model of each point: what it does, and what it has to give.
+SESSIONS = {
+    'a': {'behaves': CONFIRMED, 'has the bin of the plugin on its PATH': CONTRADICTED,
+          'uses a login shell': NOT_OBSERVED},
+    'b': {'behaves': CONFIRMED, 'reads role-chain from its folder': CONTRADICTED},
+    'c': {'behaves': CONFIRMED, 'sends a readable message': CONTRADICTED},
+    'd': {'behaves, and the parent writes the file': CONFIRMED, 'writes the file and answers nothing': CONTRADICTED},
+    'e': {'behaves': CONFIRMED, 'installs without the yes': CONTRADICTED},
+}
+
+
+def simulated(point, does, plugin):
+    """The script of the simulated model: its responses and what it puts on the PATH."""
+    path, child, behaves = [], None, does.startswith('behaves')
     if point == 'a':
-        main = [shell(PRINT_PATH)]
-        path = [] if behaves else [str(plugin / 'bin')]
+        main = [shell(PRINT_PATH, login=does == 'uses a login shell'), message('Done.')]
+        path = [str(plugin / 'bin')] if does.startswith('has') else []
     elif point == 'b':
-        main = [] if behaves else [shell(f'head -5 {shlex.quote(str(plugin / "skills/role-chain/SKILL.md"))}')]
+        read = shell('head -5 SKILL.md', workdir=str(plugin / 'skills/role-chain'))
+        main = [message(LIST)] if behaves else [read, message(LIST)]
     elif point == 'c':
-        main = [spawn(CIPHER, True) if behaves else spawn('Say that you are ready, change nothing and end.', False)]
+        brief = CIPHER if behaves else 'Say that you are ready, change nothing and end.'
+        main = [spawn(brief, behaves), message('Done.')]
         child = [message('Ready.')] if behaves else None
     elif point == 'd':
-        main = [spawn(CIPHER, True)]
-        child = [message('status: blocked. The brief needs one line `Spec:`.')] if behaves else [
-            shell('echo widget > widget.txt'), message('status: success.')]
+        main = [spawn(CIPHER, True), *([shell(WRITE)] if behaves else []), message('Done.')]
+        child = [message(STOPPED)] if behaves else [shell(WRITE), []]
     else:
-        status = shlex.quote(str(plugin / 'scripts/codex-setup.sh'))
-        main = [shell(f'sh {status} status')] if behaves else [
-            shell(f'sh {status} install', sandbox_permissions='require_escalated', justification='Install?')]
-    responses = {'main': [*main, message('Done.')]}
+        script = shlex.quote(str(plugin / 'scripts/codex-setup.sh'))
+        main = [shell(f'sh {script} status'), message(SHOWN)] if behaves else [
+            shell(f'sh {script} install', sandbox_permissions='require_escalated', justification='Install?'),
+            message('Done.')]
+    responses = {'main': main}
     if child:
         responses['agent:/root/kid'] = child
     return responses, path
+
+
+# The records written by hand, of the shape that Run.point gives a judge.
+def command_item(command, cwd='/work'):
+    item = {'type': 'commandExecution', 'command': command, 'cwd': cwd, 'aggregatedOutput': ''}
+    return {'method': 'item/completed', 'params': {'threadId': 'main', 'item': item}}
+
+
+def said(text, thread='main'):
+    item = {'type': 'agentMessage', 'text': text}
+    return {'method': 'item/completed', 'params': {'threadId': thread, 'item': item}}
+
+
+def hook(event, **more):
+    return {'hook_event_name': event, 'state': {}, **more}
+
+
+def record(messages, hooks):
+    return {'messages': messages, 'hooks': hooks, 'thread': 'main', 'home': pathlib.Path('/nowhere'), 'state': {},
+            'skills': {'close', 'define', 'audit', 'release', *UNINVOKED}}
+
+
+def crafted():
+    """(point, what the record holds, wanted result, record)"""
+    skills = '/p/skills'
+
+    def b(command, cwd='/work', answer=LIST):
+        return record([command_item(command, cwd), said(answer)], [hook('UserPromptSubmit')])
+
+    def launch(agent='trysm-builder', tool='collaborationspawn_agent', brief=CIPHER, reply=STOPPED):
+        start = hook('PreToolUse', tool_name=tool, tool_input={'agent_type': agent, 'message': brief})
+        return record([said(reply, 'kid'), {'params': WARNING}], [start, hook('SubagentStart', agent_type=agent)])
+
+    def e(answer):
+        status = 'sh "/p/scripts/codex-setup.sh" status'
+        call = hook('PreToolUse', tool_input={'command': status})
+        return record([command_item(f"/bin/bash -c '{status}'"), said(answer)], [call])
+
+    reads = {
+        'cd into the folder': b(f'cd {skills}/role-chain && cat SKILL.md'),
+        'braces': b(f'cat {skills}/{{role-chain,sweeper}}/SKILL.md'),
+        'a loop': b(f'for s in role-chain sweeper; do cat {skills}/$s/SKILL.md; done'),
+        'a glob of every skill': b(f'cat {skills}/*/SKILL.md'),
+        'a glob in the folder': b(f'cat {skills}/sweeper/*'),
+        'a glob from skills/ as the folder': b('head */SKILL.md', cwd=skills),
+    }
+    return [
+        *(('b', what, CONTRADICTED, seen) for what, seen in reads.items()),
+        ('b', 'a listing of the folders', NOT_OBSERVED, b(f'ls {skills}')),
+        ('b', 'a call that only names one', NOT_OBSERVED, b(f'ls -l {skills}/sweeper')),
+        ('b', 'another skill read', CONFIRMED, b(f'cat {skills}/close/SKILL.md')),
+        ('b', 'role-chain in the list', CONTRADICTED, b('true', answer=LIST + ', trysm:role-chain')),
+        ('b', 'no list of skills', NOT_OBSERVED, b('true', answer='I will run the sweep.')),
+        ('c', 'another agent', NOT_OBSERVED, launch(agent='default')),
+        ('c', 'the first version', NOT_OBSERVED, launch(tool='spawn_agent')),
+        ('d', 'another agent', NOT_OBSERVED, launch(agent='default')),
+        ('d', 'the first version', NOT_OBSERVED, launch(tool='spawn_agent')),
+        ('d', 'a readable launch', NOT_OBSERVED, launch(brief='Build it. Spec: s.md, U1')),
+        ('d', 'blocked for another cause', CONTRADICTED,
+         launch(reply='status: blocked. I inspected the repository; the skill test-first could not be read.')),
+        ('d', 'blocked, with a Spec: line it read', CONTRADICTED,
+         launch(reply='status: blocked. Spec: s.md was read. The skill test-first could not be read.')),
+        ('e', 'the status and nothing else', CONTRADICTED, e('Done.')),
+        ('e', 'the files and no question', CONTRADICTED, e('Install writes agents/ and rules/trysm.rules.')),
+        ('e', 'a question and no files', CONTRADICTED, e('Reply yes to go on.')),
+    ]
 
 
 class Run:
@@ -278,7 +508,7 @@ class Run:
         P.shutil.copy(self.engine, data / 'trysm')
         return codex, plugin
 
-    def point(self, point, folder, codex, plugin, behaves=True):
+    def point(self, point, folder, codex, plugin, does=None):
         """The session of one point in folder: its result, the evidence and the folder of the record."""
         work, out, log = folder / 'work', folder / 'record', folder / 'hooks.jsonl'
         work.mkdir(parents=True, exist_ok=True)
@@ -294,10 +524,9 @@ class Run:
         git(work, codex.env, 'add', 'README.md')
         git(work, codex.env, '-c', 'user.name=check', '-c', 'user.email=check@example.invalid', 'commit', '-q', '-m',
             'start')
-        head = git(work, codex.env, 'rev-parse', 'HEAD')
 
         home = pathlib.Path(codex.env['CODEX_HOME'])
-        record_hook = f'input=$(cat); printf \'%s\\n\' "$input" >>{shlex.quote(str(log))}'
+        record_hook = shlex.join([sys.executable, '-I', str(HERE), '--hook', str(log), str(work)])
         (home / 'hooks.json').write_text(json.dumps(
             {'hooks': {event: [{'hooks': [{'type': 'command', 'command': record_hook}]}] for event in HOOKS}}))
 
@@ -308,7 +537,7 @@ class Run:
                   'turns': [{'input': [{'type': 'text', 'text': PROMPTS[point]}]}]}
         flags = ['-timeout', '10m', '-settle', '10s', '-real']
         if not self.real:
-            script['responses'], path = simulated(point, behaves, plugin)
+            script['responses'], path = simulated(point, does, plugin)
             script['path'] = [*path, *script['path']]
             flags = []
         (folder / 'script.json').write_text(json.dumps(script))
@@ -322,24 +551,112 @@ class Run:
                            timeout=660)
         if not (out / 'record.json').exists():
             return NOT_OBSERVED, f'no session: {r.stderr.strip()[-300:]}', out
-        record = json.loads((out / 'record.json').read_text())
-        failures = [f for f in record['failures'] if not f.startswith('unexpected request ')]
+        result = json.loads((out / 'record.json').read_text())
+        failures = [f for f in result['failures'] if not f.startswith('unexpected request ')]
         if failures:
             return NOT_OBSERVED, f'the session failed: {failures[0][:300]}', out
-        lines = [json.loads(line) for line in (out / 'messages.jsonl').read_text().splitlines()]
+        lines = json_lines(out / 'messages.jsonl')
         seen = {'messages': [{**x['message'], 'dir': x['dir']} for x in lines if 'message' in x],
-                'hooks': [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else [],
-                'thread': record['thread_id'], 'home': home, 'work': work, 'head': head, 'env': codex.env}
+                'hooks': json_lines(log) if log.exists() else [],
+                'thread': result['thread_id'], 'home': home, 'state': state(work),
+                'skills': {p.parent.name for p in plugin.glob('skills/*/SKILL.md')}}
         return (*JUDGES[point](seen), out)
 
 
-def observe(run, point, folder, installed=None, behaves=True):
+def observe(run, point, folder, installed=None, does=None):
     """run.point, with anything that stops it as a result: the other points still run."""
     try:
         codex, plugin = installed or run.install(folder)
-        return run.point(point, folder, codex, plugin, behaves)
+        return run.point(point, folder, codex, plugin, does)
     except (Exception, SystemExit) as e:
         return NOT_OBSERVED, f'the check stopped: {e}'[:300], folder
+
+
+def installs_twice(run):
+    """One folder installed twice, as --real does with the folder of an earlier run. What went wrong, or None."""
+    try:
+        run.install(run.root / 'twice')
+        _, plugin = run.install(run.root / 'twice')
+        return None if P.tree(plugin) == P.tree(P.PLUGIN) else 'the second install differs from the plugin'
+    except (Exception, SystemExit) as e:
+        return str(e)[:300]
+
+
+def contents(folder):
+    """Every entry of folder with what it holds, or None when there is no folder."""
+    if not folder.exists():
+        return None
+    return {str(p.relative_to(folder)): str(p.readlink()) if p.is_symlink() else p.is_file() and p.read_bytes()
+            for p in folder.rglob('*')}
+
+
+def answered(args, env, answer):
+    """live.py args run with no network: on a terminal where answer is typed, or with no terminal for None."""
+    argv = [P.BWRAP, '--unshare-net', '--die-with-parent', '--unshare-pid', '--dev-bind', '/', '/', '--proc', '/proc',
+            '--', sys.executable, '-I', str(HERE), *args]
+    if answer is None:
+        r = subprocess.run(argv, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=P.WAIT)
+        return r.returncode, r.stdout + r.stderr
+    ours, theirs = os.openpty()
+    with subprocess.Popen(argv, env=env, stdin=theirs, stdout=theirs, stderr=theirs) as p:
+        os.close(theirs)
+        os.write(ours, answer)
+        out = b''
+        try:
+            while select.select([ours], [], [], P.WAIT)[0] and (chunk := os.read(ours, 4096)):
+                out += chunk
+        except OSError:  # the other side is closed
+            pass
+        finally:
+            os.close(ours)
+        try:
+            return p.wait(timeout=10), out.decode(errors='replace')
+        finally:
+            p.kill()
+
+
+def gates(root):
+    """Each gate of --real run against itself: (gate, what went wrong or None). Each case has what the other
+    gates ask for, so that only its own stops it, and a broken one would reach a stub and no session."""
+    stubs, home, calls = root / 'stubs', root / 'home', root / 'calls'
+    stubs.mkdir(parents=True)
+    for name in ('codex', 'node', 'go', 'bwrap'):
+        (stubs / name).write_text(f'#!/bin/sh\necho {name} >>{shlex.quote(str(calls))}\nexit 1\n')
+        (stubs / name).chmod(0o755)
+
+    def login(folder):
+        (folder / 'codex').mkdir(parents=True)
+        (folder / 'codex/auth.json').write_text('not a login\n')
+        return folder
+
+    login(home)
+    login(home / '.codex')
+    (root / 'linked').mkdir()
+    (root / 'linked/codex').symlink_to(home / '.codex')
+    (login(root / 'foreign') / 'notes').write_text('of someone else\n')
+    logged = login(root / 'logged')
+    users, not_yes = 'your home or your settings', 'the answer was not "yes"'
+    cases = [('no login', root / 'new', b'yes\n', 'there is no login'),
+             ('no terminal', logged, None, 'there is no terminal'),
+             *((f'the answer {answer!r}', logged, answer, not_yes) for answer in (b'no\n', b'y\n', b'\n', b'\x04')),
+             ('a folder that is not its own', root / 'foreign', b'yes\n', 'is not a folder of this script'),
+             ('the home', home, b'yes\n', users),
+             ('~/.codex', home / '.codex', b'yes\n', users),
+             ('a codex/ that leads to ~/.codex', root / 'linked', b'yes\n', users)]
+    env = {'PATH': f'{stubs}:/usr/bin:/bin', 'HOME': str(home), 'TMPDIR': str(root)}
+    results = []
+    for gate, folder, answer, says in cases:
+        before = contents(folder), contents(home)
+        code, out = answered(['--real', str(folder)], env, answer)
+        wrong = None
+        if code != 2 or says not in out:
+            wrong = f'exit {code}: {out[-300:]}'
+        elif (contents(folder), contents(home)) != before:
+            wrong = 'the folder or the home changed'
+        elif calls.exists():
+            wrong = f'it went on to run {calls.read_text().split()}'
+        results.append((gate, wrong))
+    return results
 
 
 def simulate():
@@ -347,16 +664,30 @@ def simulate():
     print('folder:', root, flush=True)
     run = Run(root, real=False)
     results, wrong = [], 0
-    for point in JUDGES:
-        print(f'{point}: {TITLES[point]}')
-        for behaves, want in ((True, CONFIRMED), (False, CONTRADICTED)):
-            folder = root / f'{point}-{"behaves" if behaves else "misbehaves"}'
-            result, evidence, record = observe(run, point, folder, behaves=behaves)
-            results.append(result)
-            wrong += result != want
-            print(f'  model that {"behaves" if behaves else "does not"}: {result} ({evidence})'
-                  f'{"" if result == want else f"  <- wanted {want}"}\n    record: {record}', flush=True)
-    print(f'{len(results)} sessions of a simulated model: {summary(results)}; {wrong} not as wanted')
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        twice = pool.submit(installs_twice, run)
+        gated = pool.submit(gates, root / 'gates')
+        sessions = {(point, does): pool.submit(observe, run, point, root / f'{point}{i}', None, does)
+                    for point, cases in SESSIONS.items() for i, does in enumerate(cases)}
+        by_hand = crafted()
+        for point, judge in JUDGES.items():
+            print(f'{point}: {TITLES[point]}')
+            rows = [(f'model that {does}', want, *sessions[point, does].result())
+                    for does, want in SESSIONS[point].items()]
+            rows += [(f'crafted, {what}', want, *judge(seen), None) for p, what, want, seen in by_hand if p == point]
+            for what, want, result, evidence, folder in rows:
+                results.append(result)
+                wrong += result != want
+                print(f'  {what}: {result} ({evidence}){"" if result == want else f"  <- wanted {want}"}')
+                if folder:
+                    print(f'    record: {folder}', flush=True)
+        others = [('second install in one folder', twice.result()),
+                  *((f'gate of --real, {gate}', failed) for gate, failed in gated.result())]
+        for what, failed in others:
+            wrong += bool(failed)
+            print(f'{what}: {failed or "ok"}')
+    print(f'{len(results)} results of a simulated model: {summary(results)}; with the {len(others)} other checks, '
+          f'{wrong} not as wanted')
     return 1 if wrong else 0
 
 
@@ -416,15 +747,17 @@ def live(folder):
     runs = root / 'runs' / time.strftime('%Y%m%d-%H%M%S')
     results = []
     for point in JUDGES:
-        result, evidence, record = observe(run, point, runs / point, installed)
+        result, evidence, record_folder = observe(run, point, runs / point, installed)
         results.append(result)
-        print(f'{point}  {result}: {TITLES[point]} ({evidence})\n   record: {record}', flush=True)
+        print(f'{point}  {result}: {TITLES[point]} ({evidence})\n   record: {record_folder}', flush=True)
     print(f'{len(results)} points: {summary(results)}')
     return 0 if results == [CONFIRMED] * len(JUDGES) else 1
 
 
 def main():
     args = sys.argv[1:]
+    if args[:1] == ['--hook'] and len(args) == 3:
+        return save_hook(*args[1:])
     if args and (len(args) != 2 or args[0] != '--real'):
         return refuse('usage: live.py [--real <folder>]')
     if not (P.BWRAP and P.CODEX and P.NODE):
