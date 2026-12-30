@@ -1,0 +1,14 @@
+{
+  "name": "trysm",
+  "plugins": [
+    {
+      "name": "trysm",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/labdrian-ai/trysm.git",
+        "path": "plugins/trysm-codex",
+        "ref": "stable"
+      }
+    }
+  ]
+}

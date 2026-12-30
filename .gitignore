@@ -27,8 +27,12 @@ coverage.html
 .atl/
 
 # Directories and files that external skill installers write into a checkout.
-# They are the installer's output, not overlay content.
-/.agents/
+# They are the installer's output, not overlay content. The one file of .agents/ that is content is the
+# marketplace that Codex reads.
+/.agents/*
+!/.agents/plugins/
+/.agents/plugins/*
+!/.agents/plugins/marketplace.json
 /.claude/skills/
 /skills-lock.json
 

@@ -877,8 +877,10 @@ engine plugin-generate [--check]
     session start also says that `trysm` in a command is the plugin's `bin/trysm`, which Codex does not put on the `PATH`.
     Its `hooks/fetch-engine.sh` reads `.codex-plugin/engine.release`. A download that fails is said in the
     `systemMessage` of the hook, which ends well, since of a hook that fails Codex shows only `hook exited with code N`
-    and drops what the hook wrote. No marketplace file names it yet, so nobody can install
-    it. A release writes in it the version and `.codex-plugin/engine.release`.
+    and drops what the hook wrote. The marketplace `.agents/plugins/marketplace.json`,
+    which Codex reads before `.claude-plugin/marketplace.json`, names it with the branch `stable` as its `ref`, so
+    `codex plugin marketplace add labdrian-ai/trysm` installs the newest version published. A release writes in the
+    plugin the version and `.codex-plugin/engine.release`.
 
 engine plugin-release --version <version> --assets-url <https url> --checksums <file>
     Engine verb, for the release workflow, which runs it as `OVERLAY_DIR=<repo-root> go run ./cmd/ plugin-release` on
@@ -886,7 +888,7 @@ engine plugin-release --version <version> --assets-url <https url> --checksums <
     how Claude Code sees an update; into .claude-plugin/marketplace.json a source that takes the plugin from that same
     commit; and plugins/trysm/.claude-plugin/engine.release, with where the binaries are and their sha256, which the
     download hook reads. It writes the same version into plugins/trysm-codex/.codex-plugin/plugin.json, which keeps its
-    other keys, and the same engine.release beside it. It writes no .agents/plugins/marketplace.json. --checksums is what
+    other keys, and the same engine.release beside it. It writes no .agents/plugins/marketplace.json. The `ref` of that file is the branch `stable`, which each release moves, so no release has to change it. --checksums is what
     sha256sum printed for trysm-<os>-<arch>, each of the two targets, linux-amd64 and linux-arm64, once and nothing else.
     It reads both manifests and the marketplace before it changes the first file, so it writes nothing and exits 1 when
     one of them cannot be read, on anything else in --checksums, on a version or a URL of another form, or without all

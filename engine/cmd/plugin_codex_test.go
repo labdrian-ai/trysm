@@ -3,6 +3,8 @@ package main
 // plugin-generate covers the plugin for Codex CLI too, and docs/reference.md says so (trysm-codex-10).
 
 import (
+	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -22,6 +24,63 @@ func TestPluginGenerateCheckNamesBothPlugins(t *testing.T) {
 	}
 }
 
+// The marketplace Codex reads takes the plugin from the branch stable, so a release neither writes it nor
+// needs it changed (trysm-codex-28).
+func TestTheMarketplaceOfCodexTakesThePluginFromStable(t *testing.T) {
+	var got map[string]any
+	if err := json.Unmarshal([]byte(readRepositoryFile(t, ".agents/plugins/marketplace.json")), &got); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]any{
+		"name": "trysm",
+		"plugins": []any{map[string]any{
+			"name": "trysm",
+			"source": map[string]any{
+				"source": "git-subdir",
+				"url":    "https://github.com/labdrian-ai/trysm.git",
+				"path":   "plugins/trysm-codex",
+				"ref":    "stable",
+			},
+		}},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("marketplace = %v, want %v", got, want)
+	}
+}
+
+// Who installs the plugin for Codex learns from the README what was not tested, how to install and update it,
+// what it lacks and where its question before a delivery does not reach (trysm-codex-4, -11, -21, -28).
+func TestTheREADMESaysHowToUseTrysmInCodex(t *testing.T) {
+	readme := flatText(readRepositoryFile(t, "README.md"))
+	for _, sentence := range []string{
+		"## Codex CLI (experimental)",
+		"It is experimental: every part was tested against a simulated model on codex-cli 0.167.0, and no run with a real model has been made. Linux only (amd64 or arm64).",
+		"codex plugin marketplace add labdrian-ai/trysm codex plugin add trysm@trysm",
+		"1. Trust the plugin's hooks with `/hooks`. 2. Run the skill `$trysm:codex-setup`.",
+		"codex plugin marketplace upgrade trysm codex plugin add trysm@trysm",
+		"The first command alone installs a new version only when the branch `main` of this repository has moved since your last upgrade. Codex also runs it by itself as it starts, so the plugin can change with no command of yours.",
+		"1. Trust the hooks again with `/hooks`. 2. Run `$trysm:codex-setup` again: nothing tells that the files it wrote are old. 3. Start a new session.",
+		"Until the hooks are trusted none runs, so only the plain forms of a delivery ask, and only once the rules are installed.",
+		"Codex has no way back to an earlier version: each install takes the newest one published.",
+		"run `$trysm:codex-setup` and ask it to remove its files, while the plugin, which holds its script, is still installed",
+		"codex plugin remove trysm@trysm codex plugin marketplace remove trysm",
+		"the skills `permissions`, `presets` and `update`;",
+		"in `audit`, the parts `setup` and `tools`; in `audit-learning`, the reading of your dialogs;",
+		"an output style.",
+		"the builder guard cannot read it and lets the launch go on with a warning",
+		"`reviewer`, `verifier` and `auditor` are kept from editing only by their text, and they get the project's `AGENTS.md`.",
+		"Text written to a shell that is already open reaches no hook.",
+		"In a shell other than sh, bash or zsh, no rule is compared.",
+		"A rules file that does not parse makes Codex drop your rules, while trysm still counts them as present.",
+		"A `rules/trysm.rules` that the setup left alone, changed by hand or your own, counts as present too, so a plain delivery it has no rule for runs unasked.",
+		"A `prompt` rule asks the reviewer you configured in Codex, which may not be you.",
+	} {
+		if !strings.Contains(readme, sentence) {
+			t.Errorf("README.md does not say: %s", sentence)
+		}
+	}
+}
+
 func TestTheDocsSayWhatPluginGenerateWritesForCodex(t *testing.T) {
 	reference := flatText(readRepositoryFile(t, "docs/reference.md"))
 	for _, sentence := range []string{
@@ -35,11 +94,12 @@ func TestTheDocsSayWhatPluginGenerateWritesForCodex(t *testing.T) {
 		"It leaves out the output style, the skills `permissions`, `presets` and `update`, `skills/_shared/SKILL.md`, the hooks on `Skill`, `Read` and `AskUserQuestion`, `hooks/capture.sh`, and the scripts that served only what is cut (`presets.sh`, `settings-write.sh`, `startup-context.sh`, `import-dialogs.sh`, `dialog-table.sh` and `redact.sed`); a hook has no `if` and no `onFailure`, and a script is one entry.",
 		"It has no `agents/`, since a plugin of Codex cannot carry agents: it holds them as files of Codex under `setup/`.",
 		"Its `hooks/fetch-engine.sh` reads `.codex-plugin/engine.release`.",
-		"No marketplace file names it yet, so nobody can install it.",
-		"A release writes in it the version and `.codex-plugin/engine.release`.",
+		"The marketplace `.agents/plugins/marketplace.json`, which Codex reads before `.claude-plugin/marketplace.json`, names it with the branch `stable` as its `ref`, so `codex plugin marketplace add labdrian-ai/trysm` installs the newest version published.",
+		"A release writes in the plugin the version and `.codex-plugin/engine.release`.",
 		"It writes the same version into plugins/trysm-codex/.codex-plugin/plugin.json, which keeps its other keys, and the same engine.release beside it.",
 		"It reads both manifests and the marketplace before it changes the first file, so it writes nothing and exits 1 when one of them cannot be read, on anything else in --checksums, on a version or a URL of another form, or without all three flags.",
 		"It writes no .agents/plugins/marketplace.json.",
+		"The `ref` of that file is the branch `stable`, which each release moves, so no release has to change it.",
 		// The agents and the command rules (trysm-codex-21).
 		"Under `setup/` it writes what a plugin of Codex cannot carry, which the skill `codex-setup` installs: `setup/agents/trysm-<name>.toml` for each of the agents `auditor`, `builder`, `reviewer`, `sweeper` and `verifier`, from `agents/<name>.md` with the same table applied, and `setup/rules/trysm.rules`, one `prompt` rule for each form in `CodexRuleForms`.",
 		"An agent file holds `name`, `description`, `developer_instructions` and, where the source has `effort`, `model_reasoning_effort`; it names no model, so it takes that of the session, and has no `sandbox_mode` and no list of tools.",
