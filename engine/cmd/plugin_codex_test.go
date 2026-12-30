@@ -54,7 +54,7 @@ func TestTheREADMESaysHowToUseTrysmInCodex(t *testing.T) {
 	readme := flatText(readRepositoryFile(t, "README.md"))
 	for _, sentence := range []string{
 		"## Codex CLI (experimental)",
-		"It is experimental: every part was tested against a simulated model on codex-cli 0.167.0, and no run with a real model has been made. Linux only (amd64 or arm64).",
+		"It is experimental: it was tested against a simulated model on codex-cli 0.167.0, some of what this section says of Codex was only read in its source, and no run with a real model has been made. Linux only (amd64 or arm64).",
 		"codex plugin marketplace add labdrian-ai/trysm codex plugin add trysm@trysm",
 		"1. Trust the plugin's hooks with `/hooks`. 2. Run the skill `$trysm:codex-setup`.",
 		"codex plugin marketplace upgrade trysm codex plugin add trysm@trysm",
@@ -69,9 +69,13 @@ func TestTheREADMESaysHowToUseTrysmInCodex(t *testing.T) {
 		"an output style.",
 		"the builder guard cannot read it and lets the launch go on with a warning",
 		"`reviewer`, `verifier` and `auditor` are kept from editing only by their text, and they get the project's `AGENTS.md`.",
+		"The builder gets one of the two contracts, the minimalism or the anti-generic-design one, and which one can change from one launch to the next; when its message cannot be read, it gets neither.",
+		"`coproc git push` and `exec git push` are not recognised as a delivery and run unasked.",
+		"Under the approval policy `never` Codex cannot ask, so the hook denies every delivery and you run it yourself.",
+		"It leaves, and names, a file you changed by hand or that it did not write: delete by hand the ones you do not want, since Codex keeps loading them.",
 		"Text written to a shell that is already open reaches no hook.",
-		"In a shell other than sh, bash or zsh, no rule is compared.",
-		"A rules file that does not parse makes Codex drop your rules, while trysm still counts them as present.",
+		"In a shell other than sh, bash or zsh, no rule is compared, so a plain delivery runs unasked.",
+		"A rules file that does not parse makes Codex drop your rules, while trysm still counts them as present, so a plain delivery runs unasked.",
 		"A `rules/trysm.rules` that the setup left alone, changed by hand or your own, counts as present too, so a plain delivery it has no rule for runs unasked.",
 		"A `prompt` rule asks the reviewer you configured in Codex, which may not be you.",
 	} {
@@ -94,7 +98,7 @@ func TestTheDocsSayWhatPluginGenerateWritesForCodex(t *testing.T) {
 		"It leaves out the output style, the skills `permissions`, `presets` and `update`, `skills/_shared/SKILL.md`, the hooks on `Skill`, `Read` and `AskUserQuestion`, `hooks/capture.sh`, and the scripts that served only what is cut (`presets.sh`, `settings-write.sh`, `startup-context.sh`, `import-dialogs.sh`, `dialog-table.sh` and `redact.sed`); a hook has no `if` and no `onFailure`, and a script is one entry.",
 		"It has no `agents/`, since a plugin of Codex cannot carry agents: it holds them as files of Codex under `setup/`.",
 		"Its `hooks/fetch-engine.sh` reads `.codex-plugin/engine.release`.",
-		"The marketplace `.agents/plugins/marketplace.json`, which Codex reads before `.claude-plugin/marketplace.json`, names it with the branch `stable` as its `ref`, so `codex plugin marketplace add labdrian-ai/trysm` installs the newest version published.",
+		"The marketplace `.agents/plugins/marketplace.json`, which Codex reads before `.claude-plugin/marketplace.json`, names it with the branch `stable` as its `ref`, so `codex plugin add trysm@trysm`, after `codex plugin marketplace add labdrian-ai/trysm`, installs the newest version published.",
 		"A release writes in the plugin the version and `.codex-plugin/engine.release`.",
 		"It writes the same version into plugins/trysm-codex/.codex-plugin/plugin.json, which keeps its other keys, and the same engine.release beside it.",
 		"It reads both manifests and the marketplace before it changes the first file, so it writes nothing and exits 1 when one of them cannot be read, on anything else in --checksums, on a version or a URL of another form, or without all three flags.",

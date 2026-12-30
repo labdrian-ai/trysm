@@ -5,8 +5,7 @@ import (
 	"testing"
 )
 
-// The overlay targets Claude Code alone, whose hooks put the memory plan in the session
-// (playbook-v5-convergence-6): the skill says so and names no other runtime's route.
+// The hooks put the memory plan in the session and in the prompt of every subagent: the skill says so and names no other runtime's route.
 func TestMemoryPlanSkillSaysTheHooksDeliverThePlan(t *testing.T) {
 	repoRoot := ooQualityContractRepoRoot(t)
 	text := strings.Join(strings.Fields(readRepoFile(t, repoRoot, "skills/memory-plan/SKILL.md")), " ")

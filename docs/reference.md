@@ -879,7 +879,8 @@ engine plugin-generate [--check]
     `systemMessage` of the hook, which ends well, since of a hook that fails Codex shows only `hook exited with code N`
     and drops what the hook wrote. The marketplace `.agents/plugins/marketplace.json`,
     which Codex reads before `.claude-plugin/marketplace.json`, names it with the branch `stable` as its `ref`, so
-    `codex plugin marketplace add labdrian-ai/trysm` installs the newest version published. A release writes in the
+    `codex plugin add trysm@trysm`, after `codex plugin marketplace add labdrian-ai/trysm`, installs the newest
+    version published. A release writes in the
     plugin the version and `.codex-plugin/engine.release`.
 
 engine plugin-release --version <version> --assets-url <https url> --checksums <file>
