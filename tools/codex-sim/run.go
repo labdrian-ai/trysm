@@ -78,8 +78,21 @@ func run(ctx context.Context, o options) (*record, error) {
 	if o.Real && script.Responses != nil {
 		return nil, errors.New("script: \"responses\" cannot be used with -real, where the account's model answers")
 	}
+	if o.Real {
+		// The defaults of the simulator are for a model that only does what
+		// the script says: no sandbox at all.
+		for _, key := range []string{"sandbox", "approvalPolicy"} {
+			if v := script.Thread[key]; v == nil || v == "" {
+				return nil, fmt.Errorf("script: -real needs thread.%s, so that the account's model never gets the default", key)
+			}
+		}
+	}
 	// Before anything is read or made in them.
 	folders := []string{o.Out, o.Home, o.CodexHome, o.Work}
+	if o.Real {
+		// Codex reads and renews the login, so where it leads counts too.
+		folders = append(folders, filepath.Join(o.CodexHome, "auth.json"))
+	}
 	if cwd, ok := script.Thread["cwd"].(string); ok && cwd != "" {
 		if !filepath.IsAbs(cwd) {
 			// It starts at the working folder; the one a run makes is as deep as this.

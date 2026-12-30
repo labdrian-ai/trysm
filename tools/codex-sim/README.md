@@ -12,7 +12,7 @@ Run by hand from this folder, and by the checks of the CI job "Codex Plugin Chec
 go run . run -script testdata/approvals.json -out /tmp/codex-sim-record
 ```
 
-It needs `codex`, `git` and `node` on your `PATH`, and `bwrap` when the machine has a network and `-real` is not set. Exit code: 0 the session went as the script says, 1 it did not, 2 no session started (bad usage, bad script, `-out` already holds a record, a folder of the user, no way to leave the network, `codex --version` failing or too slow).
+It needs `codex`, `git` and `node` on your `PATH`, and `bwrap` when the machine has a network or `-real` is set. Exit code: 0 the session went as the script says, 1 it did not, 2 no session started (bad usage, bad script, `-out` already holds a record, a folder of the user, no way to leave the network or, with `-real`, no `bwrap` that works, `codex --version` failing or too slow).
 
 | Flag | Meaning |
 |---|---|
@@ -23,7 +23,7 @@ It needs `codex`, `git` and `node` on your `PATH`, and `bwrap` when the machine 
 | `-keep` | Keep the temporary folders; the record then names them in `session_folder`. |
 | `-timeout` | Limit of the whole session, 2m by default; the run returns within a few seconds of it. |
 | `-settle` | Quiet time that ends a turn once no thread is working, 1s by default. |
-| `-allow-network` | Do not leave the network. |
+| `-allow-network` | Do not leave the network. No effect with `-real`. |
 | `-real` | Leave the model to the account of `-codex-home`, which it needs: see "A real account". |
 
 ## Isolation
@@ -42,7 +42,7 @@ On a machine where the first `bwrap` of the `PATH` cannot bring loopback up (`Fa
 go run . run -real -codex-home <folder with a login> -script <file.json> -out <dir>
 ```
 
-No model server starts and no model provider is overridden, so Codex asks the model of the account it is logged in to in `-codex-home`, **over the network, and spends the usage of that account**. A script with `responses` is an error, and so is `-real` with no `-codex-home`. Log in inside a folder of its own, with `CODEX_HOME=<folder> codex login`; do not copy the login of your `~/.codex`, which is refused. Everything else is as without the flag: the refused folders, the environment built from nothing, the approvals of the script, the time limit, the killing of descendants and the record, where `requests.jsonl` stays empty and `requests` is 0. A thread of an agent has no name of the script, so `turns` names it by its id.
+No model server starts and no model provider is overridden, so Codex asks the model of the account it is logged in to in `-codex-home`, **over the network, and spends the usage of that account**. A script with `responses` is an error, and so is `-real` with no `-codex-home`. The script has to set `thread.sandbox` and `thread.approvalPolicy`: the defaults of "Script" give a model no sandbox, which is only for the scripted one. A `-codex-home` whose `auth.json` leads into a folder of yours is refused. Log in inside a folder of its own, with `CODEX_HOME=<folder> codex login`; do not copy the login of your `~/.codex`, which is refused. So that Codex, logged in to your account, does not outlive a simulator that was killed, the command restarts itself under a `bwrap --die-with-parent --unshare-pid` that keeps the network. As without the flag, ending the process you started then ends the simulator and all of Codex at once, and no `record.json` is written, on Ctrl-C too. Everything else is as without the flag: the refused folders, the environment built from nothing, the approvals of the script, the time limit, the killing of descendants and the record, where `requests.jsonl` stays empty and `requests` is 0. A thread of an agent has no name of the script, so `turns` names it by its id.
 
 ## Script
 
@@ -91,7 +91,7 @@ A hook of a `CODEX_HOME` you prepared runs only when trusted. To trust all of th
 
 When the session ends, for whatever reason, every process that descends from Codex is killed, whatever its group, session or environment: the simulator adopts the orphans (`PR_SET_CHILD_SUBREAPER`). The same holds for `codex --version`.
 
-Codex that closes its stdout or ends before the last turn is over fails the run. After the last turn its stdin is closed and it has 5s to end with exit status 0; anything else fails the run too. On a timeout what was recorded is written, and so it is on an interruption when the command did not restart under `bwrap` (see "Isolation").
+Codex that closes its stdout or ends before the last turn is over fails the run. After the last turn its stdin is closed and it has 5s to end with exit status 0; anything else fails the run too. On a timeout what was recorded is written, and so it is on an interruption when the command did not restart under `bwrap` (see "Isolation" and "A real account").
 
 ## Tests
 

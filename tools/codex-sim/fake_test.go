@@ -294,6 +294,13 @@ func (f *fake) do(thread string, item map[string]any) {
 	case "die":
 		fmt.Fprintln(os.Stderr, "boom: the fake gives up")
 		os.Exit(3)
+	case "lock": // holds a lock for as long as it lives
+		lock, err := os.Create(text)
+		if err != nil || syscall.Flock(int(lock.Fd()), syscall.LOCK_EX) != nil {
+			os.Exit(9)
+		}
+		_ = os.WriteFile(text+".held", nil, 0o600)
+		time.Sleep(time.Minute)
 	case "hang":
 		// A child in a session of its own, which the group of codex does not hold.
 		cmd := exec.Command("sleep", "60")

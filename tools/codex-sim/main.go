@@ -19,6 +19,10 @@ import (
 
 const usage = "usage: codex-sim run -script <file.json> -out <dir> [flags]"
 
+// boundEnv tells a command with -real that it already runs under the bwrap
+// that ends Codex with it.
+const boundEnv = "CODEX_SIM_BOUND"
+
 // system is what the command asks of the machine before it runs a session.
 type system struct {
 	interfaces func() []string
@@ -34,9 +38,10 @@ func main() {
 	}))
 }
 
-// leaveNetwork replaces this process with the same command inside a network
-// namespace. It only returns when it cannot.
-func leaveNetwork(args []string, sys system) error {
+// underBwrap replaces this process with the same command in a namespace of
+// processes that ends with the process that was started, and with the flags of
+// bwrap given. It only returns when it cannot.
+func underBwrap(args []string, sys system, env []string, flags ...string) error {
 	bwrap, err := sys.lookPath("bwrap")
 	if err != nil {
 		return err
@@ -47,13 +52,13 @@ func leaveNetwork(args []string, sys system) error {
 	}
 	// Whoever ends the process it started ends bwrap, and with it the namespace
 	// of processes that holds the simulator and its session.
-	namespace := []string{bwrap, "--unshare-net", "--die-with-parent", "--unshare-pid", "--dev-bind", "/", "/", "--proc", "/proc", "--"}
+	namespace := append(append([]string{bwrap}, flags...), "--die-with-parent", "--unshare-pid", "--dev-bind", "/", "/", "--proc", "/proc", "--")
 	// Once replaced, a bwrap that fails would exit as a failed run does.
 	if err := sys.try(append(slices.Clone(namespace), self, "version")); err != nil {
 		return err
 	}
 	argv := append(append([]string{"bwrap"}, namespace[1:]...), self)
-	return sys.replace(bwrap, append(argv, args...), os.Environ())
+	return sys.replace(bwrap, append(argv, args...), env)
 }
 
 // try runs a command and gives its own words when it fails.
@@ -91,11 +96,19 @@ func command(args []string, stdout, stderr io.Writer, sys system) int {
 		return 2
 	}
 
+	// A real account needs the network. Its Codex must not outlive a command
+	// that was killed, so it runs under bwrap too.
+	if o.Real && os.Getenv(boundEnv) == "" {
+		err := underBwrap(args, sys, append(os.Environ(), boundEnv+"=1"))
+		fmt.Fprintf(stderr, "codex-sim: -real needs a bwrap that ends Codex with this command (bwrap: %v)\n", err)
+		return 2
+	}
+
 	// Codex looks up hosts of its own at startup, so the whole command moves to
-	// a network namespace that only has loopback. A real account needs it.
+	// a network namespace that only has loopback.
 	outside := func(name string) bool { return name != "lo" }
 	if !o.Real && !*allowNetwork && slices.ContainsFunc(sys.interfaces(), outside) {
-		err := leaveNetwork(args, sys)
+		err := underBwrap(args, sys, os.Environ(), "--unshare-net")
 		fmt.Fprintf(stderr, "codex-sim: this machine has a network and it could not be left (bwrap: %v); -allow-network runs with it\n", err)
 		return 2
 	}

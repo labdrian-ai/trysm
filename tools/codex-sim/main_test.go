@@ -14,6 +14,7 @@ type host struct {
 	bwrap      string
 	tryErr     error
 	replaced   []string
+	env        []string
 }
 
 func (h *host) system() system {
@@ -28,7 +29,7 @@ func (h *host) system() system {
 		self: func() (string, error) { return "/x/codex-sim", nil },
 		try:  func([]string) error { return h.tryErr },
 		replace: func(path string, argv, env []string) error {
-			h.replaced = append([]string{path}, argv...)
+			h.replaced, h.env = append([]string{path}, argv...), env
 			return errors.New("not replaced in a test")
 		},
 	}
