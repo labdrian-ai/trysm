@@ -1,0 +1,25 @@
+{
+  "kind": "sweep",
+  "base": "8cc71b7da4433edab1089725738caf9ef75aecd4",
+  "head": "682a87c76eecbc1b872dc7c485ed5974dffc8ffd",
+  "diff_sha256": "9493cf147380215665ffac1bf072013eb05dca07921484dc611568e3a23f293b",
+  "outcome": "fired",
+  "t1": {
+    "deleted_or_renamed": [],
+    "removed_names": []
+  },
+  "t2": [
+    {
+      "tool": "errcheck",
+      "module": "tools/codex-sim",
+      "new": [
+        "real_test.go: unchecked error: defer file.Close()"
+      ]
+    }
+  ],
+  "t3": [],
+  "t4": {
+    "leftovers": [],
+    "orphaned_fixtures": []
+  }
+}
