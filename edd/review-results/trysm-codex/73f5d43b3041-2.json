@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "binding": {
+    "base": "0e14f637c704b586c6a56fd53fe604cba50dde7f",
+    "head": "73f5d43b30417424c2100bf5691278e25a754dca",
+    "diff_sha256": "c4d72ae036edcefa4c7a8f9a68e27e535ee12d01dad85d7485c14d3718dda47a",
+    "paths": [
+      ".agents/plugins/marketplace.json",
+      ".gitignore",
+      "README.md",
+      "docs/development.md",
+      "docs/playbook/README.md",
+      "docs/playbook/product.md",
+      "docs/playbook/technology.md",
+      "docs/reference.md",
+      "engine/architecture_retired_targets_test.go",
+      "engine/cmd/plugin_codex_test.go",
+      "engine/cmd/plugin_standalone_docs_test.go",
+      "engine/plugingen/release_test.go"
+    ]
+  },
+  "rows": [
+    "risk-line"
+  ],
+  "reply": {
+    "candidate": {
+      "base": "0e14f637c704b586c6a56fd53fe604cba50dde7f",
+      "head": "73f5d43b30417424c2100bf5691278e25a754dca",
+      "diff_sha256": "c4d72ae036edcefa4c7a8f9a68e27e535ee12d01dad85d7485c14d3718dda47a"
+    },
+    "inspection": {
+      "status": "completed",
+      "paths": [
+        ".agents/plugins/marketplace.json",
+        ".gitignore",
+        "README.md",
+        "docs/development.md",
+        "docs/playbook/README.md",
+        "docs/playbook/product.md",
+        "docs/playbook/technology.md",
+        "docs/reference.md",
+        "engine/architecture_retired_targets_test.go",
+        "engine/cmd/plugin_codex_test.go",
+        "engine/cmd/plugin_standalone_docs_test.go",
+        "engine/plugingen/release_test.go"
+      ],
+      "reason": ""
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "location": "README.md:117-120",
+        "severity": "WARNING",
+        "claim": "The README lets a Codex user expect the builder to get both the minimalism and the anti-generic-design contracts, and it does not. Line 7 says the page describes Claude Code and that the Codex section says where Codex differs. Line 13 promises both contracts for the builder. The 'Weaker than in Claude Code' list omits that in Codex the builder gets only one of the two, chosen by whichever hook finishes last. When the design one wins, the memory instructions of a bound workflow are lost too (that last part was read in the code, not run). A message that cannot be read gets no contract at all.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "README.md:7",
+          "README.md:13",
+          "docs/playbook/works/trysm-codex/spec.md:110 (seen in checks/launch.py)",
+          "plugins/trysm-codex/hooks/engine.json:14-32 (two gate-task entries on spawn_agent$)",
+          "docs/reference.md:861-863"
+        ]
+      },
+      {
+        "id": "F2",
+        "location": "docs/reference.md:880-882",
+        "severity": "SUGGESTION",
+        "claim": "The reference says `codex plugin marketplace add labdrian-ai/trysm` installs the newest version published. That command only registers the marketplace. `codex plugin add trysm@trysm` is what installs, as README.md:75-76 and checks/release.py:86 show. Someone who follows the reference alone ends with no plugin, and the added docs test pins the sentence.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "README.md:74-77",
+          "docs/playbook/works/trysm-codex/checks/release.py:86",
+          "engine/cmd/plugin_codex_test.go (the sentence pinned in TestTheDocsSayWhatPluginGenerateWritesForCodex)"
+        ]
+      },
+      {
+        "id": "F3",
+        "location": "README.md:85",
+        "severity": "SUGGESTION",
+        "claim": "The README says the `Build mode:` line goes in the project's AGENTS.md or in `~/.codex/AGENTS.md`. With CODEX_HOME set, a case line 82 itself allows for, the hook reads `$CODEX_HOME/AGENTS.md`. A `Build mode: builder` line written in `~/.codex/AGENTS.md` is then ignored and the mode stays main.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "plugins/trysm-codex/hooks/session-start.sh:24",
+          "plugins/trysm-codex/hooks/session-start.sh:30-39"
+        ]
+      },
+      {
+        "id": "F4",
+        "location": "README.md:122",
+        "severity": "SUGGESTION",
+        "claim": "The README says the command rules make Codex ask for the plain form of a delivery, and that the hook denies the other forms and every form while the rules are missing. It omits that under the approval policy `never`, or any permission mode other than default, the hook also denies every plain form with the rules installed. Such a user cannot deliver through the agent and the README gives no reason why.",
+        "evidence_class": "deterministic",
+        "causal_disposition": "introduced",
+        "proof_refs": [
+          "plugins/trysm-codex/hooks/ask.sh:143-146",
+          "docs/reference.md:836-846"
+        ]
+      }
+    ],
+    "evidence": [
+      "Read the whole diff /tmp/claude-1000/s/017093938368/scratchpad/u6c.diff.",
+      "Read the trysm-codex spec.md (including 'Left open') and decisions.md; compared the README limits assigned to it there (spec.md:103, 136, 168, 170) and found each of them present.",
+      "Compared .agents/plugins/marketplace.json with the file that checks/release.py:77-80 writes: it differs only in ref, which is `stable`; the diff adds it as a new tracked file and the .gitignore rules un-ignore only that file under .agents/.",
+      "Read plugins/trysm-codex: hooks/engine.json, shell.json, session-start.sh, ask.sh, fetch-engine.sh, scripts/codex-setup.sh and skills/codex-setup/SKILL.md.",
+      "Read README.md whole and docs/reference.md lines 736-895.",
+      "Searched the tree for 'Claude Code only', 'Claude Code alone', 'only Claude Code' and 'Codex' (the output of the broad search was only previewed, then narrowed by path); no changed-hunk text found false by it beyond the findings above.",
+      "Not verified: the README statements about Codex itself that no file read here shows (Codex running `marketplace upgrade` as it starts, the upgrade depending on `main` moving, plugins/data/ staying after removal).",
+      "Not run: no tests, no checks of checks/, no git command; commit `Risk:` trailers not checked."
+    ]
+  }
+}
